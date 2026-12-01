@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/narrowednames_test.go",
+  "state": "passed",
+  "updated": "2026-12-01T05:04:58.989113039Z",
+  "seconds": 0.297255475,
+  "recorded": true,
+  "cpu_seconds": 0.5287439999999606,
+  "cpu_wall": 0.297255475,
+  "cpu_stall": 0.0010769999999986624,
+  "peak_mb": 226
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/nowhere_test.go",
+  "state": "passed",
+  "updated": "2026-12-01T05:04:58.997362934Z",
+  "seconds": 2.54,
+  "recorded": true,
+  "cpu_seconds": 5.116226000000097,
+  "cpu_wall": 4.340852769,
+  "cpu_stall": 0.010334000000000287,
+  "peak_mb": 303
+}
