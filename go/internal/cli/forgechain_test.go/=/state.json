@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/forgechain_test.go",
+  "state": "passed",
+  "updated": "2026-12-01T14:08:54.37962482Z",
+  "seconds": 0.16999999999999998,
+  "recorded": true,
+  "cpu_seconds": 0.6838450000000194,
+  "cpu_wall": 0.479115111,
+  "cpu_stall": 0.002240000000000464,
+  "peak_mb": 352
+}
