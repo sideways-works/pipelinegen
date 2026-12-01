@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/rerun_test.go",
+  "state": "passed",
+  "updated": "2026-12-01T10:44:33.749897029Z",
+  "seconds": 4.76,
+  "recorded": true,
+  "cpu_seconds": 8.61543400000005,
+  "cpu_wall": 7.573438268,
+  "cpu_stall": 0.01814900000000108,
+  "peak_mb": 421
+}
