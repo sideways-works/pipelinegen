@@ -1,0 +1,17 @@
+{
+  "label": "//:proof",
+  "state": "failed",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-proof",
+  "updated": "2026-12-01T13:59:10.260552376Z",
+  "failures": [
+    {
+      "test": ".proof",
+      "tail": "flushed 1 slice\nlists of 71209ec20357: full main 71209ec20357 merged into the lists of its parent 0169bae4f0f6; 3 slices, 0 changed\nlists of 71209ec20357: its own lists\nwith the recordings of the live runs:\n  full main 71209ec20357 (1 slice)\ngo: 3 slices\n  app/greet_test.go 3, bound to everything until a recording tells again: go-correlator couldn't tell since 2026-12-01T13:55:36Z (go-correlator observe: can't tell: go-correlator: can't tell: no coverage: stat /tmp/build/4bb24efc/work/command/proof/record-untold/batch-0/coverage/app/greet_test.go/go-correlator: no such file or directory)\n  app/price_test.go 5\n  report/report_test.go 5\na plan started behind a 15 s holder ended 2.9 s after the holder let go\nafter 5 s behind the holder the plan was still waiting: yes; it ended 0 s after the holder was killed\npipelinegen: cache: kept 84 KB (store 80 KB, caches 4 KB); dropped gomodcache sources 560 KB\npipelinegen plan: bazel-diff: fetch https://github.com/Tinder/bazel-diff/releases/download/v67.0.3/bazel-diff-rust-linux-amd64: 618 \ntools/pipelinegen plan --run full --trigger source --cache /tmp/build/4bb24efc/work/command/proof/symlink/cache: exit status 1\nexit status 1"
+    }
+  ],
+  "seconds": 673.056280368,
+  "cpu_seconds": 1720.348669,
+  "cpu_wall": 673.062029992,
+  "cpu_stall": 133.109659,
+  "peak_mb": 5049
+}
