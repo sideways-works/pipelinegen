@@ -636,6 +636,22 @@ type batchSlice struct {
 	Tests   []string `json:"tests,omitempty"`
 }
 
+// undealt tells a batch the run's deal didn't make, as when a runner starts a fixed number of batch
+// tasks and the plan dealt fewer: the batches are there, that one isn't.
+func undealt(dir, batch string) bool {
+	if batch == "" {
+		return false
+	}
+
+	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+		return false
+	}
+
+	_, err := os.Stat(filepath.Join(dir, batch))
+
+	return errors.Is(err, fs.ErrNotExist)
+}
+
 func readBatch(dir, batch string) ([]batchSlice, error) {
 	p := filepath.Join(dir, batch, "slices.json")
 
@@ -680,25 +696,64 @@ func sliceEvent(suite string, sl batchSlice, root, result, coverage string) repo
 	return ev
 }
 
+// batchEndFlags are report batch-end's own flags.
+type batchEndFlags struct {
+	batch, batches, result, coverage, begun string
+	confirmed, requeued, pools, source      string
+}
+
+func (f *batchEndFlags) register(fs *flag.FlagSet) {
+	textVar(fs, &f.batch, "batch", batchFromEnv(), "the batch's number")
+	pathVar(fs, &f.batches, "batches", "batches", "the directory of the run's batches", reads)
+	pathVar(fs, &f.result, "result", "result", "the batch's result directory", reads)
+	pathVar(fs, &f.coverage, "coverage", "", "the batch's coverage directory (recording runs)", reads)
+	pathVar(fs, &f.source, "source", "", "the tree the batch's slices ran on, over the path its journal names, when the batch ran elsewhere", reads)
+	pathVar(fs, &f.begun, "started", "", "the directory an older pipeline's lock step stamped when the batch's work began", reads)
+	pathVar(fs, &f.confirmed, "confirmed", "", "a piperun session's end: the items whose end piperun recorded ($PIPERUN_CONFIRMED, JSON lines {\"key\", \"outcome\"}), the only slices it closes", readsFile)
+	pathVar(fs, &f.requeued, "requeued", "", "a piperun session's end: the items it handed back to the pool ($PIPERUN_REQUEUED, JSON lines {\"key\", \"reason\"}), left open for another session", readsFile)
+	pathVar(fs, &f.pools, "pools", "", "with --confirmed, the pools' slices plan --emit wrote, for the labels of slices the journal never saw (default pools)", reads)
+}
+
+// events are the batch's slices as its end closes them.
+func (f *batchEndFlags) events(s *step, suite string) ([]report.SliceEvent, error) {
+	// a batch that ran elsewhere names its tree as it was there: --source names it here.
+	if f.source != "" {
+		s.reporter.Source = absRoot(f.source)
+	}
+
+	list, err := readBatch(f.batches, f.batch)
+	if err != nil {
+		return nil, err
+	}
+
+	// a batch that left no coverage at all is said once, not once per
+	// slice and correlator.
+	if f.coverage != "" && holdsNoFile(f.coverage) {
+		s.reporter.Nothing = "batch " + f.batch + " recorded nothing"
+	}
+
+	evs := batchEvents(suite, list, s.root, f.result, f.coverage)
+
+	// a correlator the batch left to this step that this task can't run
+	// is said once, before anything else; its slices fail saying so.
+	if s.reporter.Observer != nil {
+		s.plugins.sayLeftUnrunnable(suite, evs, os.Stderr)
+	}
+
+	return evs, nil
+}
+
 func reportBatchEnd(ctx context.Context, args []string, stdout io.Writer) (err error) {
 	var (
-		s                                       step
-		batch, batches, result, coverage, begun string
-		confirmed, requeued, pools              string
+		s step
+		f batchEndFlags
 	)
 
-	if err := s.open(ctx, batchEndCommand, args, func(fs *flag.FlagSet) {
-		textVar(fs, &batch, "batch", batchFromEnv(), "the batch's number")
-		pathVar(fs, &batches, "batches", "batches", "the directory of the run's batches", reads)
-		pathVar(fs, &result, "result", "result", "the batch's result directory", reads)
-		pathVar(fs, &coverage, "coverage", "", "the batch's coverage directory (recording runs)", reads)
-		pathVar(fs, &begun, "started", "", "the directory an older pipeline's lock step stamped when the batch's work began", reads)
-		pathVar(fs, &confirmed, "confirmed", "", "a piperun session's end: the items whose end piperun recorded ($PIPERUN_CONFIRMED, JSON lines {\"key\", \"outcome\"}), the only slices it closes", readsFile)
-		pathVar(fs, &requeued, "requeued", "", "a piperun session's end: the items it handed back to the pool ($PIPERUN_REQUEUED, JSON lines {\"key\", \"reason\"}), left open for another session", readsFile)
-		pathVar(fs, &pools, "pools", "", "with --confirmed, the pools' slices plan --emit wrote, for the labels of slices the journal never saw (default pools)", reads)
-	}); err != nil {
+	if err := s.open(ctx, batchEndCommand, args, f.register); err != nil {
 		return err
 	}
+
+	batch, batches, result, coverage, begun := f.batch, f.batches, f.result, f.coverage, f.begun
 
 	defer s.close(&err)
 
@@ -708,28 +763,19 @@ func reportBatchEnd(ctx context.Context, args []string, stdout io.Writer) (err e
 
 	defer s.memory("report batch-end", os.Getenv(envSuite)).during(ctx, os.Stderr)()
 
-	if confirmed != "" || requeued != "" {
-		return sessionEnd(ctx, &s, sessionFiles{batch: batch, result: result, coverage: coverage, confirmed: confirmed, requeued: requeued, pools: pools}, stdout)
+	if f.confirmed != "" || f.requeued != "" {
+		return sessionEnd(ctx, &s, sessionFiles{batch: batch, result: result, coverage: coverage, confirmed: f.confirmed, requeued: f.requeued, pools: f.pools}, stdout)
 	}
 
-	list, err := readBatch(batches, batch)
-	if err != nil {
-		return err
-	}
-
-	// a batch that left no coverage at all is said once, not once per
-	// slice and correlator.
-	if coverage != "" && holdsNoFile(coverage) {
-		s.reporter.Nothing = "batch " + batch + " recorded nothing"
+	if undealt(batches, batch) {
+		return say(stdout, "pipelinegen dealt no batch %s: nothing to end\n", batch)
 	}
 
 	suite := os.Getenv(envSuite)
-	evs := batchEvents(suite, list, s.root, result, coverage)
 
-	// a correlator the batch left to this step that this task can't run
-	// is said once, before anything else; its slices fail saying so.
-	if s.reporter.Observer != nil {
-		s.plugins.sayLeftUnrunnable(suite, evs, os.Stderr)
+	evs, err := f.events(&s, suite)
+	if err != nil {
+		return err
 	}
 
 	// what the batch's journal holds goes in first, so a batch killed

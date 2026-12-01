@@ -164,7 +164,10 @@ their batch and suite from the variables every batch task gets.
 
 `PIPELINEGEN_BATCH` is the batch's index in the whole run, among every
 batch the suite's build dealt, from 0, not its place among the batches
-running at once. `batches/$PIPELINEGEN_BATCH/slices.json` lists the
+running at once. A runner that hands each batch its number under a name
+of its own, a matrix value say, sets `PIPELINEGEN_BATCH_FROM` to that
+variable's name instead, and every pipelinegen command takes the batch
+from it when `PIPELINEGEN_BATCH` is unset. `batches/$PIPELINEGEN_BATCH/slices.json` lists the
 batch's slices in order:
 
 ```json

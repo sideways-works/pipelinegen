@@ -1,6 +1,7 @@
 package report
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -49,8 +50,11 @@ type Reporter struct {
 	Collectors []Collector
 	Nothing    string
 	Checkout   string
-	Attach     Attacher
-	Stopped    string
+	// Source, when set, is the tree the slices it observes ran on, over the path each slice's event
+	// names: a batch's end may run where the batch's own path to it means nothing.
+	Source  string
+	Attach  Attacher
+	Stopped string
 	// RunEnded, when set, is told once every suite of the run has ended; its
 	// error is a warning.
 	RunEnded func(ctx context.Context) error
@@ -504,7 +508,7 @@ var errNoObserver = errors.New("no configured correlator observes")
 func (r *Reporter) observe(ctx context.Context, ev SliceEvent) (recording.Recording, error) {
 	setup, parts := ObserveInputs(ev)
 
-	obs, err := r.Observer.Observe(ctx, ev.Source, ev.Slice, setup, parts)
+	obs, err := r.Observer.Observe(ctx, cmp.Or(r.Source, ev.Source), ev.Slice, setup, parts)
 	if err != nil {
 		return recording.Recording{}, err
 	}

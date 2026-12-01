@@ -220,7 +220,8 @@ generated pipeline's steps call it; its subcommands:
 | `--result` | `result` (`slice`, `whole`: none) | `slice`, `whole`, `batch-end`, `flush` | The result directory. |
 | `--name` | none | `whole` | The whole-suite check, as the suite's `whole_suite` names it. Required. |
 | `--coverage` | none | `slice`, `batch-end` | The coverage directory, in recording runs. |
-| `--batch` | `$PIPELINEGEN_BATCH`, else `$PIPERUN_SESSION` | `batch-end` | The batch's index in the whole run, from 0; on piperun the session's number. |
+| `--batch` | `$PIPELINEGEN_BATCH`, else `$PIPERUN_SESSION` | `batch-end` | The batch's index in the whole run, from 0; on piperun the session's number. A batch the run's deal didn't make, where `--batches` holds the others, has nothing to end: it says so and exits 0, as when a runner starts a fixed number of batch tasks and the plan dealt fewer. |
+| `--source` | the path the batch's journal names | `batch-end` | The tree the batch's slices ran on, for a batch's end that runs elsewhere: a task of its own that gets the batch's outputs beside a fresh checkout of the same commit, where the batch's own path to its tree means nothing. |
 | `--confirmed` | none | `batch-end`, `flush` | The items whose end piperun recorded (`$PIPERUN_CONFIRMED`): JSON lines `{"key", "outcome"}`, the outcome `passed`, `failed`, `errored` or `stopped`. A line counts only with its newline, so an unfinished last line is read on the next pass; fields it doesn't know are ignored. Required for `flush`. |
 | `--requeued` | none | `batch-end` | The items the session handed back to the pool (`$PIPERUN_REQUEUED`): JSON lines `{"key", "reason"}`, a line each time, read alike. |
 | `--pools` | `pools` | `batch-end` | With `--confirmed`, the pools' slices `plan --emit` wrote, for the label of a slice the journal never saw. |

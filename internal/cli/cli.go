@@ -94,6 +94,8 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 
+	batchFromNamed()
+
 	for _, c := range commands() {
 		if c.name != args[0] {
 			continue

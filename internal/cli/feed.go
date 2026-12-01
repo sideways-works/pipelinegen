@@ -28,6 +28,23 @@ var (
 	feedMinute = time.Minute
 )
 
+// envBatchFrom names the variable holding the batch's number, for a runner that hands each batch its
+// number under a name of its own (a matrix value, say) and can't set PIPELINEGEN_BATCH from it.
+const envBatchFrom = "PIPELINEGEN_BATCH_FROM"
+
+// batchFromNamed sets PIPELINEGEN_BATCH from the variable PIPELINEGEN_BATCH_FROM names, when it is
+// unset, so every step and what it starts takes the batch from where it is.
+func batchFromNamed() {
+	from := os.Getenv(envBatchFrom)
+	if from == "" || os.Getenv(envBatch) != "" {
+		return
+	}
+
+	if b := os.Getenv(from); b != "" {
+		_ = os.Setenv(envBatch, b) //nolint:errcheck // a name and a number: it can't fail
+	}
+}
+
 // batchFromEnv is the batch's number: PIPELINEGEN_BATCH, else on piperun the session's.
 func batchFromEnv() string {
 	if b := os.Getenv(envBatch); b != "" {
