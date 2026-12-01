@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"flag"
 	"fmt"
@@ -32,6 +33,8 @@ const (
 	brokerCPUFactor = 1.25
 	// the CPU pressure, in percent, at or above which no ask that waits for CPU is granted.
 	brokerCPUPressure = 40
+	// the I/O pressure, in percent, at or above which no ask that waits for I/O is granted.
+	brokerIOPressure = 40
 	// how long after a grant of cores the next waits: avg10 shows a started batch within seconds.
 	brokerCPUSettle = 15 * time.Second
 	// how often the broker probes the tasks holding cores: a batch that waited before its setup never
@@ -56,10 +59,10 @@ func runMemory(ctx context.Context, args []string, stdout io.Writer) error {
 // so the memory it reads is what the worker's tasks may use.
 func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 	var (
-		listen, root, cgroup, state   string
-		ramp, firstFor, probe, settle time.Duration
-		maxGrant                      int64
-		cpuFactor, cpuHold            float64
+		listen, root, cgroup, state, name string
+		ramp, firstFor, probe, settle     time.Duration
+		maxGrant                          int64
+		cpuFactor, cpuHold, ioHold        float64
 	)
 
 	fs := flag.NewFlagSet("memory serve", flag.ContinueOnError)
@@ -69,6 +72,8 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 	fs.Int64Var(&maxGrant, "max-grant", brokerMaxGrant, "the most one grant counts against the free memory, in MB; 0 is no cap")
 	fs.Float64Var(&cpuFactor, "cpu-factor", brokerCPUFactor, "the cores the grants of batches that wait for CPU may hold at once, per core of this machine; 0 counts no cores")
 	fs.Float64Var(&cpuHold, "cpu-pressure", brokerCPUPressure, "the CPU pressure (PSI some avg10, percent) at or above which no batch that waits for CPU is granted; 0 holds none back")
+	fs.Float64Var(&ioHold, "io-pressure", brokerIOPressure, "the I/O pressure (PSI some, the larger of avg10 and avg60, percent) at or above which no batch or step that waits for I/O is granted; 0 holds none back")
+	textVar(fs, &name, "name", workerName(), "the worker's name, at the start of every line of the log (default $CONCOURSE_NAME, else the host's name)")
 	fs.DurationVar(&settle, "cpu-settle", brokerCPUSettle, "how long after a grant of cores the next ask for cores waits, so the CPU pressure it reads shows the batch granted before it; 0 waits none")
 	fs.DurationVar(&probe, "probe-every", brokerProbeEvery, "how often the broker asks whether the tasks holding cores are still there, ending the cores of one gone twice in a row; 0 asks never")
 	textVar(fs, &state, "state", brokerState(), "the file the broker keeps its grants in, so a restart forgets none; \"\" keeps none (default grants.json in systemd's STATE_DIRECTORY, else none)")
@@ -79,8 +84,8 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 		return err
 	}
 
-	if cpuFactor < 0 || cpuHold < 0 || cpuHold > 100 || probe < 0 || settle < 0 {
-		return fmt.Errorf("%w: --cpu-factor, --cpu-settle and --probe-every are at least 0, and --cpu-pressure a percentage", errUsage)
+	if cpuFactor < 0 || cpuHold < 0 || cpuHold > 100 || ioHold < 0 || ioHold > 100 || probe < 0 || settle < 0 {
+		return fmt.Errorf("%w: --cpu-factor, --cpu-settle and --probe-every are at least 0, and --cpu-pressure and --io-pressure percentages", errUsage)
 	}
 
 	l, err := (&net.ListenConfig{}).Listen(ctx, "tcp", listen)
@@ -110,19 +115,38 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 		CPUs:      float64(runtime.NumCPU()) * cpuFactor,
 		CPUHold:   cpuHold,
 		ReadCPU:   func() float64 { return memory.CPUPressure(root) },
+		IOHold:    ioHold,
+		ReadIO:    func() float64 { return memory.IOPressure(root) },
 		CPUSettle: settle,
 		State:     state,
+		Name:      name,
 	}
 
 	if probe > 0 {
 		b.Gone, b.ProbeEvery = membroker.TaskGone, probe
 	}
 
-	if err := say(stdout, "memory broker on %s, grants counting %s, %.1f cores\n", l.Addr(), ramp, b.CPUs); err != nil {
+	if err := say(stdout, "memory broker of %s on %s, grants counting %s, %.1f cores, holding back at %.0f%% CPU and %.0f%% I/O pressure\n",
+		cmp.Or(name, "this worker"), l.Addr(), ramp, b.CPUs, cpuHold, ioHold); err != nil {
 		return err
 	}
 
 	return b.Serve(ctx, l)
+}
+
+// workerName is the broker's worker by default: the Concourse worker's name where the broker runs
+// beside it in its container, else the host's.
+func workerName() string {
+	if n := os.Getenv("CONCOURSE_NAME"); n != "" {
+		return n
+	}
+
+	n, err := os.Hostname()
+	if err != nil {
+		return ""
+	}
+
+	return n
 }
 
 // brokerState is where the broker keeps its grants by default: in the state directory systemd gives its

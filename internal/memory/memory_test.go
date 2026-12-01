@@ -259,3 +259,18 @@ func TestPredictCoresTakesTheNinetiethPercentileAndATenthMore(t *testing.T) {
 		}
 	}
 }
+
+func TestIOPressureIsTheLargerOfTheDisksSomeAvg10AndAvg60(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, map[string]string{
+		"proc/pressure/io": "some avg10=12.00 avg60=55.50 avg300=20.00 total=99\nfull avg10=8.00 avg60=40.00 avg300=10.00 total=50\n",
+	})
+
+	if p := IOPressure(root); p != 55.5 {
+		t.Fatalf("io: %v", p)
+	}
+
+	if p := IOPressure(t.TempDir()); p != -1 {
+		t.Fatalf("no file: %v", p)
+	}
+}

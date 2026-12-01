@@ -7,6 +7,11 @@ minor version may change the config or the protocol.
 
 ## [Unreleased]
 
+### Added
+
+- `io.wait` (top level, or a suite's own): a batch also waits, in its wait for memory, until the worker's I/O pressure (`/proc/pressure/io`, the larger of `some avg10` and `avg60`) is below `io.pressure` (40%), and so do the pipeline's own steps, which then start anyway. Tasks stalled on their disk load a worker without showing in its CPU pressure. The broker holds back every ask for I/O at or above `memory serve --io-pressure` (40%); a batch still short of I/O leaves its slices not run and says so. Upgrade each worker's `memory serve` before turning `io.wait` on: an older broker grants an ask for I/O without reading it
+- `memory serve --name` (`$CONCOURSE_NAME`, else the host's name): every line of the broker's log starts with its worker's name, and its grants and refusals say the I/O pressure it read
+
 ## [0.12.0] - 2026-11-27
 
 ### Added

@@ -162,3 +162,38 @@ func TestCPUPressureIsAPercentageAndCoresArePositive(t *testing.T) {
 		t.Errorf("the bounds themselves: %v", err)
 	}
 }
+
+func TestASuiteWaitsForIOByItsOwnSettingsOrTheTopLevels(t *testing.T) {
+	backend := strings.Replace(example, "    run_slice: ci/tasks/backend-slice.yml\n", "    run_slice: ci/tasks/backend-slice.yml\n    io: {wait: false, pressure: 25}\n", 1)
+
+	for _, tc := range []struct {
+		name, text              string
+		e2e, backend            bool
+		e2ePressure, backendPSI float64
+	}{
+		{"off by default, at the default", example, false, false, 40, 40},
+		{"the top level's", example + "io: {wait: true, pressure: 60}\n", true, true, 60, 60},
+		{"a suite's own over it", backend + "io: {wait: true}\n", true, false, 40, 25},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, err := Parse([]byte(tc.text))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if c.WaitsForIO("e2e") != tc.e2e || c.WaitsForIO("backend") != tc.backend {
+				t.Errorf("waits: e2e %v, backend %v", c.WaitsForIO("e2e"), c.WaitsForIO("backend"))
+			}
+
+			if c.IOPressure("e2e") != tc.e2ePressure || c.IOPressure("backend") != tc.backendPSI {
+				t.Errorf("pressure: e2e %v, backend %v", c.IOPressure("e2e"), c.IOPressure("backend"))
+			}
+		})
+	}
+
+	for _, text := range []string{example + "io: {pressure: 0}\n", example + "io: {pressure: 101}\n"} {
+		if _, err := Parse([]byte(text)); err == nil || !strings.Contains(err.Error(), "io.pressure: a percentage above 0 and at most 100") {
+			t.Errorf("%q: %v", text, err)
+		}
+	}
+}

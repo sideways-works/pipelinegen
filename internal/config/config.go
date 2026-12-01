@@ -56,7 +56,10 @@ type Config struct {
 	Memory TopMemory `yaml:"memory"`
 	// CPU says whether a batch waits for the cores its slices' recorded use predicts and for the
 	// worker's CPU pressure to ease, and a step of the pipeline's own for its own cores.
-	CPU      TopCPU         `yaml:"cpu"`
+	CPU TopCPU `yaml:"cpu"`
+	// IO says whether a batch, and a step of the pipeline's own, waits for the worker's I/O pressure to
+	// ease.
+	IO       IO             `yaml:"io"`
 	Keep     Keep           `yaml:"keep"`
 	Writes   Writes         `yaml:"writes"`
 	Store    Store          `yaml:"store"`
@@ -607,6 +610,8 @@ type Suite struct {
 	Memory Memory `yaml:"memory"`
 	// CPU is the suite's own over the top level's.
 	CPU CPU `yaml:"cpu"`
+	// IO is the suite's own over the top level's.
+	IO IO `yaml:"io"`
 }
 
 // Memory is how batches share a worker's memory.
@@ -665,6 +670,7 @@ func (c *Config) StepMemoryMB(kind string) int64 {
 func (c *Config) validateSharing(bad func(string, ...any)) {
 	c.validateStepMemory(bad)
 	c.validateCPU(bad)
+	c.validateIO(bad)
 	c.validateStepCores(bad)
 }
 
@@ -794,6 +800,49 @@ func (c *Config) validateCPU(bad func(string, ...any)) {
 
 	for _, name := range slices.Sorted(maps.Keys(c.Suites)) {
 		check("suites."+name+".", c.Suites[name].CPU)
+	}
+}
+
+// IO is how batches share a worker's disks: tasks stalled on I/O load a worker that its CPU pressure
+// shows idle, so a batch waits for that pressure too. The broker that holds them back is memory.broker's.
+type IO struct {
+	// Wait makes a batch, and a step of the pipeline's own, wait with its wait for memory until the
+	// worker's I/O pressure is below Pressure.
+	Wait *bool `yaml:"wait"`
+	// Pressure is the I/O pressure (PSI "some", the larger of avg10 and avg60, percent) at or above
+	// which a batch waits.
+	Pressure *float64 `yaml:"pressure"`
+}
+
+// DefaultIOPressure is the I/O pressure, in percent, a batch waits below.
+const DefaultIOPressure = 40
+
+// WaitsForIO tells whether a batch of suite waits for the worker's I/O.
+func (c *Config) WaitsForIO(suite string) bool {
+	if w := c.Suites[suite].IO.Wait; w != nil {
+		return *w
+	}
+
+	return c.IO.Wait != nil && *c.IO.Wait
+}
+
+// IOPressure is the I/O pressure, in percent, at or above which a batch of suite waits: the suite's own,
+// else the top level's, else DefaultIOPressure. The empty suite is the top level's alone.
+func (c *Config) IOPressure(suite string) float64 {
+	return *cmp.Or(c.Suites[suite].IO.Pressure, c.IO.Pressure, new(float64(DefaultIOPressure)))
+}
+
+func (c *Config) validateIO(bad func(string, ...any)) {
+	check := func(where string, io IO) {
+		if p := io.Pressure; p != nil && (*p <= 0 || *p > 100) {
+			bad("%sio.pressure: a percentage above 0 and at most 100, not %v", where, *p)
+		}
+	}
+
+	check("", c.IO)
+
+	for _, name := range slices.Sorted(maps.Keys(c.Suites)) {
+		check("suites."+name+".", c.Suites[name].IO)
 	}
 }
 

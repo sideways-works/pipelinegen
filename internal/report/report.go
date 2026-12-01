@@ -763,7 +763,7 @@ func erroredText(c map[State]int, short, ran, total int) string {
 	}
 
 	if short > 0 {
-		description += fmt.Sprintf(", %d not run (worker short of memory or CPU)", short)
+		description += fmt.Sprintf(", %d not run (worker short of memory, CPU or I/O)", short)
 	}
 
 	if c[Errored] > 0 {

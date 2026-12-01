@@ -223,14 +223,15 @@ func (s stepMemory) uses(ctx context.Context, log io.Writer) map[string]report.S
 	return uses
 }
 
-// admit waits, under memory.wait, until the worker has the memory the step is expected to use, and under
+// admit waits, under memory.wait, until the worker has the memory the step is expected to use, under
 // cpu.wait until its CPU pressure is below cpu.pressure and, with the worker's broker, until the cores
-// it holds leave room for the step's: asking the broker when memory.broker names one, else by its own
+// it holds leave room for the step's, and under io.wait until its I/O pressure is below io.pressure:
+// asking the broker when memory.broker names one, else by its own
 // reading. Waited out or unreadable, the step starts anyway, and says so. It returns whether the broker
 // granted the step cores, which its end releases.
 func (s stepMemory) admit(ctx context.Context, log io.Writer) bool {
-	waitsForMemory, waitsForCPU := s.cfg.WaitsForMemory(s.suite), s.waitsForCPU()
-	if !s.taskWait() && !secret.InPipeline() || !waitsForMemory && !waitsForCPU {
+	waitsForMemory, waitsForCPU, waitsForIO := s.cfg.WaitsForMemory(s.suite), s.waitsForCPU(), s.cfg.WaitsForIO(s.suite)
+	if !s.taskWait() && !secret.InPipeline() || !waitsForMemory && !waitsForCPU && !waitsForIO {
 		return false
 	}
 
@@ -253,6 +254,10 @@ func (s stepMemory) admit(ctx context.Context, log io.Writer) bool {
 	if waitsForCPU {
 		warnf(log, "cpu: this %s step should keep %.1f cores busy, by %s, and waits while the worker's CPU pressure is at or above %.0f%%\n",
 			s.kind, n.cores, n.coresWhy, s.cfg.CPUPressure(s.suite))
+	}
+
+	if waitsForIO {
+		warnf(log, "io: this %s step waits while the worker's I/O pressure is at or above %.0f%%\n", s.kind, s.cfg.IOPressure(s.suite))
 	}
 
 	limit := stepWait(time.Now())
@@ -282,6 +287,15 @@ func (s stepMemory) cpuPressure() float64 {
 	return memory.CPUPressure(memoryRoot)
 }
 
+// ioPressure is the worker's I/O pressure for a step that waits for it, -1 for one that doesn't.
+func (s stepMemory) ioPressure() float64 {
+	if !s.cfg.WaitsForIO(s.suite) {
+		return -1
+	}
+
+	return memory.IOPressure(memoryRoot)
+}
+
 // who names the step in the broker's log, and its grant for a release.
 func (s stepMemory) who() string {
 	if s.commit == "" {
@@ -295,7 +309,7 @@ func (s stepMemory) who() string {
 // cores for its lease. It is a step's, which goes ahead of a batch first in line when the worker has room,
 // and is granted anyway when its wait ends, since the step then starts anyway.
 func (s stepMemory) ask(n stepNeed, limit time.Duration) membroker.Request {
-	req := membroker.Request{MB: n.mb, WaitSeconds: limit.Seconds(), Who: s.who(), Step: true, Anyway: true}
+	req := membroker.Request{MB: n.mb, WaitSeconds: limit.Seconds(), Who: s.who(), Step: true, Anyway: true, IO: s.cfg.WaitsForIO(s.suite)}
 	if s.waitsForCPU() {
 		req.CPU, req.Cores, req.LeaseSeconds = true, n.cores, n.lease.Seconds()
 	}
@@ -375,10 +389,10 @@ func (s stepMemory) awaitReading(ctx context.Context, need int64, limit time.Dur
 			return
 		}
 
-		pressure, cpu := memory.Pressure(memoryRoot), s.cpuPressure()
+		pressure, cpu, io := memory.Pressure(memoryRoot), s.cpuPressure(), s.ioPressure()
 
 		switch waited := time.Since(start); {
-		case admits(r, pressure, need) && (cpu < 0 || cpu < s.cfg.CPUPressure(s.suite)):
+		case admits(r, pressure, need) && (cpu < 0 || cpu < s.cfg.CPUPressure(s.suite)) && (io < 0 || io < s.cfg.IOPressure(s.suite)):
 			if waited >= memoryEvery {
 				warnf(log, "memory: %d MB free of %d MB after %s: the step starts\n", r.Free(), need, waited.Round(time.Second))
 			}
@@ -392,6 +406,10 @@ func (s stepMemory) awaitReading(ctx context.Context, need int64, limit time.Dur
 			cpuSaid := ""
 			if s.waitsForCPU() {
 				cpuSaid = ", CPU pressure " + psi(cpu)
+			}
+
+			if io >= 0 {
+				cpuSaid += ", I/O pressure " + psi(io)
 			}
 
 			warnf(log, "memory: %s, pressure %s%s, after %s: the step starts anyway\n", r, psi(pressure), cpuSaid, waited.Round(time.Second))

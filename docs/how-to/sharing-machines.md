@@ -248,6 +248,20 @@ wait for CPU as well as memory, Concourse's task limit can rise further:
 pipelinegen then holds a batch back when the worker is busy, whichever
 runs short.
 
+**I/O.** Tasks stalled on their disk load a worker without showing in its
+CPU pressure: a load average far above the cores while the CPU pressure
+stays low is tasks waiting for I/O. Under `io.wait` (top level, or a
+suite's own) a batch also waits, in its wait for memory, until the
+worker's I/O pressure (`/proc/pressure/io`, the larger of `some avg10`
+and `avg60`) is below `io.pressure` (40%), and so do the pipeline's own
+steps, which then start anyway. With `memory.broker`, the broker holds
+back every ask that waits for I/O while its own reading is at or above
+`--io-pressure` (40%). A batch still short of I/O when its wait ends
+leaves its slices not run and says so: "not run: the worker's I/O
+pressure was 72%, at or above the 40% a batch waits below (io.pressure),
+after waiting 45m0s". Upgrade each worker's `memory serve` before turning
+`io.wait` on: an older broker grants an ask for I/O without reading it.
+
 **Sampled here.** `pipelinegen memory sample --suite <suite>` runs 8 of
 the suite's slices on your machine (`--slices`, spread over their
 durations from the longest; `--slice` names them), each in a batch of its
@@ -260,7 +274,7 @@ run on, and CI's own measurements join the sample's.
 **Not run.** A batch still short when its wait ends starts none of its
 slices. Its end marks them `not run` with the reading ("not run: the
 worker had 3120 MB free of 6600 MB predicted, after waiting 5m0s"), the
-suite's status says `2 not run (worker short of memory or CPU)`, and the comment
+suite's status says `2 not run (worker short of memory, CPU or I/O)`, and the comment
 lists them. They run again without anyone:
 
 - in a pull request's run, once every suite build of the head has ended

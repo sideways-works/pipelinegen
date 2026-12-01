@@ -47,6 +47,8 @@ type Request struct {
 	// for Cores among the cores the grants' leases hold. An ask of no cores waits for the pressure alone.
 	CPU   bool    `json:"cpu,omitempty"`
 	Cores float64 `json:"cores,omitempty"`
+	// IO makes the ask wait for the worker's I/O pressure to fall below the broker's hold too.
+	IO bool `json:"io,omitempty"`
 	// LeaseSeconds is how long the grant's cores count unless released, 0 for as long as its memory.
 	LeaseSeconds float64 `json:"lease_seconds,omitempty"`
 	// Release says the task's batch has ended: its grant's cores count no longer, its memory still does.
@@ -105,6 +107,14 @@ type Broker struct {
 	CPUHold float64
 	// ReadCPU reads the worker's CPU pressure now, -1 where it can't; nil reads none.
 	ReadCPU func() float64
+	// IOHold is the I/O pressure (PSI "some", percent) at or above which no ask that waits for I/O is
+	// granted; 0 holds none back.
+	IOHold float64
+	// ReadIO reads the worker's I/O pressure now, -1 where it can't; nil reads none.
+	ReadIO func() float64
+	// Name is the worker's, at the start of every line of the log, so logs of several workers read
+	// together say which worker each grant was on; "" names none.
+	Name string
 	// CPUSettle is how long after a grant of cores the next ask for cores waits, so the pressure it
 	// reads shows the batch granted before it: grants read the same pressure until the batches they
 	// started run, and asks granted at once would start together on a busy worker. 0 settles for none.
@@ -225,6 +235,7 @@ type reading struct {
 	pressure float64
 	err      error
 	cpu      float64
+	io       float64
 	held     int64
 	cores    float64
 }
@@ -237,6 +248,11 @@ func (b *Broker) read(now time.Time) reading {
 	st.cpu = -1
 	if b.ReadCPU != nil {
 		st.cpu = b.ReadCPU()
+	}
+
+	st.io = -1
+	if b.ReadIO != nil {
+		st.io = b.ReadIO()
 	}
 
 	st.held, st.cores = b.held(now)
@@ -429,6 +445,10 @@ func (b *Broker) ended(a *ask, wait time.Duration, anyway bool) Answer {
 
 	if req.CPU {
 		why += b.cpuSaid(st, a, now)
+	}
+
+	if req.IO {
+		why += "; I/O pressure " + cpuPSI(st.io)
 	}
 
 	if anyway {
@@ -643,8 +663,8 @@ func (b *Broker) grant(a *ask, st reading, now time.Time, what string) Answer {
 		b.coresAt = now
 	}
 
-	b.logf("%s %q %d MB, %.1f cores: %d MB free less %d MB granted lately, pressure %.1f%%, %.1f cores granted lately, CPU pressure %s%s\n",
-		what, a.req.Who, a.req.MB, g.cores, st.r.Free(), st.held, st.pressure, st.cores, cpuPSI(st.cpu), taskAt(a.from))
+	b.logf("%s %q %d MB, %.1f cores: %d MB free less %d MB granted lately, pressure %.1f%%, %.1f cores granted lately, CPU pressure %s, I/O pressure %s%s\n",
+		what, a.req.Who, a.req.MB, g.cores, st.r.Free(), st.held, st.pressure, st.cores, cpuPSI(st.cpu), cpuPSI(st.io), taskAt(a.from))
 
 	return Answer{Granted: true, FreeMB: st.r.Free() - st.held, HeldMB: st.held + a.req.MB, HeldCores: st.cores + g.cores, FreeCores: b.freeCores(st.cores)}
 }
@@ -676,7 +696,7 @@ func (b *Broker) next(st reading, now time.Time) int {
 	keep := b.keeping(now)
 
 	for i, a := range b.queue {
-		if (!held || a.req.Step) && memoryFits(a, st) && b.cpuFits(a, st, keep) && !b.settling(a, now) {
+		if (!held || a.req.Step) && memoryFits(a, st) && b.cpuFits(a, st, keep) && b.ioFits(a, st) && !b.settling(a, now) {
 			return i
 		}
 
@@ -757,6 +777,12 @@ func (b *Broker) cpuFits(a *ask, st reading, keep *ask) bool {
 	}
 }
 
+// ioFits is whether an ask that waits for I/O may start: the I/O pressure, where it can be read, below
+// the hold.
+func (b *Broker) ioFits(a *ask, st reading) bool {
+	return !a.req.IO || b.IOHold <= 0 || st.io < 0 || st.io < b.IOHold
+}
+
 // drop ends the core lease of the grant of from, or of the grant named req.Who when from is none: the
 // batch has ended, so its cores count no longer, while its memory counts until its ramp ends. It never
 // waits.
@@ -785,7 +811,12 @@ func (b *Broker) drop(req Request, from string) Answer {
 
 func (b *Broker) logf(format string, args ...any) {
 	if b.Log != nil {
-		_, _ = fmt.Fprintf(b.Log, time.Now().UTC().Format(time.RFC3339)+" "+format, args...) //nolint:errcheck // a log line
+		at := time.Now().UTC().Format(time.RFC3339) + " "
+		if b.Name != "" {
+			at += b.Name + ": "
+		}
+
+		_, _ = fmt.Fprintf(b.Log, at+format, args...) //nolint:errcheck // a log line
 	}
 }
 

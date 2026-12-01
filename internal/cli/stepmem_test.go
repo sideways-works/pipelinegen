@@ -494,3 +494,44 @@ func TestTheTreeStepWaitsOnlyWhenItsSuiteRuns(t *testing.T) {
 		})
 	}
 }
+
+func TestAStepUnderIOWaitWaitsForThePressureThenStartsAnyway(t *testing.T) {
+	root := fakeMemory(t, 8000, time.Minute)
+	setIOPressure(t, root, 70)
+
+	on := true
+	s := stepMemory{cfg: &config.Config{IO: config.IO{Wait: &on}}, step: "plan pr", kind: config.StepPlanning}
+
+	eased := make(chan time.Time, 1)
+
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+
+		at := time.Now()
+
+		setIOPressure(t, root, 10)
+
+		eased <- at
+	}()
+
+	var log strings.Builder
+
+	s.awaitReading(t.Context(), 0, time.Minute, &log)
+
+	if started, at := time.Now(), <-eased; started.Before(at) {
+		t.Fatalf("started before the pressure eased:\n%s", log.String())
+	}
+
+	setIOPressure(t, root, 70)
+	log.Reset()
+
+	s.awaitReading(t.Context(), 0, 50*time.Millisecond, &log)
+
+	if !strings.Contains(log.String(), ", I/O pressure 70.0%, after ") || !strings.Contains(log.String(), "the step starts anyway") {
+		t.Fatalf("%s", log.String())
+	}
+
+	if req := s.ask(stepNeed{}, time.Minute); !req.IO {
+		t.Errorf("the step's ask doesn't wait for I/O: %+v", req)
+	}
+}

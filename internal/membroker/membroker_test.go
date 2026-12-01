@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -880,4 +881,64 @@ func TestARestartedBrokerKeepsItsGrants(t *testing.T) {
 	if err != nil || !ans.Granted || ans.HeldMB != 6001 {
 		t.Fatalf("5 cores beside the kept grant's 3 of 8, both grants' memory still ramping: %+v %v", ans, err)
 	}
+}
+
+func TestIOPressureHoldsBackAsksThatWaitForIO(t *testing.T) {
+	f := &fake{}
+	f.free.Store(8000)
+
+	var psi atomic.Int64
+
+	psi.Store(55)
+
+	var log strings.Builder
+
+	var mu sync.Mutex
+
+	b := &Broker{Read: f.read, Ramp: time.Minute, Every: 10 * time.Millisecond, IOHold: 40, ReadIO: func() float64 { return float64(psi.Load()) },
+		Name: "sw-ci-worker-4", Log: lockedWriter{&mu, &log}}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+
+	go b.Run(ctx)
+
+	if ans := b.ask(t.Context(), Request{MB: 100, WaitSeconds: 0.05, Who: "held", IO: true}, "10.80.0.7"); ans.Granted || !strings.Contains(ans.Why, "I/O pressure 55.0%") {
+		t.Fatalf("under I/O pressure: %+v", ans)
+	}
+
+	if ans := b.ask(t.Context(), Request{MB: 100, WaitSeconds: 1, Who: "free"}, "10.80.0.8"); !ans.Granted {
+		t.Fatalf("an ask that doesn't wait for I/O: %+v", ans)
+	}
+
+	psi.Store(-1)
+
+	if ans := b.ask(t.Context(), Request{MB: 100, WaitSeconds: 1, Who: "unread", IO: true}, "10.80.0.7"); !ans.Granted {
+		t.Fatalf("an unreadable pressure: %+v", ans)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	for line := range strings.SplitSeq(strings.TrimSpace(log.String()), "\n") {
+		if !strings.Contains(line, " sw-ci-worker-4: ") {
+			t.Errorf("a line without the worker's name: %q", line)
+		}
+	}
+
+	if !strings.Contains(log.String(), `refused "held"`) || !strings.Contains(log.String(), `granted "free"`) {
+		t.Errorf("%s", log.String())
+	}
+}
+
+type lockedWriter struct {
+	mu *sync.Mutex
+	w  io.Writer
+}
+
+func (l lockedWriter) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	return l.w.Write(p) //nolint:wrapcheck // a test's log
 }

@@ -281,7 +281,7 @@ func TestABatchShortOfMemoryIsNotRunAndSaysWhy(t *testing.T) {
 		t.Fatalf("suite: %d", code)
 	}
 
-	if got := api.status("pipelinegen/pr/e2e"); got != "error 0 of 2 slices ran, 2 not run (worker short of memory or CPU)" {
+	if got := api.status("pipelinegen/pr/e2e"); got != "error 0 of 2 slices ran, 2 not run (worker short of memory, CPU or I/O)" {
 		t.Fatalf("suite status %q", got)
 	}
 
@@ -827,5 +827,76 @@ func TestABatchsCoresAreItsBusiestSlices(t *testing.T) {
 
 	if got := predictCores(cores, []string{"new"}); got != 0 {
 		t.Fatalf("no slice with cores: %v", got)
+	}
+}
+
+func setIOPressure(t *testing.T, root string, avg10 float64) {
+	t.Helper()
+
+	writeFile(t, filepath.Join(root, "proc", "pressure", "io"), fmt.Sprintf("some avg10=%.2f avg60=0.00 avg300=0.00 total=1\n", avg10))
+}
+
+func ioGate(batches, result string) gate {
+	return gate{batches: batches, batch: "1", suite: "e2e", minutes: 120, result: result, io: true, ioPressure: 40}
+}
+
+func TestABatchThatWaitsForIOStartsOnceThePressureEases(t *testing.T) {
+	root := fakeMemory(t, 8000, time.Minute)
+	setIOPressure(t, root, 70)
+
+	batches, result := t.TempDir(), t.TempDir()
+	predicted(t, batches, "1", 1000)
+
+	eased := make(chan time.Time, 1)
+
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+
+		at := time.Now()
+
+		setIOPressure(t, root, 10)
+
+		eased <- at
+	}()
+
+	var log strings.Builder
+	if err := awaitMemory(t.Context(), ioGate(batches, result), &log); err != nil {
+		t.Fatalf("%v\n%s", err, log.String())
+	}
+
+	if started, at := time.Now(), <-eased; started.Before(at) {
+		t.Fatalf("started before the pressure eased:\n%s", log.String())
+	}
+
+	if !strings.Contains(log.String(), "io: pressure 70.0%; this batch waits while the pressure is at or above 40%") {
+		t.Fatalf("%s", log.String())
+	}
+}
+
+func TestABatchStillShortOfIOLeavesItsSlicesNotRunAndSaysIO(t *testing.T) {
+	root := fakeMemory(t, 8000, 50*time.Millisecond)
+	setIOPressure(t, root, 70)
+
+	batches, result := t.TempDir(), t.TempDir()
+
+	// a suite without peaks still waits for its I/O
+	err := awaitMemory(t.Context(), ioGate(batches, result), io.Discard)
+	if !errors.Is(err, errShortOfIO) || !strings.Contains(err.Error(), "a batch of e2e: the worker's I/O pressure was 70%, at or above the 40% a batch waits below (io.pressure)") {
+		t.Fatalf("%v", err)
+	}
+
+	if got := shortOfMemoryIn(result); !strings.HasPrefix(got, "the worker's I/O pressure was 70%, at or above the 40% a batch waits below (io.pressure), after waiting ") {
+		t.Fatalf("%q", got)
+	}
+}
+
+func TestAnUnreadableIOPressureHoldsNoBatchBack(t *testing.T) {
+	fakeMemory(t, 8000, 50*time.Millisecond)
+
+	batches, result := t.TempDir(), t.TempDir()
+	predicted(t, batches, "1", 1000)
+
+	if err := awaitMemory(t.Context(), ioGate(batches, result), io.Discard); err != nil {
+		t.Fatal(err)
 	}
 }

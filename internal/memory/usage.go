@@ -91,6 +91,13 @@ func CPUPressure(root string) float64 {
 	return max(someAvg(root, "cpu", "avg10"), someAvg(root, "cpu", "avg60"))
 }
 
+// IOPressure is the machine's PSI "some" for I/O, the larger of its avg10 and avg60: the share of the
+// last 10 seconds, or of the last minute, some task waited for its disk, in percent; -1 where the kernel
+// doesn't say. Tasks stalled on I/O load a worker without showing in its CPU pressure.
+func IOPressure(root string) float64 {
+	return max(someAvg(root, "io", "avg10"), someAvg(root, "io", "avg60"))
+}
+
 func someAvg10(root, resource string) float64 { return someAvg(root, resource, "avg10") }
 
 // someAvg is the "some" line's average over the window named, -1 where it can't be read.

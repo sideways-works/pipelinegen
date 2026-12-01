@@ -819,7 +819,11 @@ memory, less what it granted within the ramp, covers it. A batch that waits
 for CPU too (`cpu.wait`) is granted once the CPU pressure is below
 `--cpu-pressure` and its predicted cores fit beside those of the grants
 whose leases run; its batch's end releases them, and so does its task's
-going, for a batch that waited before its setup. The pipeline's own steps
+going, for a batch that waited before its setup. A batch or step that
+waits for I/O (`io.wait`) is granted once the I/O pressure is below
+`--io-pressure`. Every line of its log starts with the worker's name
+(`--name`), so the logs of several workers read together say where each
+grant was. The pipeline's own steps
 (a plan, a suite job's tree and batches, the reports, a suite's prepare
 and whole-suite checks) ask it too, marked as steps: a step's ask goes
 ahead of the first in line when the worker has room for it, its grant of
@@ -831,8 +835,8 @@ Concourse worker, in its container, so it reads the worker's memory:
 
 ```
 $ docker exec concourse-worker-worker-1 /opt/pipelinegen/pipelinegen memory serve
-memory broker on [::]:7480, grants counting 5m0s, 20.0 cores
-2026-11-25T09:12:03Z granted "pr pr-240 e2e batch 3" 3200 MB, 2.0 cores: 41200 MB free less 6400 MB granted lately, 4.0 cores granted lately
+memory broker of sw-ci-worker-4 on [::]:7480, grants counting 5m0s, 20.0 cores, holding back at 40% CPU and 40% I/O pressure
+2026-11-25T09:12:03Z sw-ci-worker-4: granted "pr pr-240 e2e batch 3" 3200 MB, 2.0 cores: 41200 MB free less 6400 MB granted lately, pressure 0.4%, 4.0 cores granted lately, CPU pressure 12.5%, I/O pressure 3.1%; task at 10.80.3.17
 ```
 
 | Flag | Default | What it does |
@@ -843,6 +847,8 @@ memory broker on [::]:7480, grants counting 5m0s, 20.0 cores
 | `--max-grant` | `16384` | The most one grant counts against the free memory, in MB: a batch predicted above it starts once that much is free. 0 is no cap. |
 | `--cpu-factor` | `1.25` | The cores the grants of batches that wait for CPU may hold at once, per core of the machine the broker runs on: a batch's predicted cores wait until they fit beside those of the grants whose leases run, and one predicted above them all starts at once. 0 counts no cores. |
 | `--cpu-pressure` | `40` | The CPU pressure (`/proc/pressure/cpu`, the larger of `some avg10` and `avg60`, percent) at or above which no batch or step that waits for CPU is granted. 0 holds none back. |
+| `--io-pressure` | `40` | The I/O pressure (`/proc/pressure/io`, the larger of `some avg10` and `avg60`, percent) at or above which no batch or step that waits for I/O is granted. 0 holds none back. |
+| `--name` | `$CONCOURSE_NAME`, else the host's name | The worker's name, at the start of every line of the log. |
 | `--cpu-settle` | `15s` | How long after a grant of cores the next ask for cores waits, so the CPU pressure it reads shows the batch granted before it: asks that fit at once start this far apart, not together. An ask that waits for the pressure alone isn't held back, and a step's grant of cores starts no such wait. 0 waits none. |
 | `--probe-every` | `30s` | How often it asks whether the task of each grant holding cores is still there: a connection to the task's address that is refused at once is a task there, while no route to it (no host answers for the address) is one gone; a connection that times out, as behind a firewall that drops the refusal, counts as there. A grant whose task is gone on two probes in a row holds its cores no longer. 0 never asks, and a grant's cores count until its release or its lease's end. |
 | `--state` | `grants.json` in `$STATE_DIRECTORY`, else none | The file it keeps its grants in, so a restart forgets none: the batches it granted run on, and their memory and cores still count. systemd sets `STATE_DIRECTORY` for a unit with `StateDirectory=`. `""` keeps none. |

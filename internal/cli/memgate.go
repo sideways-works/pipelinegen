@@ -49,6 +49,7 @@ const (
 var (
 	errShortOfMemory = errors.New("the worker is short of memory")
 	errShortOfCPU    = errors.New("the worker is short of CPU")
+	errShortOfIO     = errors.New("the worker is short of I/O")
 	errNoMemoryHere  = errors.New("not enough free memory")
 )
 
@@ -178,11 +179,13 @@ type memoryShort struct {
 	Reading   string  `json:"reading"`
 	// CPU, when the memory was there and the worker's CPU was not, says what the CPU was.
 	CPU string `json:"cpu,omitempty"`
+	// IO, when the memory and the CPU were there and the worker's I/O was not, says what the I/O was.
+	IO string `json:"io,omitempty"`
 }
 
 func (m memoryShort) why() string {
-	if m.CPU != "" {
-		return m.CPU + fmt.Sprintf(", after waiting %s", time.Duration(m.Waited*float64(time.Second)).Round(time.Second))
+	if other := cmp.Or(m.CPU, m.IO); other != "" {
+		return other + fmt.Sprintf(", after waiting %s", time.Duration(m.Waited*float64(time.Second)).Round(time.Second))
 	}
 
 	s := fmt.Sprintf("the worker had %d MB free of %d MB predicted", m.Free, m.Predicted)
@@ -229,15 +232,62 @@ type gate struct {
 	cpu         bool
 	cpuPressure float64
 	cores       float64
+	// io waits for the worker's I/O too (io.wait): its pressure below ioPressure.
+	io         bool
+	ioPressure float64
 }
 
 // batchGate is the wait of a batch of suite by the config.
 func batchGate(cfg *config.Config, run, suite, batches, batch, result string) gate {
 	return gate{
 		batches: batches, batch: batch, suite: suite, result: result, minutes: cfg.SuiteMinutes(run, suite),
-		block: cfg.WaitsForMemory(suite) || cfg.WaitsForCPU(suite), broker: cfg.MemoryBroker(suite),
+		block: cfg.WaitsForMemory(suite) || cfg.WaitsForCPU(suite) || cfg.WaitsForIO(suite), broker: cfg.MemoryBroker(suite),
 		cpu: cfg.WaitsForCPU(suite), cpuPressure: cfg.CPUPressure(suite), cores: cfg.CPUCores(suite),
+		io: cfg.WaitsForIO(suite), ioPressure: cfg.IOPressure(suite),
 	}
+}
+
+// besides is what the batch waits for besides memory, "" for nothing.
+func (g gate) besides() string {
+	switch {
+	case g.cpu && g.io:
+		return "its CPU and I/O"
+	case g.cpu:
+		return "its CPU"
+	case g.io:
+		return "its I/O"
+	}
+
+	return ""
+}
+
+// ioAdmits is whether the worker's I/O pressure lets the batch start: always when it doesn't wait for I/O
+// or the pressure can't be read.
+func (g gate) ioAdmits(io float64) bool {
+	return !g.io || io < 0 || io < g.ioPressure
+}
+
+// ioShort says what the worker's I/O pressure was, for a batch whose wait ended short of I/O.
+func (g gate) ioShort(io float64) string {
+	return fmt.Sprintf("the worker's I/O pressure was %.0f%%, at or above the %.0f%% a batch waits below (io.pressure)", io, g.ioPressure)
+}
+
+// ioPressureNow is the worker's I/O pressure for a batch that waits for I/O, -1 for one that doesn't.
+func (g gate) ioPressureNow() float64 {
+	if !g.io {
+		return -1
+	}
+
+	return memory.IOPressure(memoryRoot)
+}
+
+// ioSaid is the I/O pressure in a line of the wait's log, nothing for a batch that doesn't wait for I/O.
+func (g gate) ioSaid(io float64) string {
+	if !g.io {
+		return ""
+	}
+
+	return ", I/O pressure " + psi(io)
 }
 
 // who names the batch in the broker's log, and its grant for a release: a branch's batch has no change
@@ -315,6 +365,10 @@ func awaitMemory(ctx context.Context, g gate, log io.Writer) error {
 			psi(memory.CPUPressure(memoryRoot)), g.coresOf(p), g.cpuPressure)
 	}
 
+	if g.io {
+		warnf(log, "io: pressure %s; this batch waits while the pressure is at or above %.0f%%\n", psi(memory.IOPressure(memoryRoot)), g.ioPressure)
+	}
+
 	if g.block && g.broker != "" {
 		if done, err := g.askBroker(ctx, need, g.ask(need, limit, p), log); done {
 			return err
@@ -328,13 +382,13 @@ func awaitMemory(ctx context.Context, g gate, log io.Writer) error {
 // prediction no worker could give, waits for nothing but its CPU under cpu.wait.
 func (g gate) memoryNeed(r memory.Reading, pressure float64, p prediction, ok bool, log io.Writer) (int64, bool) {
 	if !ok || p.MB <= 0 {
-		if !g.cpu {
+		if g.besides() == "" {
 			warnf(log, "memory: %s, pressure %s; %s has no peaks measured yet, so the batch doesn't wait for memory\n", r, psi(pressure), g.suite)
 
 			return 0, false
 		}
 
-		warnf(log, "memory: %s, pressure %s; %s has no peaks measured yet, so the batch waits for its CPU alone\n", r, psi(pressure), g.suite)
+		warnf(log, "memory: %s, pressure %s; %s has no peaks measured yet, so the batch waits for %s alone\n", r, psi(pressure), g.suite, g.besides())
 
 		return 0, true
 	}
@@ -343,13 +397,13 @@ func (g gate) memoryNeed(r memory.Reading, pressure float64, p prediction, ok bo
 
 	// waiting for room that never comes would leave its slices never run
 	if c := r.Capacity(); p.MB > c {
-		if !g.cpu {
+		if g.besides() == "" {
 			warnf(log, "memory: %d MB predicted is more than the %d MB this worker could ever give: the batch starts unchecked\n", p.MB, c)
 
 			return 0, false
 		}
 
-		warnf(log, "memory: %d MB predicted is more than the %d MB this worker could ever give: the batch waits for its CPU alone\n", p.MB, c)
+		warnf(log, "memory: %d MB predicted is more than the %d MB this worker could ever give: the batch waits for %s alone\n", p.MB, c, g.besides())
 
 		return 0, true
 	}
@@ -360,7 +414,7 @@ func (g gate) memoryNeed(r memory.Reading, pressure float64, p prediction, ok bo
 // ask is the batch's request of the broker: need, waiting at most limit, and under cpu.wait its cores,
 // held for half again its expected time, else for as long as it may wait.
 func (g gate) ask(need int64, limit time.Duration, p prediction) membroker.Request {
-	req := membroker.Request{MB: need, WaitSeconds: limit.Seconds(), Who: g.who()}
+	req := membroker.Request{MB: need, WaitSeconds: limit.Seconds(), Who: g.who(), IO: g.io}
 	if !g.cpu {
 		return req
 	}
@@ -381,14 +435,19 @@ func (g gate) awaitReading(ctx context.Context, r memory.Reading, pressure float
 
 	var err error
 
-	cpu := g.cpuPressureNow()
+	cpu, io := g.cpuPressureNow(), g.ioPressureNow()
 
-	for !admits(r, pressure, need) || !g.cpuAdmits(cpu) {
+	for !admits(r, pressure, need) || !g.cpuAdmits(cpu) || !g.ioAdmits(io) {
 		waited := time.Since(start)
 		if waited >= limit {
 			short := memoryShort{Free: r.Free(), Predicted: need, Pressure: pressure, Waited: waited.Seconds(), Reading: r.String()}
-			if admits(r, pressure, need) {
+
+			switch {
+			case !admits(r, pressure, need):
+			case !g.cpuAdmits(cpu):
 				short.CPU = g.cpuShort(cpu)
+			default:
+				short.IO = g.ioShort(io)
 			}
 
 			return leaveNotRun(g.result, g.suite, short, log)
@@ -397,7 +456,7 @@ func (g gate) awaitReading(ctx context.Context, r memory.Reading, pressure float
 		if time.Since(told) >= time.Minute {
 			told = time.Now()
 
-			warnf(log, "memory: %d MB free of %d MB predicted, pressure %s%s: waiting, %s of at most %s\n", r.Free(), need, psi(pressure), g.cpuSaid(cpu), waited.Round(time.Second), limit)
+			warnf(log, "memory: %d MB free of %d MB predicted, pressure %s%s%s: waiting, %s of at most %s\n", r.Free(), need, psi(pressure), g.cpuSaid(cpu), g.ioSaid(io), waited.Round(time.Second), limit)
 		}
 
 		select {
@@ -412,11 +471,11 @@ func (g gate) awaitReading(ctx context.Context, r memory.Reading, pressure float
 			return nil
 		}
 
-		pressure, cpu = memory.Pressure(memoryRoot), g.cpuPressureNow()
+		pressure, cpu, io = memory.Pressure(memoryRoot), g.cpuPressureNow(), g.ioPressureNow()
 	}
 
 	if waited := time.Since(start); waited >= memoryEvery {
-		warnf(log, "memory: %d MB free of %d MB predicted%s after %s: the batch starts\n", r.Free(), need, g.cpuSaid(cpu), waited.Round(time.Second))
+		warnf(log, "memory: %d MB free of %d MB predicted%s%s after %s: the batch starts\n", r.Free(), need, g.cpuSaid(cpu), g.ioSaid(io), waited.Round(time.Second))
 	}
 
 	return nil
@@ -478,8 +537,12 @@ func (g gate) askBroker(ctx context.Context, need int64, req membroker.Request, 
 	}
 
 	short := memoryShort{Free: ans.FreeMB, Predicted: need, Waited: waited.Seconds(), Reading: "the broker: " + ans.Why}
-	if req.CPU && ans.FreeMB >= need {
-		short.CPU = "the worker's broker found no room for its CPU: " + ans.Why
+	switch {
+	case ans.FreeMB < need:
+	case req.CPU:
+		short.CPU = "the worker's broker found no room for " + g.besides() + ": " + ans.Why
+	case req.IO:
+		short.IO = "the worker's broker held it back for its I/O: " + ans.Why
 	}
 
 	return true, leaveNotRun(g.result, g.suite, short, log)
@@ -576,8 +639,12 @@ func leaveNotRun(result, suite string, short memoryShort, log io.Writer) error {
 	}
 
 	what, cause := "memory:", errShortOfMemory
-	if short.CPU != "" {
+
+	switch {
+	case short.CPU != "":
 		what, cause = "cpu:", errShortOfCPU
+	case short.IO != "":
+		what, cause = "io:", errShortOfIO
 	}
 
 	warnf(log, "%s %s: the batch's slices are left not run; a pull request's sweep hands its head on again once its run has ended, and a branch's next round selects them again\n", what, short.why())
@@ -593,7 +660,7 @@ func shortOfMemoryIn(result string) string {
 	}
 
 	var short memoryShort
-	if err := json.Unmarshal(data, &short); err != nil || short.Predicted == 0 && short.CPU == "" {
+	if err := json.Unmarshal(data, &short); err != nil || short.Predicted == 0 && short.CPU == "" && short.IO == "" {
 		return ""
 	}
 
@@ -669,7 +736,7 @@ const memoryAdmitted = ".memory-admitted"
 // batch needs what its prediction says less what its set-up holds already. Other suites' task files
 // start unchecked, as they always did.
 func awaitMemoryOnce(ctx context.Context, r *report.Reporter, batches, suite, result string) error {
-	if r.ID.Run == localRun || !r.Config.WaitsForMemory(suite) && !r.Config.WaitsForCPU(suite) {
+	if r.ID.Run == localRun || !r.Config.WaitsForMemory(suite) && !r.Config.WaitsForCPU(suite) && !r.Config.WaitsForIO(suite) {
 		return nil
 	}
 
