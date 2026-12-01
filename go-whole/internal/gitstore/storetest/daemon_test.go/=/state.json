@@ -1,0 +1,10 @@
+{
+  "label": "internal/gitstore/storetest/daemon_test.go",
+  "state": "passed",
+  "updated": "2026-12-01T04:50:53.804053189Z",
+  "seconds": 0.04,
+  "cpu_seconds": 0.0011360000000024684,
+  "cpu_wall": 0.013505823,
+  "cpu_stall": 0.00007300000000043383,
+  "peak_mb": 153
+}
