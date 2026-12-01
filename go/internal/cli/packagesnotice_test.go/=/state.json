@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/packagesnotice_test.go",
+  "state": "passed",
+  "updated": "2026-12-01T10:45:44.18806173Z",
+  "seconds": 0.314959495,
+  "recorded": true,
+  "cpu_seconds": 0.5061130000001413,
+  "cpu_wall": 0.314959495,
+  "cpu_stall": 0.0035709999999937736,
+  "peak_mb": 418
+}
