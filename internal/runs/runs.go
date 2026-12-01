@@ -54,7 +54,23 @@ const (
 	formHandOff     = "a forge's hand-off"
 )
 
+// What piperun tells a step of the proposed change its build tests. piperun sets them after the
+// step's own environment, so a change's config can neither set nor clear them.
+const (
+	envChangeNumber = "PIPERUN_CHANGE_NUMBER"
+	envChangeBase   = "PIPERUN_CHANGE_BASE"
+	envChangeHead   = "PIPERUN_CHANGE_HEAD_BRANCH"
+	envChangeFork   = "PIPERUN_CHANGE_FORK"
+)
+
+// ErrFork is a fork's change: its build holds no secret, so nothing can read the lists to plan it.
+var ErrFork = errors.New("a fork's change gets no secret, so pipelinegen can't plan it")
+
 func triggerForm(dir string) string {
+	if os.Getenv(envChangeNumber) != "" {
+		return formPullRequest
+	}
+
 	if _, err := os.Stat(filepath.Join(dir, ".git", "resource", "version.json")); err == nil {
 		return formPullRequest
 	}
@@ -95,6 +111,10 @@ func FromTrigger(ctx context.Context, cfg *config.Config, run, dir string) (Chan
 	case formHandOff:
 		return fromHandOff(run, dir)
 	case formPullRequest:
+		if os.Getenv(envChangeNumber) != "" {
+			return fromChangeEnv(ctx, run, pr.Base, dir)
+		}
+
 		return fromPullRequest(run, pr.Base, dir)
 	}
 
@@ -195,6 +215,33 @@ func fromPullRequest(run, base, dir string) (Change, error) {
 	return Change{
 		Run: run, ID: "pr-" + v.PR, Commit: v.Commit, PR: n,
 		Branch: strings.TrimSpace(string(head)), Base: base,
+	}, nil
+}
+
+// fromChangeEnv reads a proposed change from what piperun tells its build's steps; the checkout
+// is the change's head.
+func fromChangeEnv(ctx context.Context, run, base, dir string) (Change, error) {
+	if os.Getenv(envChangeFork) == "true" {
+		return Change{}, ErrFork
+	}
+
+	n, err := strconv.Atoi(os.Getenv(envChangeNumber))
+	if err != nil || n <= 0 {
+		return Change{}, fmt.Errorf("%w: %s holds no change number", ErrTrigger, envChangeNumber)
+	}
+
+	if got := os.Getenv(envChangeBase); got != base {
+		return Change{}, fmt.Errorf("%w: the change is against %q, and run %s takes changes against %q", ErrMoved, got, run, base)
+	}
+
+	commit, err := git(ctx, dir, "rev-parse", "HEAD")
+	if err != nil {
+		return Change{}, fmt.Errorf("%w: %w", ErrTrigger, err)
+	}
+
+	return Change{
+		Run: run, ID: "pr-" + strconv.Itoa(n), Commit: strings.TrimSpace(commit), PR: n,
+		Branch: os.Getenv(envChangeHead), Base: base,
 	}, nil
 }
 

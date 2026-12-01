@@ -60,6 +60,8 @@ func TestMergeIsTheSameEveryTime(t *testing.T) {
 }
 
 func TestFromTrigger(t *testing.T) {
+	t.Setenv(envChangeNumber, "")
+
 	r := testrepo.New(t)
 	ctx := t.Context()
 
@@ -98,5 +100,42 @@ func TestFromTrigger(t *testing.T) {
 	back, err := ReadRunFile(filepath.Join(dir, RunFile))
 	if err != nil || back != ch {
 		t.Fatalf("run file: %+v %v", back, err)
+	}
+}
+
+func TestAPiperunChangeBuildIsReadFromWhatPiperunTellsItsSteps(t *testing.T) {
+	r := testrepo.New(t)
+	ctx := t.Context()
+
+	cfg, err := config.Load(filepath.Join(r.Dir, "pipelinegen.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for k, v := range map[string]string{envChangeNumber: "42", envChangeBase: "main", envChangeHead: "feature/x", envChangeFork: "false"} {
+		t.Setenv(k, v)
+	}
+
+	ch, err := FromTrigger(ctx, cfg, "pr", r.Dir)
+	if err != nil || ch.ID != "pr-42" || ch.PR != 42 || ch.Branch != "feature/x" || ch.Base != "main" ||
+		ch.Commit != r.Git("rev-parse", "HEAD") || !ch.Proposed() {
+		t.Fatalf("change: %+v %v", ch, err)
+	}
+
+	if _, err := FromTrigger(ctx, cfg, "main", r.Dir); !errors.Is(err, ErrMoved) {
+		t.Fatalf("a change's build of a branch's run: %v", err)
+	}
+
+	t.Setenv(envChangeBase, "release")
+
+	if _, err := FromTrigger(ctx, cfg, "pr", r.Dir); !errors.Is(err, ErrMoved) {
+		t.Fatalf("a change against another base: %v", err)
+	}
+
+	t.Setenv(envChangeBase, "main")
+	t.Setenv(envChangeFork, "true")
+
+	if _, err := FromTrigger(ctx, cfg, "pr", r.Dir); !errors.Is(err, ErrFork) {
+		t.Fatalf("a fork's change: %v", err)
 	}
 }

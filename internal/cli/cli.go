@@ -21,6 +21,7 @@ import (
 	"github.com/sideways-works/pipelinegen/internal/gitx"
 	"github.com/sideways-works/pipelinegen/internal/progress"
 	"github.com/sideways-works/pipelinegen/internal/report"
+	"github.com/sideways-works/pipelinegen/internal/runs"
 	"github.com/sideways-works/pipelinegen/internal/secret"
 	"github.com/sideways-works/pipelinegen/internal/toolcalls"
 )
@@ -129,6 +130,10 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		case err == nil:
 			return 0
 		case errors.Is(err, flag.ErrHelp):
+			return 0
+		case errors.Is(err, runs.ErrFork):
+			warnf(stdout, "pipelinegen %s: %v\n", c.name, err)
+
 			return 0
 		case errors.Is(err, errUsage):
 			warnf(stderr, "pipelinegen %s: %v\n", c.name, err)

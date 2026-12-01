@@ -26,6 +26,14 @@ import (
 // TestMain doubles as the fake correlators: with FAKE set, the test binary
 // serves the call it was started with.
 func TestMain(m *testing.M) {
+	// a build of a proposed change on piperun would make every trigger the tests write read as
+	// that change; a command a test starts gets only what the test sets
+	if os.Getenv(envTestCommand) == "" {
+		for _, k := range []string{"PIPERUN_CHANGE_NUMBER", "PIPERUN_CHANGE_BASE", "PIPERUN_CHANGE_HEAD_BRANCH", "PIPERUN_CHANGE_FORK"} {
+			os.Unsetenv(k) //nolint:errcheck // for the commands the tests start
+		}
+	}
+
 	// the forges download from a server of the test's, as a release
 	if _, err := forgeplugintest.Serve(); err != nil {
 		fmt.Fprintln(os.Stderr, err)

@@ -1130,7 +1130,15 @@ shuts the gate, and the ensure ends without an error. The newer head is
 the sweep's to plan.
 
 What a trigger is comes from what it holds, never from the config, which
-may be the proposed change's own: a checkout with a pull request
+may be the proposed change's own: a checkout in a build where piperun
+names a proposed change (`PIPERUN_CHANGE_NUMBER`, set after the step's
+own environment, so a change's config can neither set nor clear it) is
+that change's head, against `PIPERUN_CHANGE_BASE`, from branch
+`PIPERUN_CHANGE_HEAD_BRANCH`; a change against a base other than the
+run's `pull_requests.base` fails as a moved one, and a fork's change
+(`PIPERUN_CHANGE_FORK=true`), whose build holds no secret to read the
+lists with, ends every step with "a fork's change gets no secret, so
+pipelinegen can't plan it" and exit 0. A checkout with a pull request
 resource's files (`.git/resource`) is a pull request's, whatever else it
 holds; a directory with a `run.json` and no checkout is a hand-off; any
 other checkout is a branch's. When the config's run takes something else
