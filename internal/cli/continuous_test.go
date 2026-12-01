@@ -11,6 +11,7 @@ import (
 	"github.com/sideways-works/pipelinegen/internal/config"
 	"github.com/sideways-works/pipelinegen/internal/gitstore"
 	"github.com/sideways-works/pipelinegen/internal/gitstore/storetest"
+	"github.com/sideways-works/pipelinegen/internal/report"
 	"github.com/sideways-works/pipelinegen/internal/runs"
 	"github.com/sideways-works/pipelinegen/internal/spec"
 	"github.com/sideways-works/pipelinegen/plugin"
@@ -165,5 +166,39 @@ func TestAContinuousTriggerIsABranchsOwn(t *testing.T) {
 	data, err := json.Marshal(sp)
 	if err != nil || strings.Contains(string(data), "serial") {
 		t.Fatalf("the spec asks for a serial job: %s %v", data, err)
+	}
+}
+
+// A planning build hands a commit on only when it wrote the commit's plan: a build of a commit planned
+// before, a rerun by hand say, hands nothing on, so the suite jobs that ran it never wait on it again.
+func TestAPlanningBuildOfACommitPlannedBeforeHandsNothingOn(t *testing.T) {
+	w := newContinuousWorld(t)
+	ch := w.change(w.first)
+
+	writePlan := func() error {
+		return report.WritePlan(t.Context(), w.store, reportID(ch), []byte(`{"head": "`+w.first+`", "suites": []}`))
+	}
+
+	first := filepath.Join(t.TempDir(), "handoff")
+	if err := planGated(t.Context(), first, ch, w.store, writePlan); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := readFile(t, filepath.Join(first, "gate.json")); got != "[\"1\"]\n" {
+		t.Fatalf("the build that planned: gate %q", got)
+	}
+
+	if got := readFile(t, filepath.Join(first, "version")); got != "full "+w.first+"\n" {
+		t.Fatalf("the hand-off's version: %q", got)
+	}
+
+	// planning a commit planned before writes nothing, and says so
+	again := filepath.Join(t.TempDir(), "handoff")
+	if err := planGated(t.Context(), again, ch, w.store, func() error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := readFile(t, filepath.Join(again, "gate.json")); got != "[]\n" {
+		t.Fatalf("a build of a commit planned before: gate %q", got)
 	}
 }
