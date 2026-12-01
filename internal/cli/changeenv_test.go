@@ -2,6 +2,7 @@ package cli
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -32,5 +33,35 @@ func TestAForksChangeOnPiperunPassesUnplanned(t *testing.T) {
 
 	if got := states()["whole.reconcile"]; got != before {
 		t.Fatalf("a fork's change recorded %s over %s", got, before)
+	}
+}
+
+func TestAChangeIsMergedIntoTheBaseTipItsRunnerNamedWithoutAskingTheRemote(t *testing.T) {
+	root, s, trigger, ch, _ := proposedChange(t)
+
+	abs, err := filepath.Abs(trigger)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	named := revParse(t, abs, ch.Commit+"^")
+
+	// the base moves on after the runner named its tip
+	git(t, abs, "commit", "-q", "--allow-empty", "-m", "the base moves on")
+	git(t, abs, "push", "-q", s.Remote, "HEAD:refs/heads/main")
+	git(t, abs, "checkout", "-q", ch.Commit)
+
+	cfg := loadConfig(t, root)
+
+	if _, base, _, err := compareWith(t.Context(), cfg, ch, s, abs); err != nil || base == named {
+		t.Fatalf("without a named tip the remote's: %s, %v", base, err)
+	}
+
+	git(t, abs, "remote", "set-url", "origin", "file://"+filepath.Join(t.TempDir(), "gone"))
+
+	ch.BaseCommit = named
+
+	if _, base, _, err := compareWith(t.Context(), cfg, ch, s, abs); err != nil || base != named {
+		t.Fatalf("the named tip %s: %s, %v", named, base, err)
 	}
 }

@@ -29,7 +29,7 @@ func TestMain(m *testing.M) {
 	// a build of a proposed change on piperun would make every trigger the tests write read as
 	// that change; a command a test starts gets only what the test sets
 	if os.Getenv(envTestCommand) == "" {
-		for _, k := range []string{"PIPERUN_CHANGE_NUMBER", "PIPERUN_CHANGE_BASE", "PIPERUN_CHANGE_HEAD_BRANCH", "PIPERUN_CHANGE_FORK"} {
+		for _, k := range []string{"PIPERUN_CHANGE_NUMBER", "PIPERUN_CHANGE_BASE", "PIPERUN_CHANGE_HEAD_BRANCH", "PIPERUN_CHANGE_FORK", "PIPERUN_CHANGE_BASE_SHA"} {
 			os.Unsetenv(k) //nolint:errcheck // for the commands the tests start
 		}
 	}

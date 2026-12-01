@@ -9,7 +9,7 @@ minor version may change the config or the protocol.
 
 ### Added
 
-- A build of a proposed change on piperun is read from `PIPERUN_CHANGE_NUMBER`, `_BASE` and `_HEAD_BRANCH`, and a fork's change, whose build gets no secret, ends each step unplanned with exit 0
+- A build of a proposed change on piperun is read from `PIPERUN_CHANGE_NUMBER`, `_BASE` and `_HEAD_BRANCH` and merged into the base's tip `_BASE_SHA` names, which needs no token, and a fork's change, whose build gets no secret, ends each step unplanned with exit 0
 - `io.wait` (top level, or a suite's own): a batch also waits, in its wait for memory, until the worker's I/O pressure (`/proc/pressure/io`, the larger of `some avg10` and `avg60`) is below `io.pressure` (40%), and so do the pipeline's own steps, which then start anyway. Tasks stalled on their disk load a worker without showing in its CPU pressure. The broker holds back every ask for I/O at or above `memory serve --io-pressure` (40%); a batch still short of I/O leaves its slices not run and says so. Upgrade each worker's `memory serve` before turning `io.wait` on: an older broker grants an ask for I/O without reading it
 - `PIPELINEGEN_BATCH_FROM` names the variable that holds the batch's number, for a runner that hands each batch its number under a name of its own (a matrix value) and can't set `PIPELINEGEN_BATCH` from it in a step that runs no shell
 - `report batch-end --source`: the tree the batch's slices ran on, over the path the batch's journal names, for a batch's end in a task of its own that gets the batch's outputs beside a fresh checkout

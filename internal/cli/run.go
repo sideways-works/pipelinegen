@@ -483,7 +483,7 @@ func compareWith(ctx context.Context, cfg *config.Config, ch runs.Change, store 
 
 	switch cfg.Runs[ch.Run].Compare {
 	case config.CompareMergedTarget:
-		tip, err := runs.FetchTip(ctx, trigger, ch.Base, readAuth(ctx, cfg, trigger))
+		tip, err := baseTip(ctx, cfg, ch, trigger)
 		if err != nil {
 			return "", "", "", err
 		}
@@ -500,6 +500,19 @@ func compareWith(ctx context.Context, cfg *config.Config, ch runs.Change, store 
 	}
 
 	return head, "", "", nil
+}
+
+// baseTip is the tip of the change's base: the one its runner named, else the remote's.
+func baseTip(ctx context.Context, cfg *config.Config, ch runs.Change, trigger string) (string, error) {
+	if ch.BaseCommit == "" {
+		return runs.FetchTip(ctx, trigger, ch.Base, readAuth(ctx, cfg, trigger))
+	}
+
+	if err := runs.FetchCommit(ctx, trigger, ch.BaseCommit, readAuth(ctx, cfg, trigger)); err != nil {
+		return "", fmt.Errorf("the base's tip %s the runner named: %w", ch.BaseCommit, err)
+	}
+
+	return ch.BaseCommit, nil
 }
 
 func planChange(ctx context.Context, cfg *config.Config, ch runs.Change, store *gitstore.Store, dir, cache, bdPath string) (*affected.Plan, error) {

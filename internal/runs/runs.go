@@ -26,7 +26,10 @@ type Change struct {
 	PR     int    `json:"pr"`
 	Branch string `json:"branch"`
 	Base   string `json:"base,omitempty"`
-	Forge  string `json:"forge,omitempty"`
+	// BaseCommit is the base's tip the change is built against, where the runner names it and
+	// puts it in the checkout: a proposed build then needs no token to learn it.
+	BaseCommit string `json:"base_commit,omitempty"`
+	Forge      string `json:"forge,omitempty"`
 	// Remote is the code's remote the change is fetched from, written by
 	// the trusted sweep: never read from the change's own tree.
 	Remote string `json:"remote,omitempty"`
@@ -59,6 +62,7 @@ const (
 const (
 	envChangeNumber = "PIPERUN_CHANGE_NUMBER"
 	envChangeBase   = "PIPERUN_CHANGE_BASE"
+	envChangeBaseAt = "PIPERUN_CHANGE_BASE_SHA"
 	envChangeHead   = "PIPERUN_CHANGE_HEAD_BRANCH"
 	envChangeFork   = "PIPERUN_CHANGE_FORK"
 )
@@ -241,7 +245,7 @@ func fromChangeEnv(ctx context.Context, run, base, dir string) (Change, error) {
 
 	return Change{
 		Run: run, ID: "pr-" + strconv.Itoa(n), Commit: strings.TrimSpace(commit), PR: n,
-		Branch: os.Getenv(envChangeHead), Base: base,
+		Branch: os.Getenv(envChangeHead), Base: base, BaseCommit: os.Getenv(envChangeBaseAt),
 	}, nil
 }
 
