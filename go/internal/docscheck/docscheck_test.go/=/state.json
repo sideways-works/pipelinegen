@@ -1,0 +1,11 @@
+{
+  "label": "internal/docscheck/docscheck_test.go",
+  "state": "passed",
+  "updated": "2026-12-01T13:55:08.808792971Z",
+  "seconds": 0.1,
+  "recorded": true,
+  "cpu_seconds": 16.11548300000004,
+  "cpu_wall": 4.905917258,
+  "cpu_stall": 0.08731900000000081,
+  "peak_mb": 733
+}
