@@ -1,0 +1,10 @@
+{
+  "label": "//:proof",
+  "state": "passed",
+  "updated": "2026-12-01T12:38:52.574225298Z",
+  "seconds": 760.582840252,
+  "cpu_seconds": 2183.71884,
+  "cpu_wall": 760.594186267,
+  "cpu_stall": 140.699714,
+  "peak_mb": 5212
+}
