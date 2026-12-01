@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/stores_test.go",
+  "state": "passed",
+  "updated": "2026-12-01T05:29:33.870199469Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.5560420000001614,
+  "cpu_wall": 0.378986782,
+  "cpu_stall": 0.011706000000003769,
+  "peak_mb": 257
+}
