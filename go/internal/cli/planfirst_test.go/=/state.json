@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/planfirst_test.go",
+  "state": "passed",
+  "updated": "2026-12-01T12:40:49.558376581Z",
+  "seconds": 3.11,
+  "recorded": true,
+  "cpu_seconds": 0.763224999999693,
+  "cpu_wall": 3.423463445,
+  "cpu_stall": 0.0066319999999961965,
+  "peak_mb": 347
+}
