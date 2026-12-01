@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/notices_test.go",
+  "state": "passed",
+  "updated": "2026-12-01T05:12:11.762773389Z",
+  "seconds": 0.24,
+  "recorded": true,
+  "cpu_seconds": 0.829379999999901,
+  "cpu_wall": 0.564714926,
+  "cpu_stall": 0.001528000000000418,
+  "peak_mb": 220
+}
