@@ -658,7 +658,9 @@ its first batch's end: a build busy with its prepare and its first batch
 for longer than `missed_after` is not handed on again. A build that waits
 for a worker has written nothing yet, so a head whose suite builds wait
 longer than `missed_after` is still handed on again, and both builds then
-run every slice without a pass.
+run every slice without a pass, unless a suite build began before the
+sweep's write step hands the head on: that step judges each head again
+(`--still`) and hands on only those still to hand on.
 
 A head with no plan whose planning build began (`plan --begin`, or a sweep
 that planned it) is left to that build until `limits.plan` and ten minutes
@@ -701,6 +703,7 @@ started by hand is how a person starts the suites of such a head.
 | `--run` | | The pull request run, by its name in the config. Required. |
 | `--out` | `sweep` | Where each head's directory goes. |
 | `--cache` | the user's cache | Where the store's scratch repository waits for the next sweep. |
+| `--still` | | A directory of heads an earlier sweep listed to hand on again (its `<out>/handoff`): judge each again by the records as they are now, and remove the directory of each that is no longer to hand on, saying `#<n> <commit>: planned, a suite began since the sweep took it up: not handed on`. The sweep's write step runs it right before it hands the heads on, since that step may wait long for a worker. |
 
 ## `pipelinegen tree`
 

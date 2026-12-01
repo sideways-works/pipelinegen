@@ -482,3 +482,57 @@ func TestTwoSweepsAtOnceHandAHeadOffOnce(t *testing.T) {
 		t.Fatalf("the second sweep hands the head off too: %v %q", err, outs[1].String())
 	}
 }
+
+func TestAHeadWhoseSuiteBeganWhileItsHandOffWaitedIsNotHandedOn(t *testing.T) {
+	root, _, s := runEnv(t)
+
+	cfg := strings.Replace(readFile(t, filepath.Join(root, "pipelinegen.yaml")),
+		"pull_requests: {base: main, draft: false}", "pull_requests: {base: main, draft: false, missed_after: 1h}", 1)
+	writeFile(t, filepath.Join(root, "pipelinegen.yaml"), cfg)
+
+	remote := strings.TrimPrefix(s.Remote, "file://")
+	long := time.Now().Add(-3 * time.Hour)
+	heads := map[int]string{9: pushHead(t, remote, 9), 10: pushHead(t, remote, 10)}
+
+	api := httptest.NewServer(openPulls{openPull(9, heads[9], long, false, "o/r"), openPull(10, heads[10], long, false, "o/r")})
+	t.Cleanup(api.Close)
+	t.Setenv(envAPIURL, api.URL)
+
+	plan := []byte(`{"suites": [{"suite": "e2e", "selected": [], "untouched": [], "whole_suite": []}]}`)
+	ids := map[int]report.ID{}
+
+	for _, pr := range []int{9, 10} {
+		ids[pr] = report.ID{Run: "pr", Change: fmt.Sprintf("pr-%d", pr), Commit: heads[pr], PR: pr}
+		if err := report.WritePlan(t.Context(), pastStore(t, s), ids[pr], plan); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	out, cache := filepath.Join(t.TempDir(), "sweep"), t.TempDir()
+
+	stdout, stderr, code := run(t, "unplanned", "-root", root, "-run", "pr", "-out", out, "-cache", cache)
+	if code != 0 || strings.Count(stdout, "planned, no suite began: hand it off again") != 2 {
+		t.Fatalf("the sweep: %d\n%s%s", code, stdout, stderr)
+	}
+
+	// 9's suite build got a worker and began while the hand-off waited for one
+	if _, err := s.Write(t.Context(), "began", gitstore.Update{Ref: ids[9].BeganRef("e2e"), Any: true, Files: map[string][]byte{"began.json": []byte("{}\n")}}); err != nil {
+		t.Fatal(err)
+	}
+
+	handoffs := filepath.Join(out, sweepHandOffDir)
+
+	stdout, stderr, code = run(t, "unplanned", "-root", root, "-run", "pr", "-still", handoffs, "-cache", cache)
+	if code != 0 || !strings.Contains(stdout, "#9 "+heads[9][:12]+": planned, a suite began since the sweep took it up: not handed on\n") ||
+		strings.Contains(stdout, "#10") {
+		t.Fatalf("judged again: %d\n%s%s", code, stdout, stderr)
+	}
+
+	if _, err := os.Stat(filepath.Join(handoffs, "9")); !os.IsNotExist(err) {
+		t.Fatalf("9 is still handed on: %v", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(handoffs, "10", ".git", "resource", "version.json")); err != nil {
+		t.Fatalf("10 isn't handed on: %v", err)
+	}
+}

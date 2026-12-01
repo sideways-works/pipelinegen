@@ -16,6 +16,10 @@ minor version may change the config or the protocol.
 - `report batch-end` of a batch the run's deal didn't make, where `--batches` holds the others, says so and exits 0: a runner may start a fixed number of batch tasks, and the plan may deal fewer
 - `memory serve --name` (`$CONCOURSE_NAME`, else the host's name): every line of the broker's log starts with its worker's name, and its grants and refusals say the I/O pressure it read
 
+### Fixed
+
+- A head the sweep listed to hand on again is judged again right before it is handed on (`unplanned --still`): a suite build that began while the sweep's write step waited for a worker no longer gets a second full run beside it
+
 ## [0.12.0] - 2026-11-27
 
 ### Added

@@ -9,10 +9,12 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"net/url"
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -29,8 +31,8 @@ import (
 // gets a checkout in <out>/plan/<number>, one to hand off again the resource's files in <out>/handoff/.
 func runUnplanned(ctx context.Context, args []string, stdout io.Writer) (err error) {
 	var (
-		c               common
-		run, out, cache string
+		c                      common
+		run, out, cache, still string
 	)
 
 	fs := flag.NewFlagSet("unplanned", flag.ContinueOnError)
@@ -38,6 +40,7 @@ func runUnplanned(ctx context.Context, args []string, stdout io.Writer) (err err
 	textVar(fs, &run, "run", "", "the pull request run, by its name in the config")
 	pathVar(fs, &out, "out", "sweep", "where each head's directory goes", writes)
 	pathVar(fs, &cache, "cache", defaultCache(), "where the store's scratch repository waits for the next sweep", reads|writes)
+	pathVar(fs, &still, "still", "", "a directory of heads an earlier sweep listed to hand on again: judge each again, removing those no longer to hand on", reads|writes)
 
 	if err := parse(ctx, fs, args); err != nil {
 		return err
@@ -58,7 +61,16 @@ func runUnplanned(ctx context.Context, args []string, stdout io.Writer) (err err
 		return fmt.Errorf("%w: -run names no pull request run of the config: %q", errUsage, run)
 	}
 
-	pr := r.Trigger.PullRequests
+	if still != "" {
+		return stillToHandOn(ctx, cfg, run, still, cache, stdout)
+	}
+
+	return sweepHeads(ctx, cfg, run, out, cache, stdout)
+}
+
+// sweepHeads lists each open head of the run that is missed or stalled into out.
+func sweepHeads(ctx context.Context, cfg *config.Config, run, out, cache string, stdout io.Writer) (err error) {
+	pr := cfg.Runs[run].Trigger.PullRequests
 	gh := sweepHost(cfg)
 
 	heads, err := openHeads(ctx, cfg, gh, pr)
@@ -100,6 +112,63 @@ func runUnplanned(ctx context.Context, args []string, stdout io.Writer) (err err
 	}
 
 	return writeMarks(ctx, store, run, goneMarks(run, heads, marks))
+}
+
+// stillToHandOn judges again each head in dir that a sweep listed to hand on again, by the records
+// as they are now, and removes the head's directory when it is no longer to hand on: a suite build
+// may have begun since the sweep judged it, while the hand-off waited for a worker.
+func stillToHandOn(ctx context.Context, cfg *config.Config, run, dir, cache string, stdout io.Writer) (err error) {
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+
+	if err != nil {
+		return fmt.Errorf("unplanned: %w", err)
+	}
+
+	heads := make(map[string]runs.Head, len(entries))
+
+	for _, e := range entries {
+		ch, err := runs.FromTrigger(ctx, cfg, run, filepath.Join(dir, e.Name()))
+		if err != nil {
+			return fmt.Errorf("unplanned: %s: %w", e.Name(), err)
+		}
+
+		h := runs.Head{PR: ch.PR, Commit: ch.Commit, Branch: ch.Branch}
+		if ch.Forge != "" {
+			h.Change = ch.ID
+		}
+
+		heads[e.Name()] = h
+	}
+
+	store := openStore(cfg)
+	store.Seed = storeSeed(cache, store.Remote)
+
+	defer closeStore(store, &err)
+
+	refs, err := headRecords(ctx, store, run, slices.Collect(maps.Values(heads)))
+	if err != nil {
+		return err
+	}
+
+	sw := sweep{cfg: cfg, refs: refs, now: time.Now(), wait: cfg.Runs[run].Trigger.PullRequests.Missed()}
+
+	for _, name := range slices.Sorted(maps.Keys(heads)) {
+		h := heads[name]
+		if again, why := sw.stalled(headID(run, h)); !again {
+			if err := os.RemoveAll(filepath.Join(dir, name)); err != nil {
+				return fmt.Errorf("unplanned: %w", err)
+			}
+
+			if err := say(stdout, "%s %s: %s since the sweep took it up: not handed on\n", h.Label(), short12(h.Commit), why); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }
 
 // sweepHost posts a head's last word with the token the sweep lists with
