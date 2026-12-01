@@ -522,6 +522,13 @@ func TestAHeadWhoseSuiteBeganWhileItsHandOffWaitedIsNotHandedOn(t *testing.T) {
 
 	handoffs := filepath.Join(out, sweepHandOffDir)
 
+	// the hand-off's put keeps version.json and metadata.json alone
+	for _, pr := range []string{"9", "10"} {
+		if err := os.Remove(filepath.Join(handoffs, pr, ".git", "resource", "head_name")); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	stdout, stderr, code = run(t, "unplanned", "-root", root, "-run", "pr", "-still", handoffs, "-cache", cache)
 	if code != 0 || !strings.Contains(stdout, "#9 "+heads[9][:12]+": planned, a suite began since the sweep took it up: not handed on\n") ||
 		strings.Contains(stdout, "#10") {

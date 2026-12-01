@@ -130,14 +130,9 @@ func stillToHandOn(ctx context.Context, cfg *config.Config, run, dir, cache stri
 	heads := make(map[string]runs.Head, len(entries))
 
 	for _, e := range entries {
-		ch, err := runs.FromTrigger(ctx, cfg, run, filepath.Join(dir, e.Name()))
+		h, err := headOfHandOff(filepath.Join(dir, e.Name()))
 		if err != nil {
 			return fmt.Errorf("unplanned: %s: %w", e.Name(), err)
-		}
-
-		h := runs.Head{PR: ch.PR, Commit: ch.Commit, Branch: ch.Branch}
-		if ch.Forge != "" {
-			h.Change = ch.ID
 		}
 
 		heads[e.Name()] = h
@@ -169,6 +164,40 @@ func stillToHandOn(ctx context.Context, cfg *config.Config, run, dir, cache stri
 	}
 
 	return nil
+}
+
+// headOfHandOff reads the head a hand-off stands for: a forge's run.json, else the pull request
+// resource's version.json, as the hand-off's put leaves them.
+func headOfHandOff(dir string) (runs.Head, error) {
+	ch, err := runs.ReadRunFile(filepath.Join(dir, runs.RunFile))
+	if err == nil {
+		return runs.Head{PR: ch.PR, Change: ch.ID, Commit: ch.Commit}, nil
+	}
+
+	if !errors.Is(err, os.ErrNotExist) {
+		return runs.Head{}, err
+	}
+
+	data, err := os.ReadFile(filepath.Join(dir, ".git", "resource", "version.json")) //nolint:gosec // the sweep's own hand-off
+	if err != nil {
+		return runs.Head{}, fmt.Errorf("hand-off: %w", err)
+	}
+
+	var v struct {
+		PR     string `json:"pr"`
+		Commit string `json:"commit"`
+	}
+
+	if err := json.Unmarshal(data, &v); err != nil {
+		return runs.Head{}, fmt.Errorf("version.json: %w", err)
+	}
+
+	n, err := strconv.Atoi(v.PR)
+	if err != nil || n <= 0 || v.Commit == "" {
+		return runs.Head{}, fmt.Errorf("%w: version.json holds no pull request and commit", runs.ErrTrigger)
+	}
+
+	return runs.Head{PR: n, Commit: v.Commit}, nil
 }
 
 // sweepHost posts a head's last word with the token the sweep lists with

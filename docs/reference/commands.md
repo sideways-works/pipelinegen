@@ -703,7 +703,7 @@ started by hand is how a person starts the suites of such a head.
 | `--run` | | The pull request run, by its name in the config. Required. |
 | `--out` | `sweep` | Where each head's directory goes. |
 | `--cache` | the user's cache | Where the store's scratch repository waits for the next sweep. |
-| `--still` | | A directory of heads an earlier sweep listed to hand on again (its `<out>/handoff`): judge each again by the records as they are now, and remove the directory of each that is no longer to hand on, saying `#<n> <commit>: planned, a suite began since the sweep took it up: not handed on`. The sweep's write step runs it right before it hands the heads on, since that step may wait long for a worker. |
+| `--still` | | A directory of heads an earlier sweep listed to hand on again (its `<out>/handoff`, or the hand-offs made of them: each head's `.git/resource/version.json`, or a forge's `run.json`): judge each again by the records as they are now, and remove the directory of each that is no longer to hand on, saying `#<n> <commit>: planned, a suite began since the sweep took it up: not handed on`. The sweep's write step runs it right before it hands the heads on, since that step may wait long for a worker. |
 
 ## `pipelinegen tree`
 
