@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/carriedrounds_test.go",
+  "state": "passed",
+  "updated": "2026-12-01T12:40:33.703217943Z",
+  "seconds": 155.74,
+  "recorded": true,
+  "cpu_seconds": 390.30024000000003,
+  "cpu_wall": 157.231079444,
+  "cpu_stall": 20.178641,
+  "peak_mb": 1221
+}
