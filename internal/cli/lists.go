@@ -463,5 +463,5 @@ func absRoot(root string) string {
 func trustedRun(cfg *config.Config, run, change string) bool {
 	r, ok := cfg.Runs[run]
 
-	return ok && r.Trigger.PullRequests == nil && change == cfg.Concourse.Branch
+	return ok && !r.Proposed() && change == cfg.Concourse.Branch
 }

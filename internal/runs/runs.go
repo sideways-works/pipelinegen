@@ -39,11 +39,14 @@ type Change struct {
 	// Handed is when the sweep handed the change on, with a random part: read by nothing, it makes
 	// a head handed on again a new resource version, which the CI system would otherwise fold.
 	Handed string `json:"handed,omitempty"`
+	// Train is the number of the train whose candidate the change is: pull requests merged onto the
+	// base's tip, not yet on it.
+	Train int `json:"train,omitempty"`
 }
 
-// Proposed tells whether the change's code is not yet trusted: a pull request, a forge's change
-// or a doubted commit. Such a change never writes what a trusted plan reads.
-func (c Change) Proposed() bool { return c.PR != 0 || c.Forge != "" || c.Doubt != "" }
+// Proposed tells whether the change's code is not yet trusted: a pull request, a forge's change,
+// a train's candidate or a doubted commit. Such a change never writes what a trusted plan reads.
+func (c Change) Proposed() bool { return c.PR != 0 || c.Forge != "" || c.Train != 0 || c.Doubt != "" }
 
 var ErrTrigger = errors.New("trigger")
 

@@ -203,7 +203,7 @@ func (c *Config) WritingSecrets(run string) []string {
 	var out []string
 
 	for _, r := range c.RunNames() {
-		if run != "" && r != run || c.Runs[r].Trigger.PullRequests == nil {
+		if run != "" && r != run || !c.Runs[r].Proposed() {
 			continue
 		}
 

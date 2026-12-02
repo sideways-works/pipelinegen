@@ -332,9 +332,25 @@ func runnerRunsContinuous(cfg *config.Config, runner string, desc plugin.Descrip
 	return nil
 }
 
+// runnerRunsTrains refuses a train run the runner can't build: no job would ever build its candidates.
+func runnerRunsTrains(cfg *config.Config, runner string, desc plugin.Description) error {
+	if slices.Contains(desc.Capabilities, plugin.CapTrains) {
+		return nil
+	}
+
+	for _, name := range cfg.RunNames() {
+		if cfg.Runs[name].Trigger.Train != nil {
+			return fmt.Errorf("%w: run %s is a train, and runner %s %s can't build a train run: update the runner",
+				errRunner, name, runner, desc.Version)
+		}
+	}
+
+	return nil
+}
+
 func runnerCan(cfg *config.Config, name string, desc plugin.Description) error {
 	for _, can := range []func(*config.Config, string, plugin.Description) error{
-		runnerBuildsForgeRuns, runnerHandsSSHKeys, runnerRunsContinuous, runnerWritesSteps, runnerHandsStoreKeys,
+		runnerBuildsForgeRuns, runnerHandsSSHKeys, runnerRunsContinuous, runnerRunsTrains, runnerWritesSteps, runnerHandsStoreKeys,
 	} {
 		if err := can(cfg, name, desc); err != nil {
 			return err

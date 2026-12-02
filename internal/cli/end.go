@@ -57,7 +57,7 @@ func runEnd(ctx context.Context, args []string, stdout io.Writer) (err error) {
 	}
 
 	if change == "" {
-		if r.Trigger.PullRequests != nil {
+		if r.Proposed() {
 			return fmt.Errorf("%w: run %s tests changes: name the change with --change", errUsage, run)
 		}
 

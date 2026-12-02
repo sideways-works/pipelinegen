@@ -1,0 +1,97 @@
+package config
+
+import (
+	"maps"
+	"slices"
+	"time"
+)
+
+// validateTrain checks a train run against the branch run it lands on: the candidate's run stands for
+// the branch run's at the commit it lands, so it tests the same suites with the same selection.
+func (c *Config) validateTrain(where string, r Run, bad func(string, ...any)) {
+	tr := r.Trigger.Train
+
+	if r.Trigger.Branch != "" {
+		bad("%s: a train runs on the branch of the run it lands on: train.run names it, not branch", where)
+	}
+
+	target, ok := c.Runs[tr.Run]
+
+	switch {
+	case tr.Run == "":
+		bad("%s: train needs run, the branch run it lands on", where)
+	case !ok:
+		bad("%s: train.run names no run: %q", where, tr.Run)
+	case !branchRun(target):
+		bad("%s: train.run %s is no branch run: a train lands on a run triggered by its branch alone", where, tr.Run)
+	default:
+		c.validateTrainTarget(where, r, target, bad)
+	}
+
+	if tr.Size < 0 || tr.Size > maxTrainSize {
+		bad("%s: train.size is from 1 to %d", where, maxTrainSize)
+	}
+
+	if len(tr.Labels) == 0 || slices.Contains(tr.Labels, "") {
+		bad("%s: train needs labels: a pull request joins a train only when it carries them", where)
+	}
+
+	if d, ok := tr.Every.Duration(); tr.Every != "" && (!ok || d < time.Minute) {
+		bad("%s: train.every needs a period of a minute or more, such as 5m", where)
+	}
+
+	if d, ok := tr.MissedAfter.Duration(); tr.MissedAfter != "" && (!ok || d <= 0) {
+		bad("%s: train.missed_after needs a period such as 10m", where)
+	}
+}
+
+func (c *Config) validateTrainTarget(where string, r, target Run, bad func(string, ...any)) {
+	tr := r.Trigger.Train
+
+	green, ok := c.Runs[tr.Green]
+
+	switch {
+	case tr.Green == "":
+		bad("%s: train needs green, the pull request run each pull request must have passed", where)
+	case !ok || green.Trigger.PullRequests == nil:
+		bad("%s: train.green %q is no pull_requests run", where, tr.Green)
+	case green.Trigger.PullRequests.Base != target.Trigger.Branch:
+		bad("%s: train.green %s takes pull requests into %s, and the train lands on %s", where, tr.Green, green.Trigger.PullRequests.Base, target.Trigger.Branch)
+	}
+
+	if !slices.Equal(slices.Sorted(maps.Keys(r.Suites)), slices.Sorted(maps.Keys(target.Suites))) {
+		bad("%s: a train runs the suites of the run it lands on, %s: %v", where, tr.Run, slices.Sorted(maps.Keys(target.Suites)))
+	}
+
+	if r.Select != target.Select {
+		bad("%s: a train selects as the run it lands on does: select %s", where, target.Select)
+	}
+}
+
+// branchRun tells a run its branch's commits trigger, and nothing else.
+func branchRun(r Run) bool {
+	t := r.Trigger
+
+	return t.Branch != "" && t.PullRequests == nil && t.Timer == nil && !t.Manual && t.Train == nil
+}
+
+// EveryOrDefault is how often a train is looked at.
+func (t *Train) EveryOrDefault() time.Duration {
+	if d, ok := t.Every.Duration(); ok {
+		return d
+	}
+
+	d, _ := Period(DefaultTrainEvery).Duration()
+
+	return d
+}
+
+// TrainBranch is the branch a train run lands on, "" for any other run.
+func (c *Config) TrainBranch(run string) string {
+	tr := c.Runs[run].Trigger.Train
+	if tr == nil {
+		return ""
+	}
+
+	return c.Runs[tr.Run].Trigger.Branch
+}

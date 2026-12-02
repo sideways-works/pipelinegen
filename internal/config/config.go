@@ -339,7 +339,7 @@ func (c *Config) validateStoreCredentials(bad func(string, ...any)) {
 		bad("store.backend %s needs store.credentials.write, the CI vars of the key pipelinegen's own steps write records with", StorePlugin)
 	}
 
-	if cr.Read == nil && slices.ContainsFunc(c.RunNames(), func(n string) bool { return c.Runs[n].Trigger.PullRequests != nil }) {
+	if cr.Read == nil && slices.ContainsFunc(c.RunNames(), func(n string) bool { return c.Runs[n].Proposed() }) {
 		bad("store.backend %s with a run of pull requests needs store.credentials.read: the run's first planning step runs the change's code, and may hold only a key that reads", StorePlugin)
 	}
 }
@@ -1267,7 +1267,7 @@ func (c *Config) SampleOnFor(suite, file string) (string, bool) {
 func (c *Config) Rebuilds(run string) bool {
 	r := c.Runs[run]
 
-	return r.Select == SelectAll && r.Record && r.Trigger.PullRequests == nil && c.bindsByPlugins()
+	return r.Select == SelectAll && r.Record && !r.Proposed() && c.bindsByPlugins()
 }
 
 func (c *Config) validateChoices(bad func(string, ...any)) {

@@ -88,7 +88,7 @@ func declaredText(name string) string {
 }
 
 func singleTokenFinding(cfg *config.Config) []check.Finding {
-	if !slices.ContainsFunc(cfg.RunNames(), func(r string) bool { return cfg.Runs[r].Trigger.PullRequests != nil }) {
+	if !slices.ContainsFunc(cfg.RunNames(), func(r string) bool { return cfg.Runs[r].Proposed() }) {
 		return nil
 	}
 

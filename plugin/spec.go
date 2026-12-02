@@ -181,6 +181,10 @@ const CapSSHKeys = "ssh_keys"
 // forge.
 const CapForgeChanges = "forge_changes"
 
+// CapTrains is a runner's capability to build a train run's chain: the train job that builds, lands
+// and tries again its candidates, and the candidate's plan and suites.
+const CapTrains = "trains"
+
 // CapPlacement is a runner's capability to place steps on workers by a placement block of its
 // own config; the spec carries no worker tags, so a runner without it is refused.
 const CapPlacement = "placement"

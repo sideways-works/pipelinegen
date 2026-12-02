@@ -246,8 +246,60 @@ type Trigger struct {
 	Manual  bool          `yaml:"manual"`
 	// Continuous, beside Branch, queues a build per commit and runs its rounds one at a time: a
 	// build whose commit is no longer the tip runs nothing, the tip's waits for the round.
-	Continuous bool `yaml:"continuous"`
+	Continuous bool   `yaml:"continuous"`
+	Train      *Train `yaml:"train"`
 }
+
+// Train lands pull requests on a branch run's branch a few at a time: the labelled ones, each green on
+// its own run, are squashed in order onto the branch's tip as one candidate, which this run tests with
+// the branch run's suites. A green candidate becomes the branch's tip, each pull request one commit, and
+// its run counts as the branch run's for that commit; a red one drops the pull requests its failures
+// point at and tries the rest again.
+type Train struct {
+	// Run is the branch run the train lands on; its branch is the pull requests' base.
+	Run string `yaml:"run"`
+	// Size is the most pull requests in one train.
+	Size int `yaml:"size"`
+	// Labels a pull request carries, all of them, to join a train.
+	Labels []string `yaml:"labels"`
+	// Green is the pull request run each must have passed at its head.
+	Green string `yaml:"green"`
+	// Every is how often the train is looked at: a candidate built, landed or tried again.
+	Every Period `yaml:"every,omitempty"`
+	// MissedAfter is how long a candidate waits for its suites to begin before it is handed on again.
+	MissedAfter Period `yaml:"missed_after,omitempty"`
+}
+
+// DefaultTrainSize is how many pull requests a train takes unless the config says otherwise.
+const DefaultTrainSize = 3
+
+// maxTrainSize bounds a train: a red one is tried again with fewer, and each try is a round.
+const maxTrainSize = 8
+
+// DefaultTrainEvery is how often a train is looked at.
+const DefaultTrainEvery = "5m"
+
+// SizeOrDefault is the most pull requests in one train.
+func (t *Train) SizeOrDefault() int {
+	if t.Size > 0 {
+		return t.Size
+	}
+
+	return DefaultTrainSize
+}
+
+// Missed is how long a candidate waits for its suites to begin.
+func (t *Train) Missed() time.Duration {
+	if d, ok := t.MissedAfter.Duration(); ok {
+		return d
+	}
+
+	return DefaultMissedAfter
+}
+
+// Proposed tells whether the run tests code not yet on a branch: a pull request's, or a train's
+// candidate. Such a run's steps that run the code hold no secret that writes.
+func (r Run) Proposed() bool { return r.Trigger.PullRequests != nil || r.Trigger.Train != nil }
 
 // PullRequests selects the open pull requests a run tests.
 type PullRequests struct {
@@ -620,12 +672,19 @@ func (c *Config) validateRun(name string, r Run, bad func(string, ...any)) {
 
 	switch r.Compare {
 	case CompareMergedTarget:
-		if t.PullRequests == nil {
-			bad("%s: compare merged_target needs a pull_requests trigger", where)
+		if !r.Proposed() {
+			bad("%s: compare merged_target needs a pull_requests or train trigger", where)
 		}
 	case CompareLastPassed, CompareNone:
+		if t.Train != nil {
+			bad("%s: a train compares its candidate with the tip it was built on: compare merged_target", where)
+		}
 	default:
 		bad("%s: compare must be merged_target, last_passed or none", where)
+	}
+
+	if t.Train != nil {
+		c.validateTrain(where, r, bad)
 	}
 
 	if r.Uncovered != "" && r.Uncovered != UncoveredFail && r.Uncovered != UncoveredEverything {
@@ -672,21 +731,21 @@ func (c *Config) validateRun(name string, r Run, bad func(string, ...any)) {
 func (c *Config) validateTrigger(where string, t Trigger, bad func(string, ...any)) {
 	set := 0
 
-	for _, on := range []bool{t.Branch != "" && t.Timer == nil && !t.Manual, t.PullRequests != nil, t.Timer != nil, t.Manual} {
+	for _, on := range []bool{t.Branch != "" && t.Timer == nil && !t.Manual, t.PullRequests != nil, t.Timer != nil, t.Manual, t.Train != nil} {
 		if on {
 			set++
 		}
 	}
 
 	if set != 1 {
-		bad("%s: trigger needs exactly one of branch, pull_requests, timer or manual", where)
+		bad("%s: trigger needs exactly one of branch, pull_requests, timer, manual or train", where)
 	}
 
 	if (t.Timer != nil || t.Manual) && t.Branch == "" {
 		bad("%s: a timer or manual trigger needs the branch it runs on", where)
 	}
 
-	if t.Continuous && (t.Branch == "" || t.PullRequests != nil || t.Timer != nil || t.Manual) {
+	if t.Continuous && (t.Branch == "" || t.PullRequests != nil || t.Timer != nil || t.Manual || t.Train != nil) {
 		bad("%s: continuous goes with branch alone (trigger: {branch: main, continuous: true})", where)
 	}
 

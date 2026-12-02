@@ -33,7 +33,7 @@ type Ending struct {
 func (r *Reporter) attaches() bool {
 	rc := r.runConfig()
 
-	return rc.Record && rc.Trigger.PullRequests == nil
+	return rc.Record && !rc.Proposed()
 }
 
 // attach hangs the run's recordings on its commit; attaching again is
