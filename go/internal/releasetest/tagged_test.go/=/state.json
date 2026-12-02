@@ -1,0 +1,11 @@
+{
+  "label": "internal/releasetest/tagged_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T17:10:58.449012663Z",
+  "seconds": 9.62,
+  "recorded": true,
+  "cpu_seconds": 17.4034300000003,
+  "cpu_wall": 9.759560366,
+  "cpu_stall": 0.14413499999999857,
+  "peak_mb": 511
+}
