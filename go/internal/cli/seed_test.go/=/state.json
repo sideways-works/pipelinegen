@@ -1,0 +1,18 @@
+{
+  "label": "internal/cli/seed_test.go",
+  "state": "failed",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-go",
+  "updated": "2026-12-02T17:10:58.444517096Z",
+  "failures": [
+    {
+      "test": "TestABaselineStatusIsTheFirstRunsBase",
+      "tail": "=== RUN   TestABaselineStatusIsTheFirstRunsBase\n    seed_test.go:512: a pull request run: 1 pipelinegen baseline: seed refused: run pr tests proposed changes, which compare with their target, not a baseline\n         (posted 0)\n--- FAIL: TestABaselineStatusIsTheFirstRunsBase (4.15s)"
+    }
+  ],
+  "seconds": 52.230000000000004,
+  "recorded": true,
+  "cpu_seconds": 101.37507299999993,
+  "cpu_wall": 53.416878621,
+  "cpu_stall": 0.7869160000000051,
+  "peak_mb": 1234
+}

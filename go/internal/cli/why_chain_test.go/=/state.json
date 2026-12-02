@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/why_chain_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T16:56:02.958728476Z",
+  "seconds": 0.277353193,
+  "recorded": true,
+  "cpu_seconds": 0.49348299999996925,
+  "cpu_wall": 0.277353193,
+  "cpu_stall": 0.001018999999999437,
+  "peak_mb": 369
+}

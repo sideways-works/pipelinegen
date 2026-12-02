@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/outward_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T17:10:58.440520652Z",
+  "seconds": 51.64,
+  "recorded": true,
+  "cpu_seconds": 136.5994290000001,
+  "cpu_wall": 52.486539855,
+  "cpu_stall": 2.405059999999999,
+  "peak_mb": 1295
+}

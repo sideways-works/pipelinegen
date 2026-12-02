@@ -1,0 +1,11 @@
+{
+  "label": "internal/runs/onbranch_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T16:56:02.965460243Z",
+  "seconds": 0.16999999999999998,
+  "recorded": true,
+  "cpu_seconds": 0.5270530000002509,
+  "cpu_wall": 0.321058415,
+  "cpu_stall": 0.0012100000000003774,
+  "peak_mb": 441
+}

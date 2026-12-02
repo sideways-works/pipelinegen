@@ -1,0 +1,11 @@
+{
+  "label": "internal/graph/leftout_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T16:30:09.215549854Z",
+  "seconds": 0.62,
+  "recorded": true,
+  "cpu_seconds": 1.1835379999997713,
+  "cpu_wall": 0.858735291,
+  "cpu_stall": 0.0026130000000001985,
+  "peak_mb": 391
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/batchnotoken_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T16:44:12.40257736Z",
+  "seconds": 0.16,
+  "recorded": true,
+  "cpu_seconds": 0.6911430000000109,
+  "cpu_wall": 0.465542153,
+  "cpu_stall": 0.00104800000000016,
+  "peak_mb": 352
+}
