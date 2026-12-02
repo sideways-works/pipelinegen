@@ -1,0 +1,11 @@
+{
+  "label": "internal/driver/strict_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T19:36:26.827808452Z",
+  "seconds": 10.23,
+  "recorded": true,
+  "cpu_seconds": 0.6014399999999114,
+  "cpu_wall": 10.379971644,
+  "cpu_stall": 0.06618199999999774,
+  "peak_mb": 445
+}
