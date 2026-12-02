@@ -1,0 +1,12 @@
+{
+  "label": "internal/gitstore/sshenv_test.go",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/nightly-go",
+  "updated": "2026-12-02T03:04:48.90116517Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 40535 MB free less 140 MB granted lately, pressure 0.2%, for 6342 MB asked; 18.8 of 24.0 cores granted lately, CPU pressure 84.2%, for 15.4 cores asked, 1.0 kept for \"nightly  e2e batch 0\", waiting 1h0m11s, after waiting 1h0m0s"
+    }
+  ]
+}
