@@ -221,6 +221,9 @@ const (
 	PurposeReport = "report"
 	// PurposeStore writes the records and the plugins' answers.
 	PurposeStore = "store"
+	// PurposeLand pushes a train's candidates and the branch it lands on: only the train's own step
+	// holds it, so it is none of Purposes, which every pipelinegen step may hold.
+	PurposeLand = "land"
 )
 
 var Purposes = []string{PurposeRead, PurposeChanges, PurposeReport, PurposeStore}

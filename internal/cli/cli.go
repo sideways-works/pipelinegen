@@ -42,6 +42,7 @@ func commands() []command {
 		{"pipeline", "write the repository's pipeline from its config", runPipeline},
 		{"plan", "plan the change a planning job's trigger stands for", metered("plan", runPlan)},
 		{"unplanned", "list a pull request run's heads its planning job missed, and planned ones no suite took up", runUnplanned},
+		{"train", "move a train run's train a step: build, land, try again or hand on its candidate", runTrain},
 		{"tree", "write a suite job's tree under test and its gates", metered("tree", runTree)},
 		{"batches", "deal a suite's selected slices into batches", metered("batches", runBatches)},
 		{"deal", "start a suite in one step, with no shell: its gate, its start record and its batches, as tree and batches do", metered("deal", runDeal)},

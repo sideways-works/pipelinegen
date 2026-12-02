@@ -2,9 +2,12 @@ package cli
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -133,6 +136,31 @@ func (g *gitHubHost) Comment(ctx context.Context, pr int, marker, body string) e
 	}
 
 	return h.Comment(ctx, plugin.CommentArgs{Change: "pr-" + strconv.Itoa(pr), Marker: marker, Body: body})
+}
+
+// Close closes a change a train landed, with a comment; a forge without the land capability can't.
+func (g *gitHubHost) Close(ctx context.Context, change, comment string) error {
+	h, err := g.open(ctx)
+	if err != nil {
+		return err
+	}
+
+	if err := canLand(h); err != nil {
+		return err
+	}
+
+	return h.Close(ctx, plugin.CloseArgs{Change: change, Comment: comment})
+}
+
+// errNoLand is a forge that can't land changes: it tells no titles or authors and closes nothing.
+var errNoLand = errors.New("the forge can't land changes")
+
+func canLand(h *forgeplugin.Host) error {
+	if d := h.Description(); !slices.Contains(d.Capabilities, plugin.CapLand) {
+		return fmt.Errorf("%w: forge %s %s has no %s capability: update it", errNoLand, d.Name, d.Version, plugin.CapLand)
+	}
+
+	return nil
 }
 
 func (g *gitHubHost) CommitSubject(ctx context.Context, sha string) (string, error) {

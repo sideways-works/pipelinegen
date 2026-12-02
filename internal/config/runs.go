@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"time"
 
@@ -33,6 +34,9 @@ type Tokens struct {
 	Report string `json:"report" yaml:"report"`
 
 	Store string `json:"store" yaml:"store"`
+
+	// Land pushes a train's candidates and the branch it lands on, for a config with a train run.
+	Land string `json:"land,omitempty" yaml:"land"`
 }
 
 func (t Tokens) byPurpose() map[string]string {
@@ -43,6 +47,10 @@ func (t Tokens) byPurpose() map[string]string {
 }
 
 func (g GitHub) TokenFor(purpose string) string {
+	if purpose == plugin.PurposeLand && g.Tokens.Land != "" {
+		return g.Tokens.Land
+	}
+
 	if v := g.Tokens.byPurpose()[purpose]; v != "" {
 		return v
 	}
@@ -552,6 +560,15 @@ func (c *Config) validateTokens(bad func(string, ...any)) {
 		case g.TokenFor(p) == "":
 			bad("github.tokens.%s is missing: name its var, or github.token for every purpose left out", p)
 		}
+	}
+
+	trains := slices.ContainsFunc(c.RunNames(), func(n string) bool { return c.Runs[n].Trigger.Train != nil })
+
+	switch {
+	case g.Tokens.Land != "" && !varName.MatchString(g.Tokens.Land):
+		bad("github.tokens.land must be the name of a var, not %q", g.Tokens.Land)
+	case trains && g.TokenFor(plugin.PurposeLand) == "":
+		bad("github.tokens.land is missing: a train pushes the pull requests it lands with it; name its var, or github.token")
 	}
 }
 

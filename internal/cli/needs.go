@@ -20,6 +20,9 @@ var stepNeeds = map[string]toolcalls.Command{
 	"deal": {Needs: toolcalls.Needs{ConfigFrom: flagTrigger, Token: toolcalls.TokenRequired}},
 	// runTested reads the config from --trigger and nothing remote.
 	"tested": {Needs: toolcalls.Needs{ConfigFrom: flagTrigger}},
+	// runTrain reads the trusted config from --root, the train's state and runs, lists and closes pull
+	// requests, and pushes with the land token.
+	"train": {Needs: toolcalls.Needs{Token: toolcalls.TokenRequired}},
 	// runBatches reads the plan and the run's refs.
 	"batches": {Needs: toolcalls.Needs{Token: toolcalls.TokenRequired}},
 	// Report steps learn their run in step.open (runIDFromEnv) and write refs and statuses.

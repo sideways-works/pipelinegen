@@ -105,7 +105,8 @@ func FromTrigger(ctx context.Context, cfg *config.Config, run, dir string) (Chan
 	want := formCheckout
 
 	switch {
-	case pr != nil && cfg.ChangesFromForge():
+	case r.Trigger.Train != nil, pr != nil && cfg.ChangesFromForge():
+		// a train's candidate comes from the train's step, as a forge's change from the sweep
 		want = formHandOff
 	case pr != nil:
 		want = formPullRequest

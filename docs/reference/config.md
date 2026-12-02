@@ -192,6 +192,7 @@ runs before it has either: `check` and `affected` work on it, and
 | `github.tokens.changes` | string | `github.token` | Lists pull requests and reads their state. |
 | `github.tokens.report` | string | `github.token` | Sets commit statuses and the pull request's comment. |
 | `github.tokens.store` | string | `github.token` | Writes the records and the plugins' answers. |
+| `github.tokens.land` | string | `github.token` | Pushes a train's candidates and the branch it lands on: only the train's own step holds it. A config with a train run and tokens split by purpose needs it. |
 | `github.status_prefix` | string | `pipelinegen` | The start of every commit status's context: `<prefix>/<run>/<suite>` per suite and `<prefix>/<run>` for the whole run. |
 
 ```yaml

@@ -706,6 +706,68 @@ started by hand is how a person starts the suites of such a head.
 | `--cache` | the user's cache | Where the store's scratch repository waits for the next sweep. |
 | `--still` | | A directory of heads an earlier sweep listed to hand on again (its `<out>/handoff`, or the hand-offs made of them: each head's `.git/resource/version.json`, or a forge's `run.json`): judge each again by the records as they are now, and remove the directory of each that is no longer to hand on, saying `#<n> <commit>: planned, a suite began since the sweep took it up: not handed on`. The sweep's write step runs it right before it hands the heads on, since that step may wait long for a worker. |
 
+## `pipelinegen train`
+
+A train run's step, every `train.every`. It moves
+the run's train one step and exits:
+
+- With no train in flight, it takes the open pull requests into the
+  branch that carry the train's labels, aren't drafts or forks, and passed
+  the `green` run at their head, oldest first. It squashes each onto the
+  branch's tip, in order, as a commit of its own with the pull request's
+  title, `(#<n>)` and its author, up to `size` of them. That is the
+  candidate. It pushes it as `pipelinegen/train-<n>-<try>-<nonce>` and
+  writes its hand-off to `<out>/plan/train-<n>`, a `run.json` as a forge's
+  sweep writes one, which the run plans as a proposed change.
+  - A pull request that doesn't apply onto the branch is left at its head,
+    with a failed status of the train run saying why, until it is pushed
+    again.
+  - One that only meets a pull request before it waits for a later train.
+  - One that changes an `everything_on` file goes in a train of its own.
+- With a candidate in flight, it waits while the candidate's run is
+  planned and runs. When none of its suites began after `missed_after`, or
+  its run errored (slices not run for want of memory or a worker), it
+  hands the candidate on again, to `<out>/plan` with no plan, else to
+  `<out>/handoff`. After three hand-offs it leaves its pull requests.
+- A pull request of the candidate that moved on, closed or lost its labels
+  leaves the train, and the rest are built again on the branch's tip.
+- A green candidate whose branch moved is built again on the new tip.
+- A green candidate on the branch's tip lands:
+  1. When the branch run passed at that tip, the candidate's run becomes
+     the branch run's at the candidate (`report.Promote`: its plan, of the
+     candidate itself, and its records), and its statuses are posted as the
+     branch run's. The branch run's build of the commit then finds it run:
+     "nothing changed since the main of ...: not run".
+  2. The candidate is pushed as the branch's tip. The push only moves the
+     branch forward, so a branch that moved meanwhile refuses it.
+  3. Each pull request is closed with a comment naming its commit, and its
+     branch is deleted.
+
+  Only the candidate is tested, not the commits between it and the old tip,
+  and a promoted commit attaches no lists.
+- A red candidate (a failed slice) of one pull request leaves it at its
+  head. One of more goes again with the first half: a try carries over
+  what passed in the one before it, as a pull request's next build does.
+
+The train's state is in the store (`refs/pipelinegen/trains/<run>`), and a
+step writes it only over the state it read, so of two steps at once only
+one moves the train; the other says so and does nothing. It runs where
+the config is trusted and runs no pull request's code: it reads trees and
+writes commits, and git fetches only the files a merge needs.
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--root` | `.` | The checkout whose config is read: the branch's, trusted. |
+| `--config` | `<root>/pipelinegen.yaml` | The config file. |
+| `--run` | | The train run, by its name in the config. Required. |
+| `--out` | `train` | Where the hand-offs go: `plan/<change>` to plan, `handoff/<change>` to hand to the suites again. |
+| `--work` | a temporary directory | The step's scratch directory, for the train's repository. |
+
+It needs the github section, a forge with the `land` capability, the
+changes and report tokens, the store's, and the land token
+(`github.tokens.land`, else `github.token`), which pushes the candidates
+and the branch.
+
 ## `pipelinegen tree`
 
 A suite job's first own step. It writes `gate/run.json` (the change, for

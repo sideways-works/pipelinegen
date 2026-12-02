@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/sideways-works/pipelinegen/plugin"
 )
 
 const trainBase = `pipeline: p
@@ -107,5 +109,31 @@ func TestATrainThatCantStandForItsBranchRunIsRefused(t *testing.T) {
 				t.Errorf("want %q, got %v", c.want, err)
 			}
 		})
+	}
+}
+
+func TestATrainPushesWithTheLandToken(t *testing.T) {
+	ok := "run: main, labels: [train], green: pr"
+	split := "tokens: {read: r, changes: c, report: p, store: s}"
+
+	one, err := Parse([]byte(trainConfig(ok, "API: api")))
+	if err != nil || one.GitHub.TokenFor(plugin.PurposeLand) != "gh" {
+		t.Fatalf("one token lands too: %v", err)
+	}
+
+	text := strings.Replace(trainConfig(ok, "API: api"), "github: {repository: o/r, token: gh}", "github: {repository: o/r, "+split+"}", 1)
+	if _, err := Parse([]byte(text)); err == nil || !strings.Contains(err.Error(), "github.tokens.land is missing") {
+		t.Errorf("tokens by purpose and no land token: %v", err)
+	}
+
+	landing := strings.Replace(text, split, "tokens: {read: r, changes: c, report: p, store: s, land: l}", 1)
+
+	cfg, err := Parse([]byte(landing))
+	if err != nil || cfg.GitHub.TokenFor(plugin.PurposeLand) != "l" {
+		t.Fatalf("the land token: %v", err)
+	}
+
+	if _, ok := cfg.GitHub.SplitTokens()[plugin.PurposeLand]; ok {
+		t.Error("the land token is no pipelinegen step's but the train's")
 	}
 }
