@@ -1,0 +1,11 @@
+{
+  "label": "internal/graph/oracle_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:56:13.837240531Z",
+  "seconds": 0.38,
+  "recorded": true,
+  "cpu_seconds": 0.8764889999999923,
+  "cpu_wall": 0.609516796,
+  "cpu_stall": 0.0026930000000007226,
+  "peak_mb": 472
+}

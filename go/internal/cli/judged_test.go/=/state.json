@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/judged_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:56:13.831324865Z",
+  "seconds": 0.05,
+  "recorded": true,
+  "cpu_seconds": 0.5355180000000246,
+  "cpu_wall": 0.427727994,
+  "cpu_stall": 0.008306000000000147,
+  "peak_mb": 382
+}
