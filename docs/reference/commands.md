@@ -763,6 +763,31 @@ waits for its own memory and cores, a bookkeeping step's.
 target, sources, tests, with `-` for an empty field; `--batches` names the
 directory (default `batches`).
 
+## `pipelinegen deal`
+
+Starts a suite in one step, for a runner whose steps run no shell, such as
+piperun's pinned jobs. With `--handoff`, a plan step's gate that doesn't
+hand the commit on deals nothing (`gate/gate.json` and
+`batches/batches.json` are `[]`). Otherwise it writes the suite's gates as
+`tree` does and, when they open, records the suite's start, checks the
+tested commit (for `compare: merged_target`, the head merged into the
+plan's base must be the plan's head), and deals the batches as `batches`
+does. It checks out no tree under test: the suite's own jobs hold the
+change. The config is copied to `<out>/pipelinegen.yaml`, the root of the
+suite's later steps that have no checkout either.
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--root` | `.` | The repository's root; the trigger is read as the root. |
+| `--config` | `<root>/pipelinegen.yaml` | The config file. |
+| `--run` | | The run, by its name in the config. Required. |
+| `--suite` | | The suite. |
+| `--trigger` | `trigger` | The trigger's checkout, or the directory `--fetch` fills. |
+| `--fetch` | | A step with no checkout: fetch the build's commit from this https remote into `--trigger` (see `plan --fetch`). |
+| `--out` | `dealt` | Where the suite's `gate/`, `batches/` and `pipelinegen.yaml` go. |
+| `--handoff` | | The plan step's `gate.json`: when it doesn't hand the commit on, the suite deals nothing. |
+| `--most` | `0` | The most batches the runner runs for the suite: dealing more fails, as the others' slices would never run. `0` checks nothing. |
+
 ## `pipelinegen learn`
 
 `learn --stub` writes the stub deps repository (`.pipelinegen/deps`).

@@ -72,7 +72,7 @@ func (b *buildFlags) register(fs *flag.FlagSet) {
 	b.common.register(fs)
 	textVar(fs, &b.run, "run", "", "the run, by its name in the config")
 	textVar(fs, &b.suite, "suite", "", "the suite")
-	pathVar(fs, &b.trigger, "trigger", "trigger", "the trigger's checkout", reads)
+	pathVar(fs, &b.trigger, flagTrigger, flagTrigger, "the trigger's checkout", reads)
 	textVar(fs, &b.fetch, "fetch", "", "a step with no checkout: fetch piperun's $PIPERUN_COMMIT (and $PIPERUN_CHANGE_BASE_SHA) from this remote into -trigger, which is then also -root, checking out only the files the step reads; a later step takes the same directory as it is")
 }
 
@@ -1575,9 +1575,15 @@ func runBatches(ctx context.Context, args []string, stdout io.Writer) (err error
 		return fmt.Errorf("batches: %s %s: %w", ch.Run, ch.ID, errNoPlan)
 	}
 
-	sp, _ := suitePlan(plan, b.suite)
+	return dealPlanned(ctx, store, ch, plan, s, b.suite, b.root, out, stdout)
+}
 
-	states, err := report.States(ctx, store, id, b.suite)
+// dealPlanned deals the suite's selected slices the change hasn't passed yet into out's batches.
+func dealPlanned(ctx context.Context, store *gitstore.Store, ch runs.Change, plan *affected.Plan, s config.Suite, suite, root, out string, stdout io.Writer) error {
+	id := reportID(ch)
+	sp, _ := suitePlan(plan, suite)
+
+	states, err := report.States(ctx, store, id, suite)
 	if err != nil {
 		return err
 	}
@@ -1589,17 +1595,17 @@ func runBatches(ctx context.Context, args []string, stdout io.Writer) (err error
 		}
 	}
 
-	dealt := deal(b.root, s, todo)
+	dealt := deal(root, s, todo)
 
 	if err := writeBatches(out, ch, todo, dealt); err != nil {
 		return err
 	}
 
-	if err := writePredictions(ctx, store, out, b.suite, dealt, batchSeconds(b.root, s, todo, dealt), os.Stderr); err != nil {
+	if err := writePredictions(ctx, store, out, suite, dealt, batchSeconds(root, s, todo, dealt), os.Stderr); err != nil {
 		return err
 	}
 
-	return say(stdout, "%s %s: %d slices of %s in %d batches\n", ch.Run, ch.ID, len(todo), b.suite, len(dealt))
+	return say(stdout, "%s %s: %d slices of %s in %d batches\n", ch.Run, ch.ID, len(todo), suite, len(dealt))
 }
 
 func deal(root string, s config.Suite, todo []bazel.Slice) [][]string {

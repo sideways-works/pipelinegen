@@ -6,13 +6,18 @@ import (
 
 const treeDir = "source"
 
+// flagTrigger is the build flag that names the trigger's checkout, and its default.
+const flagTrigger = "trigger"
+
 // stepNeeds are what each command needs beyond its flags, which the flags can't tell; each entry names
 // the code that makes it so.
 var stepNeeds = map[string]toolcalls.Command{
 	// runPlan: config from --trigger, plugins from tools/plugins (pluginsDir), Bazel (planWith), plan ref and statuses.
-	"plan": {Needs: toolcalls.Needs{Reads: []string{"tools/plugins"}, ConfigFrom: "trigger", Bazel: true, Token: toolcalls.TokenRequired, ReadOnlyWith: "out"}},
+	"plan": {Needs: toolcalls.Needs{Reads: []string{"tools/plugins"}, ConfigFrom: flagTrigger, Bazel: true, Token: toolcalls.TokenRequired, ReadOnlyWith: "out"}},
 	// runTree reads the config from --trigger and the plan ref.
-	"tree": {Needs: toolcalls.Needs{ConfigFrom: "trigger", Token: toolcalls.TokenRequired}},
+	"tree": {Needs: toolcalls.Needs{ConfigFrom: flagTrigger, Token: toolcalls.TokenRequired}},
+	// runDeal reads the config from --trigger (dealSuite), the plan ref and the run's refs.
+	"deal": {Needs: toolcalls.Needs{ConfigFrom: flagTrigger, Token: toolcalls.TokenRequired}},
 	// runBatches reads the plan and the run's refs.
 	"batches": {Needs: toolcalls.Needs{Token: toolcalls.TokenRequired}},
 	// Report steps learn their run in step.open (runIDFromEnv) and write refs and statuses.

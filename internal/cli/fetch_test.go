@@ -97,4 +97,38 @@ func TestAWriteWithNoCheckoutFetchesTheChangeItWrites(t *testing.T) {
 	if _, err := os.Stat("change/change.txt"); err == nil {
 		t.Fatal("the write checked out a file it never reads")
 	}
+
+	// the same job's next step deals the suite from the same repository, and hands its end the config
+	stdout, stderr, code = run(t, "deal", "--run", "pr", "--suite", "e2e", "--trigger", "change", "--fetch", s.Remote,
+		"--out", "dealt/e2e", "--handoff", "handoff/gate.json", "--most", "4")
+	if code != 0 {
+		t.Fatalf("the deal: %d\n%s%s", code, stdout, stderr)
+	}
+
+	for _, f := range []string{"gate/gate.json", "batches/batches.json", "batches/run.json", "batches/0/slices.json", "pipelinegen.yaml"} {
+		if _, err := os.Stat(filepath.Join("dealt/e2e", f)); err != nil {
+			t.Errorf("the deal wrote no %s: %v", f, err)
+		}
+	}
+
+	if got, err := os.ReadFile("dealt/e2e/gate/gate.json"); err != nil || !strings.Contains(string(got), `"1"`) {
+		t.Fatalf("the suite's gate: %s %v", got, err)
+	}
+
+	if !strings.Contains(stdout, "e2e began") || !strings.Contains(stdout, "e2e at "+merged) {
+		t.Errorf("the deal neither recorded the start nor checked the merge:\n%s", stdout)
+	}
+
+	// a build that handed the commit on to no suite deals nothing
+	writeFile(t, "shut/gate.json", "[]\n")
+
+	stdout, stderr, code = run(t, "deal", "--run", "pr", "--suite", "e2e", "--trigger", "change", "--fetch", s.Remote,
+		"--out", "dealt/shut", "--handoff", "shut/gate.json")
+	if code != 0 || !strings.Contains(stdout, "runs nothing") {
+		t.Fatalf("a deal handed nothing: %d\n%s%s", code, stdout, stderr)
+	}
+
+	if got, err := os.ReadFile("dealt/shut/batches/batches.json"); err != nil || strings.TrimSpace(string(got)) != "[]" {
+		t.Fatalf("a deal handed nothing dealt: %s %v", got, err)
+	}
 }

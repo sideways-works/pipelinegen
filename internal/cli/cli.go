@@ -44,6 +44,7 @@ func commands() []command {
 		{"unplanned", "list a pull request run's heads its planning job missed, and planned ones no suite took up", runUnplanned},
 		{"tree", "write a suite job's tree under test and its gates", metered("tree", runTree)},
 		{"batches", "deal a suite's selected slices into batches", metered("batches", runBatches)},
+		{"deal", "start a suite in one step, with no shell: its gate, its start record and its batches, as tree and batches do", metered("deal", runDeal)},
 		{"learn", "write the stub deps repository a fresh checkout needs: --stub", runLearn},
 		{reportCommand, "keep a run's state and show it on GitHub: start, slice, batch-end, flush, suite, finish, collect", metered(reportCommand, runReport)},
 		{sliceCommand, "report a slice of the running batch: start <name>, end <name>", runSlice},
