@@ -774,7 +774,8 @@ tested commit (for `compare: merged_target`, the head merged into the
 plan's base must be the plan's head), and deals the batches as `batches`
 does. It checks out no tree under test: the suite's own jobs hold the
 change. The config is copied to `<out>/pipelinegen.yaml`, the root of the
-suite's later steps that have no checkout either.
+suite's later steps that have no checkout either, and the tested commit
+to `<out>/tested`, which `tested --expect` reads.
 
 | Flag | Default | What it does |
 |---|---|---|
@@ -787,6 +788,26 @@ suite's later steps that have no checkout either.
 | `--out` | `dealt` | Where the suite's `gate/`, `batches/` and `pipelinegen.yaml` go. |
 | `--handoff` | | The plan step's `gate.json`: when it doesn't hand the commit on, the suite deals nothing. |
 | `--most` | `0` | The most batches the runner runs for the suite: dealing more fails, as the others' slices would never run. `0` checks nothing. |
+
+## `pipelinegen tested`
+
+Puts a piperun change's checkout, in place, at the commit its run tests:
+for `compare: merged_target`, the head merged into the base's tip
+`PIPERUN_CHANGE_BASE_SHA` names (the merge `plan` and `deal` make, from
+the checkout alone); otherwise the head, which it leaves as it is. It runs
+in the jobs that run the change's code, with no secret. With `--expect`,
+a checkout that makes another commit than the one `deal` wrote fails, so a
+suite never runs a tree other than the one its slices were selected on.
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--root` | `.` | The repository's root; the trigger is read as the root. |
+| `--config` | `<root>/pipelinegen.yaml` | The config file. |
+| `--run` | | The run, by its name in the config. Required. |
+| `--suite` | | Unused. |
+| `--trigger` | `trigger` | The job's checkout of the change's head. |
+| `--fetch` | | Unused here: the job holds the change's checkout. |
+| `--expect` | | The tested commit `deal` wrote (`<out>/tested`). |
 
 ## `pipelinegen learn`
 

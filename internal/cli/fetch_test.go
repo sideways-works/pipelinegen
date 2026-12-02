@@ -119,6 +119,30 @@ func TestAWriteWithNoCheckoutFetchesTheChangeItWrites(t *testing.T) {
 		t.Errorf("the deal neither recorded the start nor checked the merge:\n%s", stdout)
 	}
 
+	if got, err := os.ReadFile("dealt/e2e/tested"); err != nil || strings.TrimSpace(string(got)) != merged {
+		t.Fatalf("the tested commit the deal wrote: %s %v", got, err)
+	}
+
+	// a suite's job holds piperun's checkout of the head, with the base's tip beside it, and no secret
+	git(t, work2, "clone", "-q", "--no-checkout", remote, "co")
+	git(t, filepath.Join(work2, "co"), "checkout", "-q", "--detach", head)
+
+	stdout, stderr, code = run(t, "tested", "--run", "pr", "--trigger", "co", "--expect", "dealt/e2e/tested")
+	if code != 0 {
+		t.Fatalf("tested: %d\n%s%s", code, stdout, stderr)
+	}
+
+	if got := revParse(t, filepath.Join(work2, "co"), "HEAD"); got != merged {
+		t.Fatalf("the suite's checkout is at %s, not the tested %s", got, merged)
+	}
+
+	git(t, filepath.Join(work2, "co"), "checkout", "-q", "--detach", head)
+	writeFile(t, "other/tested", base+"\n")
+
+	if _, _, code := run(t, "tested", "--run", "pr", "--trigger", "co", "--expect", "other/tested"); code == 0 {
+		t.Fatal("a checkout that makes another commit than the dealt one passed")
+	}
+
 	// a build that handed the commit on to no suite deals nothing
 	writeFile(t, "shut/gate.json", "[]\n")
 

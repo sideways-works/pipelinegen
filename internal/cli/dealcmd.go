@@ -65,7 +65,7 @@ func runDeal(ctx context.Context, args []string, stdout io.Writer) (err error) {
 		}
 	}
 
-	if err := dealSuite(ctx, b, gate, batches, stdout); err != nil {
+	if err := dealSuite(ctx, b, out, stdout); err != nil {
 		return err
 	}
 
@@ -81,7 +81,8 @@ func runDeal(ctx context.Context, args []string, stdout io.Writer) (err error) {
 
 // dealSuite writes the suite's gate and, when it opens, records the start, checks the tested commit and
 // deals the batches.
-func dealSuite(ctx context.Context, b buildFlags, gate, batches string, stdout io.Writer) (err error) {
+func dealSuite(ctx context.Context, b buildFlags, out string, stdout io.Writer) (err error) {
+	gate, batches := filepath.Join(out, "gate"), filepath.Join(out, "batches")
 	b.root = b.trigger
 	b.history = true
 
@@ -133,6 +134,11 @@ func dealSuite(ctx context.Context, b buildFlags, gate, batches string, stdout i
 	head, err := testedCommit(ctx, cfg, ch, plan, b.trigger)
 	if err != nil {
 		return err
+	}
+
+	// the suite's jobs put their checkout at it (pipelinegen tested --expect)
+	if err := os.WriteFile(filepath.Join(out, testedFile), []byte(head+"\n"), 0o600); err != nil {
+		return fmt.Errorf("deal: %w", err)
 	}
 
 	if err := say(stdout, "%s %s: %s at %s\n", ch.Run, ch.ID, b.suite, head); err != nil {

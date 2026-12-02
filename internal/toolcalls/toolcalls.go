@@ -98,7 +98,7 @@ func PurposeEnv(purpose string) string {
 // Steps are the commands a runner's generated pipeline calls, the rows of the contracts' table
 // of steps.
 var Steps = []string{
-	"plan", "tree", "batches", "deal", "report batch-end", "report whole", "report collect",
+	"plan", "tree", "batches", "deal", "tested", "report batch-end", "report whole", "report collect",
 	"report suite", "pipeline", "git-auth",
 }
 

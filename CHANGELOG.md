@@ -9,6 +9,7 @@ minor version may change the config or the protocol.
 
 ### Added
 
+- `tested`: a piperun change's own jobs put their checkout at the commit the run tests, the head merged into the base's tip piperun names, with no secret; `--expect` fails when that isn't the commit `deal` wrote to `<out>/tested`
 - `deal`: a suite's start in one step, with no shell, for piperun's pinned jobs: the plan's hand-off, the suite's gates, its start record, the merge check and its batches, refusing more batches than `--most`; it checks out no tree and copies the config beside the batches for the suite's end
 - `--fetch <remote>` on `plan`, `tree` and `batches`: a step with no checkout (piperun's pinned jobs, which hold writing secrets) fetches the build's commit and the base it merges into itself, blob-less, checks out only the config and durations, and fetches what a merge needs on demand; the change's own git config never runs
 - A build of a proposed change on piperun is read from `PIPERUN_CHANGE_NUMBER`, `_BASE` and `_HEAD_BRANCH` and merged into the base's tip `_BASE_SHA` names, which needs no token, and a fork's change, whose build gets no secret, ends each step unplanned with exit 0. Its head is `PIPERUN_COMMIT`, so a step with no checkout reads the change from piperun alone, and a checkout at another commit fails

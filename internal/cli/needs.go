@@ -18,6 +18,8 @@ var stepNeeds = map[string]toolcalls.Command{
 	"tree": {Needs: toolcalls.Needs{ConfigFrom: flagTrigger, Token: toolcalls.TokenRequired}},
 	// runDeal reads the config from --trigger (dealSuite), the plan ref and the run's refs.
 	"deal": {Needs: toolcalls.Needs{ConfigFrom: flagTrigger, Token: toolcalls.TokenRequired}},
+	// runTested reads the config from --trigger and nothing remote.
+	"tested": {Needs: toolcalls.Needs{ConfigFrom: flagTrigger}},
 	// runBatches reads the plan and the run's refs.
 	"batches": {Needs: toolcalls.Needs{Token: toolcalls.TokenRequired}},
 	// Report steps learn their run in step.open (runIDFromEnv) and write refs and statuses.

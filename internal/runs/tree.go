@@ -215,7 +215,7 @@ func Checkout(ctx context.Context, repo, commit, out string) error {
 		}
 	}
 
-	_, err = git(ctx, out, "checkout", "-q", "--detach", commit)
+	err = Detach(ctx, out, commit)
 
 	return err
 }
@@ -236,4 +236,11 @@ func short(commit string) string {
 	}
 
 	return commit
+}
+
+// Detach puts the repository's work tree at commit, with no branch.
+func Detach(ctx context.Context, dir, commit string) error {
+	_, err := git(ctx, dir, "checkout", "-q", "--detach", commit)
+
+	return err
 }
