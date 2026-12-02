@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/stepscache_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T16:30:09.212821084Z",
+  "seconds": 0.06,
+  "recorded": true,
+  "cpu_seconds": 0.5833769999999276,
+  "cpu_wall": 0.340113516,
+  "cpu_stall": 0.0011940000000016937,
+  "peak_mb": 351
+}
