@@ -1,0 +1,11 @@
+{
+  "label": "internal/release/licence_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T19:16:58.293614531Z",
+  "seconds": 1.202390386,
+  "recorded": true,
+  "cpu_seconds": 4.257865999999922,
+  "cpu_wall": 1.202390386,
+  "cpu_stall": 0.041847999999994556,
+  "peak_mb": 639
+}

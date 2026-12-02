@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/typed_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T19:36:26.831943015Z",
+  "seconds": 1.8099999999999998,
+  "recorded": true,
+  "cpu_seconds": 2.1211370000000898,
+  "cpu_wall": 2.138496956,
+  "cpu_stall": 0.15462500000001,
+  "peak_mb": 504
+}
