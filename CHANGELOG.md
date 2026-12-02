@@ -7,6 +7,10 @@ minor version may change the config or the protocol.
 
 ## [Unreleased]
 
+### Added
+
+- `wait job --minutes <n>`: a task that says how long it runs keeps its cores booked that long and half again, not a job's ten minutes; pipelinegen's own gate and proof tasks use it to ask the shared workers' broker for what they use
+
 ### Changed
 
 - A train's commit of a pull request is its title alone, with no body, trailer or `(#<n>)`: the subject as the repository's rules want it

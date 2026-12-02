@@ -792,7 +792,7 @@ func TestAJobsTaskAsksTheBrokerAndReleasesItsCores(t *testing.T) {
 }
 
 func TestWaitJobRefusesABadName(t *testing.T) {
-	for _, args := range [][]string{{"wait", "job"}, {"wait", "job", "a b"}, {"wait", "job", "../x"}, {"wait", "job", "x", "--cores", "-1"}, {"wait", "prepare", "--cores", "2"}} {
+	for _, args := range [][]string{{"wait", "job"}, {"wait", "job", "a b"}, {"wait", "job", "../x"}, {"wait", "job", "x", "--cores", "-1"}, {"wait", "job", "x", "--minutes", "-5"}, {"wait", "prepare", "--cores", "2"}, {"wait", "whole", "--minutes", "30"}} {
 		if _, _, code := run(t, args...); code != 2 {
 			t.Fatalf("%v: exit %d, want the usage's 2", args, code)
 		}

@@ -104,6 +104,9 @@ func TestAStepExpectsItsOwnCoresAndSecondsElseItsKindsDefaults(t *testing.T) {
 		{"a prepare by its suite's", stepMemory{step: "prepare pr e2e", kind: config.StepPrepare, suite: "e2e"}, never, 2200, 4.4, 1800 * time.Second},
 		{"a prepare of no recorded use waits for the pressure", stepMemory{step: "prepare pr web", kind: config.StepPrepare, suite: "web"}, never, 0, 2, 30 * time.Minute},
 		{"a whole-suite check at its kind's defaults", stepMemory{step: "whole pr e2e", kind: config.StepWhole, suite: "e2e"}, never, 0, 2, 30 * time.Minute},
+		// a job's task that says how long it runs leases its cores that long and half again
+		{"a job's task by its minutes", stepMemory{step: "job gate", kind: config.StepJob, mb: 8192, cores: 6, minutes: 60}, never, 8192, 6, 90 * time.Minute},
+		{"and never past its deadline", stepMemory{step: "job gate", kind: config.StepJob, mb: 8192, cores: 6, minutes: 60}, now.Add(20 * time.Minute), 8192, 6, 20 * time.Minute},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.s.cfg = cfg

@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const usage = "usage: launch --go=RLOCATION [--lint=RLOCATION] [--path=RLOCATION]... lint | gate [--proof-work DIR] [PACKAGE...] | run PACKAGE [ARG...]"
+const usage = "usage: launch --go=RLOCATION [--lint=RLOCATION] [--path=RLOCATION]... lint | gate [--proof-work DIR] [--book] [PACKAGE...] | run PACKAGE [ARG...]"
 
 var errUsage = errors.New(usage)
 
@@ -31,6 +31,8 @@ type Launch struct {
 	goTool, lint       string
 	// paths are directories that come first on PATH after the Go SDK's, each a tool's (gh).
 	paths []string
+	// book makes the gate ask the worker's broker for what it uses: a CI task's gate on a shared worker.
+	book bool
 }
 
 // Main runs args (the target's own arguments, then the ones given after `bazel run ... --`) and
@@ -86,12 +88,14 @@ func (l *Launch) main(ctx context.Context, args []string) (int, error) {
 			return 2, errUsage
 		}
 
-		work, pkgs, err := gateArgs(args[1:])
+		g, err := gateArgs(args[1:])
 		if err != nil {
 			return 2, err
 		}
 
-		return 0, l.Gate(ctx, work, pkgs)
+		l.book = g.book
+
+		return 0, l.Gate(ctx, g.work, g.pkgs)
 	case "run":
 		if len(args) < 2 {
 			return 2, errUsage
@@ -151,23 +155,37 @@ func cmpOr(a, b string) string {
 	return b
 }
 
-func gateArgs(args []string) (string, []string, error) {
-	var work string
+// gate is the gate's arguments: its proof's work directory, whether it books the worker's broker, and
+// the packages it tests.
+type gate struct {
+	work string
+	book bool
+	pkgs []string
+}
+
+func gateArgs(args []string) (gate, error) {
+	var g gate
 
 	for len(args) > 0 {
 		switch {
 		case args[0] == "--proof-work" && len(args) > 1:
-			work, args = args[1], args[2:]
+			g.work, args = args[1], args[2:]
 		case strings.HasPrefix(args[0], "--proof-work="):
-			work, args = strings.TrimPrefix(args[0], "--proof-work="), args[1:]
+			g.work, args = strings.TrimPrefix(args[0], "--proof-work="), args[1:]
+		case args[0] == "--book":
+			g.book, args = true, args[1:]
 		case strings.HasPrefix(args[0], "-"):
-			return "", nil, errUsage
+			return gate{}, errUsage
 		default:
-			return work, args, nil
+			g.pkgs = args
+
+			return g, nil
 		}
 	}
 
-	return work, []string{"./..."}, nil
+	g.pkgs = []string{"./..."}
+
+	return g, nil
 }
 
 // Rlocation is the file a target's runfiles hold at path (an $(rlocationpath) value), with its

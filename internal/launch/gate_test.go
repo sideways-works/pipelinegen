@@ -18,9 +18,19 @@ var gateFixture = map[string]string{
 	"go.mod": "module example.com/w\n\ngo 1.27\n",
 	"cmd/pipelinegen/main.go": `package main
 
-import "os"
+import (
+	"fmt"
+	"os"
+	"strings"
+)
 
 func main() {
+	if os.Args[1] == "wait" {
+		fmt.Println("pipelinegen " + strings.Join(os.Args[1:], " "))
+
+		return
+	}
+
 	if _, err := os.Stat("check-fails"); err == nil || os.Args[1] != "check" {
 		os.Exit(1)
 	}
@@ -198,5 +208,26 @@ func TestGateRunsTheProofAfterFailedTestsAndKeepsItsWork(t *testing.T) {
 
 	if _, err := os.Stat(work); err != nil {
 		t.Errorf("the proof's work directory is gone: %v", err)
+	}
+}
+
+func TestABookedGateAsksTheWorkersBrokerFirstAndReleasesAtItsEnd(t *testing.T) {
+	_, l, out := gateWorkspace(t)
+
+	if code := l.Main(t.Context(), append(gateArgsFixed, "--book")); code != 0 {
+		t.Fatalf("exit %d\n%s", code, out)
+	}
+
+	got := out.String()
+	ask := "pipelinegen wait job gate --root . --mb 8192 --cores 6 --minutes 75\n"
+	book, build, release := strings.Index(got, ask), strings.Index(got, "== build ok"), strings.Index(got, strings.TrimSuffix(ask, "\n")+" --release")
+
+	if book < 0 || build < book || release < strings.Index(got, "== proof ok") {
+		t.Errorf("the ask before the build, the release after the proof:\n%s", got)
+	}
+
+	_, l, out = gateWorkspace(t)
+	if code := l.Main(t.Context(), gateArgsFixed); code != 0 || strings.Contains(out.String(), "wait job") {
+		t.Errorf("a gate not booked asks nothing: exit %d\n%s", code, out)
 	}
 }

@@ -73,6 +73,9 @@ type stepMemory struct {
 	// mb and cores are what a job's task asks for by its own flags; 0 is its kind's default.
 	mb    int64
 	cores float64
+	// minutes is how long a job's task says it runs: its cores are leased that long and half again, in
+	// place of its kind's lease. 0 keeps the kind's.
+	minutes float64
 }
 
 // stepWait is how long a step may wait for its memory: a share of what its deadline leaves, at most
@@ -185,6 +188,10 @@ func (s stepMemory) need(uses map[string]report.StepUse, now, deadline time.Time
 	n.lease = stepLeases[s.kind]
 	if secs, _ := recent(s, uses, func(u report.StepUse) []float64 { return u.Seconds }, p90); secs > 0 {
 		n.lease = max(time.Duration(secs*1.5*float64(time.Second)), stepLeaseLeast)
+	}
+
+	if s.minutes > 0 {
+		n.lease = max(time.Duration(s.minutes*1.5*float64(time.Minute)), stepLeaseLeast)
 	}
 
 	// a lease never outlasts the step's own time limit, and is never none: none would be the broker's ramp
@@ -555,8 +562,8 @@ func (s stepMemory) taskWait() bool {
 // jobStepMemory is the wait of the task name of a job the repository writes itself: under the top-level
 // memory.wait or cpu.wait it waits for mb and cores, else a bookkeeping step's defaults, then starts
 // anyway. As a task file's wait it reads and keeps none.
-func jobStepMemory(cfg *config.Config, name string, mb int64, cores float64) stepMemory {
-	return stepMemory{cfg: cfg, kind: config.StepJob, step: config.StepJob + " " + name, mb: mb, cores: cores}
+func jobStepMemory(cfg *config.Config, name string, mb int64, cores, minutes float64) stepMemory {
+	return stepMemory{cfg: cfg, kind: config.StepJob, step: config.StepJob + " " + name, mb: mb, cores: cores, minutes: minutes}
 }
 
 // suiteStepMemory is the wait of a suite's prepare or whole-suite check, kind: under the suite's

@@ -32,6 +32,7 @@ func runWait(ctx context.Context, args []string, _ io.Writer) error {
 		release bool
 		mb      int64
 		cores   float64
+		minutes float64
 	)
 
 	fs := flag.NewFlagSet("wait", flag.ContinueOnError)
@@ -39,6 +40,7 @@ func runWait(ctx context.Context, args []string, _ io.Writer) error {
 	fs.BoolVar(&release, "release", false, "hand back the cores the worker's broker granted this task's wait, in the task's exit trap")
 	fs.Int64Var(&mb, "mb", 0, "wait job: the MB the task waits for, memory.steps.bookkeeping's when 0")
 	fs.Float64Var(&cores, "cores", 0, "wait job: the cores the task waits for, cpu.steps.bookkeeping's when 0")
+	fs.Float64Var(&minutes, "minutes", 0, "wait job: how long the task runs, its cores leased that long and half again; a job's default lease when 0")
 	fs.Lookup("root").DefValue = treeDir
 	c.root = treeDir
 
@@ -63,11 +65,11 @@ func runWait(ctx context.Context, args []string, _ io.Writer) error {
 	}
 
 	if kind == config.StepJob {
-		if !jobName.MatchString(name) || mb < 0 || cores < 0 {
-			return fmt.Errorf("%w: wait job <name> [--mb <n>] [--cores <n>]: a name of letters, digits and . _ -, and no negative ask", errUsage)
+		if !jobName.MatchString(name) || mb < 0 || cores < 0 || minutes < 0 {
+			return fmt.Errorf("%w: wait job <name> [--mb <n>] [--cores <n>] [--minutes <n>]: a name of letters, digits and . _ -, and no negative ask", errUsage)
 		}
-	} else if mb != 0 || cores != 0 {
-		return fmt.Errorf("%w: --mb and --cores are wait job's", errUsage)
+	} else if mb != 0 || cores != 0 || minutes != 0 {
+		return fmt.Errorf("%w: --mb, --cores and --minutes are wait job's", errUsage)
 	} else if err := needEnv(envSuite); err != nil {
 		return err
 	}
@@ -84,7 +86,7 @@ func runWait(ctx context.Context, args []string, _ io.Writer) error {
 
 	s := suiteStepMemory(cfg, kind, run, os.Getenv(envSuite), os.Getenv(envCommit))
 	if kind == config.StepJob {
-		s = jobStepMemory(cfg, name, mb, cores)
+		s = jobStepMemory(cfg, name, mb, cores, minutes)
 	}
 
 	if !release {

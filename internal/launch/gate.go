@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -104,9 +105,23 @@ func CheckVersions(toolVersions string, pinned map[string]string) error {
 	return errors.Join(errs...)
 }
 
+// The gate's ask of a shared worker's broker: what its tests and proof keep busy, for as long as they
+// take, so the worker's batches see them and it backs off under the same CPU hold as they do.
+var gateBooking = []string{"wait", "job", "gate", "--root", ".", "--mb", "8192", "--cores", "6", "--minutes", "75"}
+
 // Gate is what a branch passes before it lands: build, vet and lint, then every test of pkgs and
-// the proof with the tool built from the checkout, in work (a temporary directory when empty).
+// the proof with the tool built from the checkout, in work (a temporary directory when empty). With
+// book, a CI task's gate first asks the worker's broker, through the tool it checks, for what it uses,
+// and hands the cores back at its end.
 func (l *Launch) Gate(ctx context.Context, work string, pkgs []string) error {
+	if l.book {
+		if err := l.stage("book", func() error { return l.booking(ctx, false) }); err != nil {
+			return err
+		}
+
+		defer func() { _ = l.booking(context.WithoutCancel(ctx), true) }() //nolint:errcheck // a release that fails lets the lease run out
+	}
+
 	for _, s := range []struct {
 		name string
 		run  func() error
@@ -132,6 +147,26 @@ func (l *Launch) Gate(ctx context.Context, work string, pkgs []string) error {
 	}
 
 	return errors.Join(errTests, l.stage("proof", func() error { return l.proof(ctx, work) }))
+}
+
+// booking asks the worker's broker for the gate's memory and cores, or with release hands them back. A
+// broker it can't reach leaves the gate to its own reading of the worker, and never fails it.
+func (l *Launch) booking(ctx context.Context, release bool) error {
+	args := gateBooking
+	if release {
+		args = append(slices.Clone(args), "--release")
+	}
+
+	code, err := l.run(ctx, l.workspace, "./cmd/pipelinegen", args)
+	if err != nil {
+		return err
+	}
+
+	if code != 0 {
+		return fmt.Errorf("gate: pipelinegen %s exited %d", strings.Join(args, " "), code) //nolint:err113 // its words are above
+	}
+
+	return nil
 }
 
 func (l *Launch) stage(name string, run func() error) error {

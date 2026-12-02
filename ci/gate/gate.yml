@@ -29,4 +29,5 @@ run:
       if [ -d modproxy ]; then export GOPROXY="file://$PWD/modproxy,https://proxy.golang.org,direct" GONOSUMDB=github.com/sideways-works GOPRIVATE=; fi
       # bazelisk and whatever else the tools hold come first, for the tests and the proof too
       export PATH="$PWD/tools:$PATH" PLUGINS="$PWD/plugins"
-      cd source && exec bazelisk run //ci:gate -- --proof-work "$PWD/../proof"
+      # --book: the gate asks the shared worker's broker for what it uses, as the worker's batches do
+      cd source && exec bazelisk run //ci:gate -- --book --proof-work "$PWD/../proof"

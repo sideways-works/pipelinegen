@@ -1107,6 +1107,7 @@ tools/pipelinegen wait job rewire --cores 2 --root repo || true
 | `--root` | `source` | The tree whose `pipelinegen.yaml` it reads. |
 | `--mb` | `0` | `wait job`: the memory the task waits for, in MB; 0 is `memory.steps.bookkeeping`'s. |
 | `--cores` | `0` | `wait job`: the cores the task waits for; 0 is `cpu.steps.bookkeeping`'s. |
+| `--minutes` | `0` | `wait job`: how long the task runs. Its cores are leased that long and half again, never past its time limit, so a long task's cores keep counting until its `--release`; 0 is a job's ten-minute lease. |
 | `--config` | `<root>/pipelinegen.yaml` | The config file, when it is elsewhere. |
 
 ## `pipelinegen help`
