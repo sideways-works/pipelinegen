@@ -176,6 +176,14 @@ func run(cfg *config.Config, name string) plugin.SpecRun {
 				tr.SweepEvery = config.DefaultSweepEvery
 			}
 		}
+	case t.Train != nil:
+		tr.Kind, tr.Base, tr.Labels = plugin.TriggerTrain, cfg.TrainBranch(name), t.Train.Labels
+		tr.Train = &plugin.SpecTrain{Run: t.Train.Run, LandToken: cfg.GitHub.TokenFor(plugin.PurposeLand)}
+
+		tr.SweepEvery = string(t.Train.Every)
+		if tr.SweepEvery == "" {
+			tr.SweepEvery = config.DefaultTrainEvery
+		}
 	case t.Timer != nil:
 		tr.Kind = "timer"
 		tr.Timer = &plugin.SpecTimer{Start: t.Timer.Start, Stop: t.Timer.Stop, Location: t.Timer.Location, Days: t.Timer.Days}

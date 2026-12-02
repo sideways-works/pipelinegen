@@ -1335,6 +1335,18 @@ the repository's own parts merged in.
   bundled `mock`). `pipelinegen pipeline` refuses such a run with a runner
   without the capability, and when the config's `concourse.mock` says the
   Concourse lacks a type the runner needs.
+- A train run's trigger is of kind `train`, with `base` (the branch it
+  lands on), `labels`, `sweep_every` (how often its job looks) and `train`:
+  `run`, the branch run it lands on, and `land_token`, the CI var of the
+  token that pushes. A runner that builds it says so with the capability
+  `trains`. Its chain is a forge's: a job every `sweep_every` runs
+  `pipelinegen train --run <run> --out train`, which hands each candidate
+  on as `train/plan/<change>/run.json` (to plan in two steps) or
+  `train/handoff/<change>/run.json` (to its suites again), as a forge's
+  sweep does. That job alone holds `land_token`, as `PIPELINEGEN_LAND_TOKEN`
+  where the tokens are split by purpose, else `GITHUB_TOKEN`.
+  `pipelinegen pipeline` refuses a train run with a runner without the
+  capability.
 - The spec's `ssh_keys` name, by purpose (`read`, `store`), the CI var of
   each ssh key, when a remote is reached over ssh. A runner with the
   capability `ssh_keys` gives each pipelinegen step the key of each

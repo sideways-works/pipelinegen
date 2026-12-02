@@ -9,6 +9,7 @@ minor version may change the config or the protocol.
 
 ### Added
 
+- Runner spec: a train run's trigger is of kind `train`, with its base, labels, `sweep_every` and `train` (`run`, `land_token`); a runner that builds one says `trains`
 - `pipelinegen train --run <run> --out <dir>`, a train run's step: it builds a candidate of the labelled pull requests that passed their own run, each squashed onto the branch's tip as a commit of its own, and hands it to the run as a proposed change; lands a green one by promoting its run to the branch run's and pushing it as the branch's tip; tries a red one again with fewer and leaves a lone failure at its head; hands one on again whose run never began or errored. `github.tokens.land` (else `github.token`) pushes. Not usable yet: the runner's job follows
 - Forge protocol: the `land` capability. Each change has a `title` and an `author`, and a `close` call (with the report token) closes a change with a comment; the plugin kit checks both. A train lands changes through them
 - The config takes a `train` trigger (`run`, `size`, `labels`, `green`, `every`, `missed_after`): a run that lands labelled pull requests on a branch run's branch a few at a time, tested together with the branch run's suites and selection. A train run is proposed, so its tasks hold no token that writes, and `pipelinegen pipeline` refuses it unless the runner says it can build one (`trains`). Not usable yet: the command and the runner's job follow

@@ -162,6 +162,10 @@ const LimitMarginSeconds = 120
 // forge's changes), each new head planned in two steps.
 const TriggerPullRequests = "pull_requests"
 
+// TriggerTrain is a train run: a job every SweepEvery runs `pipelinegen train`, which hands each
+// candidate on as a forge's sweep hands on a change, a run.json the run plans in two steps.
+const TriggerTrain = "train"
+
 // TriggerContinuous plans every commit of the branch, side by side: a commit no longer the tip
 // ends at once, and the tip records its round and waits while an older round is in progress.
 const TriggerContinuous = "continuous"
@@ -249,8 +253,19 @@ type SpecTrigger struct {
 	// pull request support; the runner builds the forge's chain for it.
 	Forge string `json:"forge,omitempty"`
 	// SweepEvery is how often the run's sweep looks for changes and for heads its planning
-	// missed (such as 1m); empty, the runner's own default.
+	// missed (such as 1m); empty, the runner's own default. A train's job looks this often.
 	SweepEvery string `json:"sweep_every,omitempty"`
+	// Train is a train run's: Base is the branch it lands on, Labels the ones its pull requests carry.
+	Train *SpecTrain `json:"train,omitempty"`
+}
+
+// SpecTrain is what a runner needs of a train run beyond its trigger.
+type SpecTrain struct {
+	// Run is the branch run the train lands on.
+	Run string `json:"run"`
+	// LandToken is the CI var of the token that pushes: only the train's own job holds it, as
+	// PIPELINEGEN_LAND_TOKEN where the tokens are split by purpose, else GITHUB_TOKEN.
+	LandToken string `json:"land_token"`
 }
 
 // SpecTimer is a daily window.

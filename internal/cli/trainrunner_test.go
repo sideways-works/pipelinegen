@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/sideways-works/pipelinegen/internal/config"
+	"github.com/sideways-works/pipelinegen/internal/spec"
 	"github.com/sideways-works/pipelinegen/plugin"
 )
 
@@ -42,6 +43,22 @@ func TestARunnerThatCantBuildATrainIsRefusedOne(t *testing.T) {
 
 	if err := runnerRunsTrains(cfg, "concourse", plugin.Description{Capabilities: []string{plugin.CapTrains}}); err != nil {
 		t.Errorf("a runner with trains: %v", err)
+	}
+
+	sp, err := spec.ForRunner(cfg, nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, r := range sp.Runs {
+		if r.Name != "train" {
+			continue
+		}
+
+		tr := r.Trigger
+		if tr.Kind != plugin.TriggerTrain || tr.Base != "main" || len(tr.Labels) != 1 || tr.SweepEvery != "5m" || tr.Train == nil || tr.Train.Run != "main" || tr.Train.LandToken != "gh" {
+			t.Errorf("the train's trigger in the runner's spec: %+v %+v", tr, tr.Train)
+		}
 	}
 
 	delete(cfg.Runs, "train")
