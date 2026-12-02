@@ -9,8 +9,11 @@ import (
 	"github.com/sideways-works/pipelinegen/internal/report"
 )
 
-// land pushes a green candidate as the branch's tip. The push only moves the branch forward, so a
-// branch that moved since the step read it refuses it, and the next step builds again on the new tip.
+// land pushes a green candidate as the branch's tip. It is promoted to the branch run first, so the
+// branch run's build of the commit, which the push starts, finds it run; a candidate that never lands
+// leaves records and statuses of a commit no branch holds, which nothing reads. The push only moves the
+// branch forward, so a branch that moved since the step read it refuses it, and the next step builds
+// again on the new tip.
 func (t *Trainer) land(ctx context.Context, r *repo, st State) error {
 	c := st.Train
 
@@ -20,6 +23,10 @@ func (t *Trainer) land(ctx context.Context, r *repo, st State) error {
 
 	if !r.grows(ctx, c.Base, c.Commit) {
 		return fmt.Errorf("%w: train %d: the candidate %s doesn't grow from %s", ErrCandidate, c.N, short(c.Commit), short(c.Base))
+	}
+
+	if err := t.promote(ctx, c); err != nil {
+		return err
 	}
 
 	if err := r.push(ctx, c.Commit, "refs/heads/"+t.branch()); err != nil {
@@ -49,8 +56,9 @@ func (t *Trainer) land(ctx context.Context, r *repo, st State) error {
 	return t.finish(ctx, r, st)
 }
 
-// finish makes the landed candidate's run the branch run's, closes its pull requests and ends the train.
-// Each part may run again: a step that stopped halfway is finished by the next.
+// finish makes sure the landed candidate's run is the branch run's, closes its pull requests, removes
+// their head branches and ends the train. Each part may run again: a step that stopped halfway is
+// finished by the next.
 func (t *Trainer) finish(ctx context.Context, r *repo, st State) error {
 	c := st.Train
 
@@ -63,6 +71,17 @@ func (t *Trainer) finish(ctx context.Context, r *repo, st State) error {
 		if err := t.Host.Close(ctx, m.Change, comment); err != nil {
 			if err := t.say("%s: not closed: %v", m.Change, err); err != nil {
 				return err
+			}
+
+			continue
+		}
+
+		// a closed pull request's branch goes, as a merged one's would
+		if m.Branch != "" && m.Branch != t.branch() {
+			if err := r.remove(ctx, "refs/heads/"+m.Branch); err != nil {
+				if err := t.say("%s: its branch %s stays: %v", m.Change, m.Branch, err); err != nil {
+					return err
+				}
 			}
 		}
 	}

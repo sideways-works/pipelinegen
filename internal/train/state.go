@@ -54,6 +54,7 @@ type Member struct {
 	Change string        `json:"change"`
 	Number int           `json:"number"`
 	Head   string        `json:"head"`
+	Branch string        `json:"branch,omitempty"`
 	Title  string        `json:"title"`
 	Author plugin.Person `json:"author"`
 	Commit string        `json:"commit"`

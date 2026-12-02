@@ -3,7 +3,6 @@ package train
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -530,22 +529,86 @@ func TestTwoStepsAtOnceMoveTheTrainOnce(t *testing.T) {
 	w.mainRan(w.tip("main"))
 	w.pr(1, map[string]string{"a.txt": "a1\n"})
 
-	ctx := t.Context()
 	a, b := w.trainer(), w.trainer()
+	errs := make([]error, 2)
 
-	st, err := readState(ctx, a.Store, "train")
-	if err != nil {
+	var wg sync.WaitGroup
+
+	for i, tr := range []*Trainer{a, b} {
+		wg.Go(func() { errs[i] = tr.Step(t.Context()) })
+	}
+
+	wg.Wait()
+
+	for _, err := range errs {
+		if err != nil {
+			t.Fatalf("step: %v\n%s", err, w.stdout.String())
+		}
+	}
+
+	c := w.state().Train
+	if c == nil || c.Try != 1 {
+		t.Fatalf("one train, one try: %+v\n%s", c, w.stdout.String())
+	}
+
+	branches := strings.Fields(w.git("", "--git-dir", w.code, "for-each-ref", "--format=%(refname:short)", "refs/heads/pipelinegen/"))
+	if len(branches) != 1 || branches[0] != c.Branch {
+		t.Errorf("one candidate branch, the state's %s: %v", c.Branch, branches)
+	}
+}
+
+func TestAnErroredRunGoesAgainAndAPullRequestThatMeetsAnotherWaits(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+
+	w.pr(1, map[string]string{"c.txt": "one\n"})
+	w.pr(2, map[string]string{"c.txt": "two\n"})
+	w.pr(3, map[string]string{"d.txt": "d3\n"})
+
+	w.step()
+
+	c := w.state().Train
+	if c == nil || len(c.Members) != 2 || c.Members[0].Number != 1 || c.Members[1].Number != 3 {
+		t.Fatalf("pr-2 meets pr-1 alone, and waits: %+v\n%s", c, w.stdout.String())
+	}
+
+	if left := w.state().Left; len(left) != 0 {
+		t.Errorf("nothing left at its head: %v", left)
+	}
+
+	// the run errs: no test failed, so the same candidate goes to its suites again
+	id := c.ID("train")
+	r := &report.Reporter{Config: w.cfg, ID: id, Store: storetest.Open(t, w.store), GitHub: report.Nowhere{}, Throttle: -1}
+
+	plan := `{"head": "` + strings.Repeat("9", 40) + `", "merged": "` + id.Commit + `", "suites": [{"suite": "unit", "selected": [{"label": "//a:unit"}], "untouched": [], "whole_suite": []}]}`
+	if err := report.WritePlan(t.Context(), r.Store, id, []byte(plan)); err != nil {
 		t.Fatal(err)
 	}
 
-	st.Train = &Candidate{N: st.Next}
-	st.Next++
-
-	if _, err := writeState(ctx, a.Store, "train", st, "first"); err != nil {
+	if err := r.Start(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := writeState(ctx, b.Store, "train", st, "second"); !errors.Is(err, ErrMoved) {
-		t.Errorf("a write over a state another step moved: %v", err)
+	if _, err := r.Suite(t.Context(), "unit"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := r.Finish(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	if state, err := report.RunState(t.Context(), r.Store, w.cfg, id); err != nil || state != "error" {
+		t.Fatalf("a run whose slice never ran: %q %v", state, err)
+	}
+
+	w.step()
+
+	again := w.state().Train
+	if again == nil || again.Try != 1 || again.Times != 2 || again.Commit != c.Commit {
+		t.Fatalf("handed on again, not tried with fewer: %+v\n%s", again, w.stdout.String())
+	}
+
+	if w.handedOff(HandOffDir, again).Commit != c.Commit {
+		t.Error("handed to its suites again")
 	}
 }

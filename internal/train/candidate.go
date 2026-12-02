@@ -46,6 +46,20 @@ func (r *repo) build(ctx context.Context, base string, prs []Member, size int, e
 			return built{}, err
 		}
 
+		if why != "" && b.commit != base {
+			// it may only meet a pull request before it, which a red train may drop: it waits for a
+			// later train unless it doesn't apply onto the branch either
+			if _, alone, err := r.squash(ctx, base, m); err != nil || alone == "" {
+				b.later = append(b.later, m)
+
+				if err != nil {
+					return built{}, err
+				}
+
+				continue
+			}
+		}
+
 		if why != "" {
 			b.left[m.Change] = why
 

@@ -15,6 +15,11 @@ import (
 
 var errGit = errors.New("git")
 
+const (
+	origin    = "origin"
+	gitConfig = "config"
+)
+
 // repo is the train's own repository of the branch and the pull requests' heads: made by the step,
 // with no config, hooks or attributes of anyone else's, so no code of a pull request runs in it.
 type repo struct {
@@ -51,10 +56,15 @@ func (r *repo) open(ctx context.Context) error {
 		return fmt.Errorf("train: %w", err)
 	}
 
+	// origin is a promisor remote: a fetch brings commits and trees, and git fetches the few files a
+	// merge needs when it needs them
 	for _, args := range [][]string{
 		{"init", "-q"},
-		{"config", "core.hooksPath", "/dev/null"},
-		{"remote", "add", "origin", r.remote},
+		{"remote", "add", origin, r.remote},
+		{gitConfig, "core.hooksPath", "/dev/null"},
+		{gitConfig, "remote.origin.promisor", "true"},
+		{gitConfig, "remote.origin.partialclonefilter", "blob:none"},
+		{gitConfig, "extensions.partialClone", origin},
 	} {
 		if _, err := r.git(ctx, nil, args...); err != nil {
 			return err
@@ -66,7 +76,7 @@ func (r *repo) open(ctx context.Context) error {
 
 // tip is the branch's tip on the remote, "" when it has none.
 func (r *repo) tip(ctx context.Context, branch string) (string, error) {
-	out, err := r.git(ctx, runs.AuthEnv(r.read), "ls-remote", "--", "origin", "refs/heads/"+branch)
+	out, err := r.git(ctx, runs.AuthEnv(r.read), "ls-remote", "--", origin, "refs/heads/"+branch)
 	if err != nil {
 		return "", err
 	}
@@ -81,20 +91,20 @@ func (r *repo) tip(ctx context.Context, branch string) (string, error) {
 }
 
 func (r *repo) fetch(ctx context.Context, commits ...string) error {
-	_, err := r.git(ctx, runs.AuthEnv(r.read), append([]string{"fetch", "-q", "--no-tags", "--no-write-fetch-head", "origin"}, commits...)...)
+	_, err := r.git(ctx, runs.AuthEnv(r.read), append([]string{"fetch", "-q", "--no-tags", "--no-write-fetch-head", "--filter=blob:none", origin}, commits...)...)
 
 	return err
 }
 
 // push sets ref on the remote to commit, only where that moves it forward or makes it.
 func (r *repo) push(ctx context.Context, commit, ref string) error {
-	_, err := r.git(ctx, runs.AuthEnv(r.land), "push", "-q", "origin", commit+":"+ref)
+	_, err := r.git(ctx, runs.AuthEnv(r.land), "push", "-q", origin, commit+":"+ref)
 
 	return err
 }
 
 func (r *repo) remove(ctx context.Context, ref string) error {
-	_, err := r.git(ctx, runs.AuthEnv(r.land), "push", "-q", "origin", ":"+ref)
+	_, err := r.git(ctx, runs.AuthEnv(r.land), "push", "-q", origin, ":"+ref)
 
 	return err
 }

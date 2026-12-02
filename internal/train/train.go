@@ -2,6 +2,8 @@ package train
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -101,6 +103,8 @@ func (t *Trainer) Step(ctx context.Context) error {
 		return err
 	}
 
+	st.Left = stillOpen(st.Left, open)
+
 	if st.Train != nil {
 		err = t.advance(ctx, r, st, tip, open)
 	} else {
@@ -132,6 +136,20 @@ func (t *Trainer) open(ctx context.Context) (map[string]plugin.Change, error) {
 	}
 
 	return out, nil
+}
+
+// stillOpen keeps the heads left whose pull request is open at that head: a closed one, or one pushed
+// again, is no train's to leave any more.
+func stillOpen(left map[string]string, open map[string]plugin.Change) map[string]string {
+	out := map[string]string{}
+
+	for _, c := range open {
+		if why, ok := left[leftKey(c.ID, c.Head)]; ok {
+			out[leftKey(c.ID, c.Head)] = why
+		}
+	}
+
+	return out
 }
 
 func hasAll(have, want []string) bool {
@@ -187,7 +205,7 @@ func byNumber(open map[string]plugin.Change) []plugin.Change {
 }
 
 func member(c plugin.Change) Member {
-	m := Member{Change: c.ID, Number: c.Number, Head: c.Head, Title: strings.TrimSpace(c.Title)}
+	m := Member{Change: c.ID, Number: c.Number, Head: c.Head, Branch: c.HeadBranch, Title: strings.TrimSpace(c.Title)}
 	if c.Author != nil {
 		m.Author = *c.Author
 	}
@@ -232,17 +250,12 @@ func (t *Trainer) rebuild(ctx context.Context, r *repo, st State, tip string, me
 		return err
 	}
 
-	if st.Left == nil {
-		st.Left = map[string]string{}
-	}
+	var left []Member
 
 	for _, m := range members {
-		if left, ok := b.left[m.Change]; ok {
-			st.Left[leftKey(m.Change, m.Head)] = left
-
-			if err := t.leave(ctx, m, left); err != nil {
-				return err
-			}
+		if why, ok := b.left[m.Change]; ok {
+			st = withLeft(st, m, why)
+			left = append(left, m)
 		}
 	}
 
@@ -253,12 +266,14 @@ func (t *Trainer) rebuild(ctx context.Context, r *repo, st State, tip string, me
 			return err
 		}
 
-		return errors.Join(t.removeBranch(ctx, r, old), t.say("train %d: nothing left to land", c.N))
+		return errors.Join(t.leaveAll(ctx, st, left), t.removeBranch(ctx, r, old), t.say("train %d: nothing left to land", c.N))
 	}
 
 	c.Try++
 	c.Base, c.Commit, c.Members = tip, b.commit, b.members
-	c.Branch = fmt.Sprintf("pipelinegen/train-%d-%d", c.N, c.Try)
+	// a name of its own: two steps that build the same try at once each push their own branch, and
+	// the one whose state stands keeps it
+	c.Branch = fmt.Sprintf("pipelinegen/train-%d-%d-%s", c.N, c.Try, nonce())
 	c.Built, c.Handed, c.Times = t.Now(), t.Now(), 1
 
 	if err := r.push(ctx, c.Commit, "refs/heads/"+c.Branch); err != nil {
@@ -269,7 +284,7 @@ func (t *Trainer) rebuild(ctx context.Context, r *repo, st State, tip string, me
 		return errors.Join(err, t.removeBranch(ctx, r, c.Branch))
 	}
 
-	if err := t.removeBranch(ctx, r, old); err != nil {
+	if err := errors.Join(t.leaveAll(ctx, st, left), t.removeBranch(ctx, r, old)); err != nil {
 		return err
 	}
 
@@ -301,14 +316,42 @@ func (t *Trainer) removeBranch(ctx context.Context, r *repo, branch string) erro
 	return nil
 }
 
-// leave says on the pull request's head why no train takes it at that head.
-func (t *Trainer) leave(ctx context.Context, m Member, why string) error {
-	st := report.CommitStatus{State: plugin.StateFailure, Context: report.RunContext(t.Config, t.Run), Description: why}
-	if err := t.Host.SetStatus(ctx, m.Head, st); err != nil {
-		return err
+// withLeft leaves the pull request at its head: no train takes it again until it is pushed again.
+func withLeft(st State, m Member, why string) State {
+	if st.Left == nil {
+		st.Left = map[string]string{}
 	}
 
-	return t.say("%s %s: left: %s", m.Change, short(m.Head), why)
+	st.Left[leftKey(m.Change, m.Head)] = why
+
+	return st
+}
+
+// leaveAll says on each pull request's head why no train takes it at that head, once the state that
+// leaves it is written.
+func (t *Trainer) leaveAll(ctx context.Context, st State, ms []Member) error {
+	for _, m := range ms {
+		why := st.Left[leftKey(m.Change, m.Head)]
+
+		status := report.CommitStatus{State: plugin.StateFailure, Context: report.RunContext(t.Config, t.Run), Description: why}
+		if err := t.Host.SetStatus(ctx, m.Head, status); err != nil {
+			return err
+		}
+
+		if err := t.say("%s %s: left: %s", m.Change, short(m.Head), why); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// nonce is a few random hex digits.
+func nonce() string {
+	b := make([]byte, 3)
+	_, _ = rand.Read(b) // never fails on Linux; a zero part still has the try's number
+
+	return hex.EncodeToString(b)
 }
 
 func (t *Trainer) handOff(c *Candidate, kind string) error {
@@ -323,7 +366,7 @@ func (t *Trainer) handOff(c *Candidate, kind string) error {
 func (t *Trainer) advance(ctx context.Context, r *repo, st State, tip string, open map[string]plugin.Change) error {
 	c := st.Train
 
-	if c.Landed || t.holds(ctx, r, tip, c.Commit) {
+	if c.Landed || tip != c.Base && t.holds(ctx, r, tip, c.Commit) {
 		return t.finish(ctx, r, st)
 	}
 
@@ -351,11 +394,14 @@ func (t *Trainer) advance(ctx context.Context, r *repo, st State, tip string, op
 		}
 
 		return t.land(ctx, r, st)
-	case plugin.StateFailure, plugin.StateError:
+	case plugin.StateFailure:
 		return t.red(ctx, r, st, tip, description)
+	case plugin.StateError:
+		// slices not run, for want of memory or a worker: no test failed, so the train runs them again
+		return t.again(ctx, r, st, "its run errored: "+description)
 	}
 
-	return t.waits(ctx, st, state)
+	return t.waits(ctx, r, st, state)
 }
 
 // holds tells whether the branch's tip is the candidate or grows from it: an earlier step landed it.
@@ -376,21 +422,7 @@ func (t *Trainer) red(ctx context.Context, r *repo, st State, tip, description s
 	c := st.Train
 
 	if len(c.Members) == 1 {
-		m := c.Members[0]
-		why := fmt.Sprintf("failed in train %d: %s", c.N, description)
-
-		if st.Left == nil {
-			st.Left = map[string]string{}
-		}
-
-		st.Left[leftKey(m.Change, m.Head)] = why
-		st.Train = nil
-
-		if _, err := writeState(ctx, t.Store, t.Run, st, fmt.Sprintf("train %d failed", c.N)); err != nil {
-			return err
-		}
-
-		return errors.Join(t.leave(ctx, m, why), t.removeBranch(ctx, r, c.Branch))
+		return t.leaveTrain(ctx, r, st, fmt.Sprintf("failed in train %d: %s", c.N, description))
 	}
 
 	half := c.Members[:(len(c.Members)+1)/2]
@@ -399,7 +431,7 @@ func (t *Trainer) red(ctx context.Context, r *repo, st State, tip, description s
 }
 
 // waits leaves a candidate its run is on to it, and hands one whose run never began to it again.
-func (t *Trainer) waits(ctx context.Context, st State, state string) error {
+func (t *Trainer) waits(ctx context.Context, r *repo, st State, state string) error {
 	c := st.Train
 	since := t.Now().Sub(c.Handed)
 
@@ -412,18 +444,25 @@ func (t *Trainer) waits(ctx context.Context, st State, state string) error {
 		return t.say("train %d try %d at %s: %s, handed %s ago", c.N, c.Try, short(c.Commit), orPlanning(state, began), since.Round(time.Second))
 	}
 
+	return t.again(ctx, r, st, fmt.Sprintf("nothing began in %s", since.Round(time.Second)))
+}
+
+// again hands the candidate to its run again: to its planning when it has no plan, else to its suites,
+// which run the slices that haven't passed. After maxTimes the train leaves its pull requests.
+func (t *Trainer) again(ctx context.Context, r *repo, st State, why string) error {
+	c := st.Train
+
 	if c.Times >= maxTimes {
-		st.Train = nil
+		return t.leaveTrain(ctx, r, st, fmt.Sprintf("train %d gave up after %d hand-offs: %s", c.N, maxTimes, why))
+	}
 
-		if _, err := writeState(ctx, t.Store, t.Run, st, fmt.Sprintf("train %d given up", c.N)); err != nil {
-			return err
-		}
-
-		return t.say("train %d: given up after %d hand-offs that its run never took up: see the train run's jobs", c.N, maxTimes)
+	planned, err := t.planned(ctx, c)
+	if err != nil {
+		return err
 	}
 
 	kind := HandOffDir
-	if state == "" {
+	if !planned {
 		kind = PlanDir
 	}
 
@@ -438,7 +477,30 @@ func (t *Trainer) waits(ctx context.Context, st State, state string) error {
 		return err
 	}
 
-	return t.say("train %d try %d at %s: nothing began in %s: handed on again", c.N, c.Try, short(c.Commit), since.Round(time.Second))
+	return t.say("train %d try %d at %s: %s: handed on again", c.N, c.Try, short(c.Commit), why)
+}
+
+// leaveTrain ends the train, leaving each of its pull requests at its head with why.
+func (t *Trainer) leaveTrain(ctx context.Context, r *repo, st State, why string) error {
+	c := st.Train
+
+	for _, m := range c.Members {
+		st = withLeft(st, m, why)
+	}
+
+	st.Train = nil
+
+	if _, err := writeState(ctx, t.Store, t.Run, st, fmt.Sprintf("train %d ended", c.N)); err != nil {
+		return err
+	}
+
+	return errors.Join(t.leaveAll(ctx, st, c.Members), t.removeBranch(ctx, r, c.Branch))
+}
+
+func (t *Trainer) planned(ctx context.Context, c *Candidate) (bool, error) {
+	_, ok, err := t.Store.First(ctx, []string{c.ID(t.Run).PlanRef()})
+
+	return ok, err
 }
 
 func orPlanning(state string, began bool) string {
