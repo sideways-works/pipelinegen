@@ -1,0 +1,11 @@
+{
+  "label": "internal/piperun/emit_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:30:30.85127097Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 1.3237669999998616,
+  "cpu_wall": 0.610319966,
+  "cpu_stall": 0.0023159999999933234,
+  "peak_mb": 575
+}

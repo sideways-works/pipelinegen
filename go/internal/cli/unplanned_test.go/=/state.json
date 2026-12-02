@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/unplanned_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:30:30.849609116Z",
+  "seconds": 3.91,
+  "recorded": true,
+  "cpu_seconds": 5.0536080000001675,
+  "cpu_wall": 4.269490326,
+  "cpu_stall": 0.013796999999996729,
+  "peak_mb": 468
+}
