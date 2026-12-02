@@ -17,6 +17,7 @@ minor version may change the config or the protocol.
 - `memory serve --name` (`$CONCOURSE_NAME`, else the host's name): every line of the broker's log starts with its worker's name, and its grants and refusals say the I/O pressure it read
 
 ### Fixed
+- A step that names its change by `PIPELINEGEN_CHANGE`, `_COMMIT` and `_PR` treats a pull request's as proposed, as a run file or trigger does, so its memory and peaks are never recorded as a trusted run's
 
 - A head the sweep listed to hand on again is judged again right before it is handed on (`unplanned --still`): a suite build that began while the sweep's write step waited for a worker no longer gets a second full run beside it
 

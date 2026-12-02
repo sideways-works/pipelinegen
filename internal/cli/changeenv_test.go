@@ -65,3 +65,23 @@ func TestAChangeIsMergedIntoTheBaseTipItsRunnerNamedWithoutAskingTheRemote(t *te
 		t.Fatalf("the named tip %s: %s, %v", named, base, err)
 	}
 }
+
+func TestAPullRequestNamedByItsVariablesIsProposed(t *testing.T) {
+	for k, v := range map[string]string{
+		envRun: "pr", envChange: "pr-7", envCommit: strings.Repeat("a", 40), envPR: "7",
+		envRunFile: "", envTrigger: "", envAlsoTo: "",
+	} {
+		t.Setenv(k, v)
+	}
+
+	id, err := runIDFromEnv(t.Context(), nil)
+	if err != nil || id.PR != 7 || !id.Proposed {
+		t.Fatalf("a pull request's change: %+v %v", id, err)
+	}
+
+	t.Setenv(envPR, "")
+
+	if id, err := runIDFromEnv(t.Context(), nil); err != nil || id.Proposed {
+		t.Fatalf("a branch's change: %+v %v", id, err)
+	}
+}

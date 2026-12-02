@@ -160,7 +160,8 @@ func runIDFromEnv(ctx context.Context, cfg *config.Config) (report.ID, error) {
 			return id, fmt.Errorf("%w: %s=%q", errUsage, envPR, pr)
 		}
 
-		id.PR = n
+		// a pull request's change is proposed however a step learns it
+		id.PR, id.Proposed = n, n != 0
 	}
 
 	also, err := ints(os.Getenv(envAlsoTo))
