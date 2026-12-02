@@ -18,9 +18,11 @@ const (
 	CallStatuses = "statuses"
 	CallComment  = "comment"
 	CallSubject  = "subject"
+	// CallClose closes a change a train landed, with a comment naming the commit it landed as.
+	CallClose = "close"
 )
 
-var ForgeCalls = []string{CallIdentify, CallChanges, CallStatus, CallStatuses, CallComment, CallSubject, CallLinks}
+var ForgeCalls = []string{CallIdentify, CallChanges, CallStatus, CallStatuses, CallComment, CallSubject, CallClose, CallLinks}
 
 // CallPurposes is the one purpose whose token each call's requests may carry. None carries the
 // read token: it is git's credential, the only one a task running a proposed change may hold.
@@ -30,6 +32,7 @@ var CallPurposes = map[string]string{
 	CallStatuses: PurposeReport,
 	CallComment:  PurposeReport,
 	CallSubject:  PurposeReport,
+	CallClose:    PurposeReport,
 }
 
 const (
@@ -46,6 +49,9 @@ const (
 	CapForks = "forks"
 	// CapHeadRef fetches a change's head by a ref of its own on the code remote.
 	CapHeadRef = "head_ref"
+	// CapLand tells each change's title and author and closes a change: what a train needs to land
+	// changes as commits of their own.
+	CapLand = "land"
 )
 
 // FilterCapabilities is the capability each pull request filter needs: one the forge can't
@@ -174,6 +180,21 @@ type Change struct {
 	From       string     `json:"from"`
 	Updated    time.Time  `json:"updated"`
 	ReadySince *time.Time `json:"ready_since,omitempty"`
+	// Title and Author, which a forge with CapLand tells, make the commit a train lands the change as.
+	Title  string  `json:"title,omitempty"`
+	Author *Person `json:"author,omitempty"`
+}
+
+// Person is a commit's author as git writes one.
+type Person struct {
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+// CloseArgs close a change, by its id, with a comment.
+type CloseArgs struct {
+	Change  string `json:"change"`
+	Comment string `json:"comment"`
 }
 
 type StatusArgs struct {

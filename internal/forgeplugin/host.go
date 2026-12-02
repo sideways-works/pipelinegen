@@ -123,6 +123,13 @@ func (h *Host) Subject(ctx context.Context, commit string) (string, error) {
 	return out.Subject, nil
 }
 
+// Close closes a change with a comment.
+func (h *Host) Close(ctx context.Context, a plugin.CloseArgs) error {
+	var out map[string]any
+
+	return h.call(ctx, plugin.CallClose, a, &out)
+}
+
 // Comment keeps one comment, found by its marker, on a change.
 func (h *Host) Comment(ctx context.Context, a plugin.CommentArgs) error {
 	var out map[string]any

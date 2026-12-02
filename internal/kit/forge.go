@@ -314,6 +314,24 @@ func (k *kit) identify(ctx context.Context, e *forgeplugin.Exchange, remote stri
 
 // changes lists the fixture's changes: each well formed, and none the
 // fixture shows from a fork admitted to run.
+// changeProblem is what is wrong with one listed change, "" when nothing is.
+func (k *kit) changeProblem(c plugin.Change, byID map[string]plugin.Change) string {
+	switch {
+	case c.ID == "" || byID[c.ID].ID != "":
+		return fmt.Sprintf("id %q empty or twice", c.ID)
+	case !commitID.MatchString(c.Head) || c.Base == "":
+		return fmt.Sprintf("%s: head %q, base %q", c.ID, c.Head, c.Base)
+	case !slices.Contains([]string{plugin.FromSame, plugin.FromFork, plugin.FromUnknown}, c.From):
+		return fmt.Sprintf("%s: from %q, not same, fork or unknown", c.ID, c.From)
+	case !k.can(plugin.CapForks) && c.From != plugin.FromUnknown:
+		return fmt.Sprintf("%s: from %q without the forks capability, which must say unknown", c.ID, c.From)
+	case k.can(plugin.CapLand) && (strings.TrimSpace(c.Title) == "" || c.Author == nil || c.Author.Name == "" || !strings.Contains(c.Author.Email, "@")):
+		return fmt.Sprintf("%s: the land capability, and no title or author (name and email): %q %+v", c.ID, c.Title, c.Author)
+	}
+
+	return ""
+}
+
 func (k *kit) changes(ctx context.Context, e *forgeplugin.Exchange, fx *forgeFixture, host *fakeHost) {
 	if _, ok := fx.Calls[plugin.CallChanges]; !ok {
 		k.Check("the fixture exercises every call the forge declares", "it declares changes, and the fixture names no arguments for it")
@@ -335,15 +353,8 @@ func (k *kit) changes(ctx context.Context, e *forgeplugin.Exchange, fx *forgeFix
 	var problems []string
 
 	for _, c := range a.Changes {
-		switch {
-		case c.ID == "" || byID[c.ID].ID != "":
-			problems = append(problems, fmt.Sprintf("id %q empty or twice", c.ID))
-		case !commitID.MatchString(c.Head) || c.Base == "":
-			problems = append(problems, fmt.Sprintf("%s: head %q, base %q", c.ID, c.Head, c.Base))
-		case !slices.Contains([]string{plugin.FromSame, plugin.FromFork, plugin.FromUnknown}, c.From):
-			problems = append(problems, fmt.Sprintf("%s: from %q, not same, fork or unknown", c.ID, c.From))
-		case !k.can(plugin.CapForks) && c.From != plugin.FromUnknown:
-			problems = append(problems, fmt.Sprintf("%s: from %q without the forks capability, which must say unknown", c.ID, c.From))
+		if problem := k.changeProblem(c, byID); problem != "" {
+			problems = append(problems, problem)
 		}
 
 		byID[c.ID] = c
@@ -413,6 +424,7 @@ func (k *kit) reports(ctx context.Context, e *forgeplugin.Exchange, fx *forgeFix
 			return ifNot(subject.Subject != "" && !strings.Contains(subject.Subject, "\n"), fmt.Sprintf("subject %q", subject.Subject))
 		}},
 		{name: plugin.CallComment, capability: plugin.CapComment, answer: &map[string]any{}},
+		{name: plugin.CallClose, capability: plugin.CapLand, answer: &map[string]any{}},
 	}
 
 	for _, c := range calls {

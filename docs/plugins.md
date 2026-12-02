@@ -710,9 +710,10 @@ fixture tree of its own. It checks:
   `same`, since that is what would let a fork's code run. A host with no
   forks at all, a plain git server, says why in `no_forks` instead, and the
   changes it names in `same` must be reported as `same`.
-  `status`, `statuses`, `subject` and `comment` answer, for the
+  `status`, `statuses`, `subject`, `comment` and `close` answer, for the
   capabilities that need them, with statuses in the core's four states
-  and a subject on one line. Every request the forge makes must find
+  and a subject on one line. With `land`, every change has a title and an
+  author with a name and an email. Every request the forge makes must find
   a response in the fixture.
 
 The cache checks run the plugin on copies of the fixture in the kit's work
@@ -1550,13 +1551,14 @@ holds a token it could send somewhere the core didn't agree to.
 | `statuses` | `commit` | `statuses`: the newest status per context | report |
 | `comment` | `change`, `marker`, `body` | nothing | report |
 | `subject` | `commit` | `subject` | report |
+| `close` | `change`, `comment` | nothing | report |
 | `links` | `commit`, `file`, `change` | a URL for each, or nothing | none: it sends no requests |
 
 `head_ref` is the ref a change's head is fetched by, with `{id}` standing
 for its number (`refs/pull/{id}/head`). When it is empty, the core fetches
 the head branch and checks that it holds the commit. A change is
 `{"id", "number", "base", "head", "head_branch", "draft", "labels",
-"from", "updated", "ready_since"}`. `id` is the change's kind and number
+"from", "updated", "ready_since", "title", "author"}`. `id` is the change's kind and number
 on the host (`pr-7`, `mr-3`), and the core puts the forge's name in
 front of it. `filters` are the run's pull request filters. The forge
 may use them to list less, but the core applies them again to whatever
@@ -1577,6 +1579,13 @@ comment per change: it updates the oldest one whose body starts with
 `marker` (on a line of its own, or alone), creates it when there is none,
 and deletes the others that start with it. A comment that only quotes the
 marker further down is someone else's and stays.
+
+A forge with the `land` capability lets a train land its changes. Every
+change it lists has a `title` and an `author` (`{"name", "email"}`, as git
+writes an author), which the train's commit of that change takes. `close`
+closes a change the train landed, with a comment naming the commit it
+landed as: the train pushes the commits itself, so the host would otherwise
+leave the change open.
 
 ### Rounds
 

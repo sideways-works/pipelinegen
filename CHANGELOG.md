@@ -9,6 +9,7 @@ minor version may change the config or the protocol.
 
 ### Added
 
+- Forge protocol: the `land` capability. Each change has a `title` and an `author`, and a `close` call (with the report token) closes a change with a comment; the plugin kit checks both. A train lands changes through them
 - The config takes a `train` trigger (`run`, `size`, `labels`, `green`, `every`, `missed_after`): a run that lands labelled pull requests on a branch run's branch a few at a time, tested together with the branch run's suites and selection. A train run is proposed, so its tasks hold no token that writes, and `pipelinegen pipeline` refuses it unless the runner says it can build one (`trains`). Not usable yet: the command and the runner's job follow
 - `tested`: a piperun change's own jobs put their checkout at the commit the run tests, the head merged into the base's tip piperun names, with no secret; `--expect` fails when that isn't the commit `deal` wrote to `<out>/tested`
 - `deal`: a suite's start in one step, with no shell, for piperun's pinned jobs: the plan's hand-off, the suite's gates, its start record, the merge check and its batches, refusing more batches than `--most`; it checks out no tree and copies the config beside the batches for the suite's end
