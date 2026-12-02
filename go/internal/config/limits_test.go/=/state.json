@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/limits_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:32:10.477810707Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.3464720000001762,
+  "cpu_wall": 0.160275898,
+  "cpu_stall": 0.0017449999999996635,
+  "peak_mb": 377
+}
