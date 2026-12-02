@@ -31,7 +31,7 @@ func TestALandedTrainsRunIsTheBranchRunsRoundOfItsCommit(t *testing.T) {
 
 		r := &Reporter{Config: cfg, ID: train(commit), Store: testStore(t, remote), GitHub: Nowhere{}, Throttle: -1}
 
-		plan := `{"base": "` + strings.Repeat("0", 40) + `", "head": "` + commit + `", "merged": "` + commit + `", "suites": [{"suite": "lint", "selected": [{"label": "//a:lint"}, {"label": "//b:lint"}], "untouched": [], "whole_suite": []}]}`
+		plan := `{"base": "` + strings.Repeat("0", 40) + `", "head": "` + strings.Repeat("9", 40) + `", "merged": "` + commit + `", "suites": [{"suite": "lint", "selected": [{"label": "//a:lint"}, {"label": "//b:lint"}], "untouched": [], "whole_suite": []}]}`
 		if err := WritePlan(ctx, r.Store, r.ID, []byte(plan)); err != nil {
 			t.Fatal(err)
 		}

@@ -19,9 +19,10 @@ var ErrNotPromoted = errors.New("not promoted")
 
 // Promote makes the run of from the run of to at the same commit: a train's candidate, landed as its
 // branch's tip, is that branch run's round of the commit, so the branch run plans it no second time and
-// later plans compare from it. The plan, without the merge a proposed change's plan names, and every
-// slice's state, every suite's start and end are written under to. Only a run that passed is promoted,
-// and never over a plan to made of its own; promoting again writes what is missing.
+// later plans compare from it. The plan, of the commit itself where it tested the commit merged into
+// the base's tip (the caller makes sure the commit grows from that tip, so the merge is its own tree),
+// and every slice's state, every suite's start and end are written under to. Only a run that passed
+// is promoted, and never over a plan to made of its own; promoting again writes what is missing.
 func Promote(ctx context.Context, store *gitstore.Store, cfg *config.Config, from, to ID) (int, error) {
 	if err := errors.Join(from.Check(), to.Check()); err != nil {
 		return 0, err
@@ -83,7 +84,22 @@ func promotedPlan(ctx context.Context, store *gitstore.Store, from ID) ([]byte, 
 		return nil, fmt.Errorf("read plan: %w", err)
 	}
 
-	delete(fields, "merged")
+	// a proposed change's plan tested it merged into the base's tip; a candidate that grows from that
+	// tip, as a train's does, merges into its own tree, so the commit itself is what was tested
+	if raw, ok := fields["merged"]; ok {
+		var merged string
+		if err := json.Unmarshal(raw, &merged); err != nil || merged != from.Commit {
+			return nil, fmt.Errorf("%w: the plan of %s tested %s merged, not %s", ErrNotPromoted, from.Change, merged, short(from.Commit))
+		}
+
+		head, err := json.Marshal(from.Commit)
+		if err != nil {
+			return nil, fmt.Errorf("promote: %w", err)
+		}
+
+		fields["head"] = head
+		delete(fields, "merged")
+	}
 
 	out, err := json.Marshal(fields)
 	if err != nil {
