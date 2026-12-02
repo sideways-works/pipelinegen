@@ -1,0 +1,11 @@
+{
+  "label": "internal/depsrepo/bazel_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T06:05:48.479429344Z",
+  "seconds": 70.07,
+  "recorded": true,
+  "cpu_seconds": 194.15612899999996,
+  "cpu_wall": 71.620525735,
+  "cpu_stall": 1.4344120000000018,
+  "peak_mb": 1277
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/runs/fetchtip_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T06:01:28.626396747Z",
+  "seconds": 0.09,
+  "recorded": true,
+  "cpu_seconds": 0.4259759999999915,
+  "cpu_wall": 0.241565461,
+  "cpu_stall": 0.0026930000000007226,
+  "peak_mb": 421
+}

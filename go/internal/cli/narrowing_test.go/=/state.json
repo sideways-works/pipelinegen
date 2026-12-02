@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/narrowing_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T06:23:21.770205054Z",
+  "seconds": 0.296493764,
+  "recorded": true,
+  "cpu_seconds": 0.5204680000000508,
+  "cpu_wall": 0.296493764,
+  "cpu_stall": 0.000848000000000404,
+  "peak_mb": 370
+}

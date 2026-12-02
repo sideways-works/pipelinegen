@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/graphbound_noplugins_later_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T06:14:35.149237109Z",
+  "seconds": 48.26,
+  "recorded": true,
+  "cpu_seconds": 185.27403299999997,
+  "cpu_wall": 49.062323767,
+  "cpu_stall": 1.8484639999999999,
+  "peak_mb": 2160
+}

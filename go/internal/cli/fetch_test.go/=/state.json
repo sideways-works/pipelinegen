@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/fetch_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T06:14:35.147913177Z",
+  "seconds": 0.66,
+  "recorded": true,
+  "cpu_seconds": 1.3006359999999972,
+  "cpu_wall": 1.006885831,
+  "cpu_stall": 0.0030289999999997264,
+  "peak_mb": 356
+}

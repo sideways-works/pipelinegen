@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/memmeasure_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T06:05:48.476532184Z",
+  "seconds": 3.93,
+  "recorded": true,
+  "cpu_seconds": 4.8535579999997935,
+  "cpu_wall": 4.237784974,
+  "cpu_stall": 0.038243999999998834,
+  "peak_mb": 385
+}
