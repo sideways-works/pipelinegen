@@ -197,7 +197,7 @@ func pluginAddZip(ctx context.Context, c common, pos []string, version, zip, zip
 		return fmt.Errorf("%w: plugin add --zip <url> takes no repository, path or --version: the zip's manifest names the plugin", errUsage)
 	}
 
-	if u, err := url.Parse(zip); err != nil || u.Scheme != "https" || u.Host == "" {
+	if u, err := url.Parse(zip); err != nil || u.Scheme != schemeHTTPS || u.Host == "" {
 		return fmt.Errorf("%w: --zip %q: an https URL", errUsage, zip)
 	}
 

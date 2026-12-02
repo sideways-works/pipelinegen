@@ -102,18 +102,11 @@ func CheckoutHead(ctx context.Context, dir, remote string, h Head, auth Auth) er
 		return fmt.Errorf("checkout of #%d: %w", h.PR, err)
 	}
 
-	steps := [][]string{
-		{"init", "-q"},
-		{"remote", "add", "origin", remote},
+	if err := initWithOrigin(ctx, dir, remote); err != nil {
+		return err
 	}
 
-	for _, args := range steps {
-		if _, err := git(ctx, dir, args...); err != nil {
-			return err
-		}
-	}
-
-	if _, err := gitEnv(ctx, dir, tokenEnv(auth), "fetch", "-q", "origin", fmt.Sprintf("refs/pull/%d/head", h.PR)); err != nil {
+	if _, err := gitEnv(ctx, dir, tokenEnv(auth), "fetch", "-q", origin, fmt.Sprintf("refs/pull/%d/head", h.PR)); err != nil {
 		return err
 	}
 

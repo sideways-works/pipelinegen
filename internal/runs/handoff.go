@@ -38,16 +38,11 @@ func CheckoutChange(ctx context.Context, dir string, ch Change, auth Auth) error
 
 	tracking := "refs/remotes/origin/" + ch.Branch
 
-	for _, args := range [][]string{
-		{"init", "-q"},
-		{"remote", "add", "origin", ch.Remote},
-	} {
-		if _, err := git(ctx, dir, args...); err != nil {
-			return err
-		}
+	if err := initWithOrigin(ctx, dir, ch.Remote); err != nil {
+		return err
 	}
 
-	if _, err := gitEnv(ctx, dir, tokenEnv(auth), "fetch", "-q", "--no-tags", "origin", "+refs/heads/"+ch.Branch+":"+tracking); err != nil {
+	if _, err := gitEnv(ctx, dir, tokenEnv(auth), "fetch", "-q", "--no-tags", origin, "+refs/heads/"+ch.Branch+":"+tracking); err != nil {
 		return err
 	}
 

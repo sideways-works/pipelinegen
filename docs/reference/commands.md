@@ -605,6 +605,7 @@ build's planning began. A continuous run's build decides first, with
 | `--run` | | The run, by its name in the config. Required. |
 | `--suite` | | The suite. |
 | `--trigger` | `trigger` | The trigger's checkout: a pull request resource's (its `.git/resource` files say which pull request and head) or a branch's. |
+| `--fetch` | | A step with no checkout, such as piperun's pinned job: fetch `$PIPERUN_COMMIT` (and `$PIPERUN_CHANGE_BASE_SHA`) from this https remote into `--trigger`, with history and trees but no file contents, and check out only the config and the suites' durations; `--trigger` is then also `--root`. Git runs there with no config but the tool's own, and fetches the contents a merge needs with the read token. A later step given the same directory takes it as it is. |
 | `--cache` | the user's cache | The work tree, Bazel's output and the hashes, kept between runs. |
 | `--bazel-diff` | the pinned release | A bazel-diff binary to run instead. |
 | `--out` | | Plan into this directory instead: `plan.json`, or `failed.txt` with why there is no plan; the store is read only and no status is set. The first of a proposed change's two steps, the one that runs the change's code. |
@@ -729,6 +730,7 @@ suite job with nothing to run doesn't wait.
 | `--run` | | The run, by its name in the config. Required. |
 | `--suite` | | The suite. |
 | `--trigger` | `trigger` | The trigger's checkout: a pull request resource's (its `.git/resource` files say which pull request and head) or a branch's. |
+| `--fetch` | | A step with no checkout, such as piperun's pinned job: fetch `$PIPERUN_COMMIT` (and `$PIPERUN_CHANGE_BASE_SHA`) from this https remote into `--trigger`, with history and trees but no file contents, and check out only the config and the suites' durations; `--trigger` is then also `--root`. Git runs there with no config but the tool's own, and fetches the contents a merge needs with the read token. A later step given the same directory takes it as it is. |
 | `--out` | `source` | Where the tree under test goes. |
 | `--gate` | `gate` | Where the gates and the run file go. |
 
@@ -753,6 +755,7 @@ waits for its own memory and cores, a bookkeeping step's.
 | `--run` | | The run, by its name in the config. Required. |
 | `--suite` | | The suite. |
 | `--trigger` | `trigger` | The trigger's checkout: a pull request resource's (its `.git/resource` files say which pull request and head) or a branch's. |
+| `--fetch` | | A step with no checkout, such as piperun's pinned job: fetch `$PIPERUN_COMMIT` (and `$PIPERUN_CHANGE_BASE_SHA`) from this https remote into `--trigger`, with history and trees but no file contents, and check out only the config and the suites' durations; `--trigger` is then also `--root`. Git runs there with no config but the tool's own, and fetches the contents a merge needs with the read token. A later step given the same directory takes it as it is. |
 | `--out` | `batches` | Where the batches go. |
 
 `tools/pipelinegen slice list` prints the running batch

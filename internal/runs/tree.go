@@ -102,7 +102,7 @@ func AuthEnv(a Auth) []string { return tokenEnv(a) }
 // OriginScope is repo's origin as its token's scope: an HTTPS URL without a user or password, or ""
 // for any other (a git:// or file remote needs no token).
 func OriginScope(ctx context.Context, repo string) string {
-	out, err := git(ctx, repo, "remote", "get-url", "origin")
+	out, err := git(ctx, repo, "remote", "get-url", origin)
 	if err != nil {
 		return ""
 	}
@@ -155,7 +155,7 @@ var ErrNoBranch = errors.New("no such branch on the remote")
 // FetchTip reads a branch's tip from repo's origin and fetches it; the tip is the remote's answer,
 // never FETCH_HEAD, which another step fetching in the same checkout may rewrite meanwhile.
 func FetchTip(ctx context.Context, repo, branch string, auth Auth) (string, error) {
-	out, err := gitEnv(ctx, repo, tokenEnv(auth), "ls-remote", "--", "origin", "refs/heads/"+branch)
+	out, err := gitEnv(ctx, repo, tokenEnv(auth), "ls-remote", "--", origin, "refs/heads/"+branch)
 	if err != nil {
 		return "", err
 	}
@@ -188,7 +188,7 @@ func FetchCommit(ctx context.Context, repo, commit string, auth Auth) error {
 
 	// FETCH_HEAD is the checkout's one shared file: a fetch by id needs
 	// none of it
-	_, err := gitEnv(ctx, repo, tokenEnv(auth), "fetch", "-q", "--no-write-fetch-head", "origin", commit)
+	_, err := gitEnv(ctx, repo, tokenEnv(auth), "fetch", "-q", "--no-write-fetch-head", origin, commit)
 
 	return err
 }

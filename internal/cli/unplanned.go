@@ -548,7 +548,7 @@ func openHeads(ctx context.Context, cfg *config.Config, gh runs.Changes, pr *con
 // to; "" for any other remote.
 func httpsScope(remote string) string {
 	u, err := url.Parse(remote)
-	if err != nil || u.Scheme != "https" || u.Host == "" {
+	if err != nil || u.Scheme != schemeHTTPS || u.Host == "" {
 		return ""
 	}
 

@@ -64,6 +64,8 @@ type buildFlags struct {
 	common
 
 	run, suite, trigger string
+	// fetch is the remote a step with no checkout fetches the build's commit from, into trigger.
+	fetch string
 }
 
 func (b *buildFlags) register(fs *flag.FlagSet) {
@@ -71,11 +73,20 @@ func (b *buildFlags) register(fs *flag.FlagSet) {
 	textVar(fs, &b.run, "run", "", "the run, by its name in the config")
 	textVar(fs, &b.suite, "suite", "", "the suite")
 	pathVar(fs, &b.trigger, "trigger", "trigger", "the trigger's checkout", reads)
+	textVar(fs, &b.fetch, "fetch", "", "a step with no checkout: fetch piperun's $PIPERUN_COMMIT (and $PIPERUN_CHANGE_BASE_SHA) from this remote into -trigger, which is then also -root, checking out only the files the step reads; a later step takes the same directory as it is")
 }
 
 func (b *buildFlags) open(ctx context.Context) (*config.Config, runs.Change, error) {
 	if b.run == "" {
 		return nil, runs.Change{}, fmt.Errorf("%w: -run is missing", errUsage)
+	}
+
+	if b.fetch != "" {
+		if err := fetchTrigger(ctx, b.fetch, b.trigger); err != nil {
+			return nil, runs.Change{}, err
+		}
+
+		b.root = b.trigger
 	}
 
 	// a step that reads its config and tree from a hand-off gets a
@@ -94,6 +105,12 @@ func (b *buildFlags) open(ctx context.Context) (*config.Config, runs.Change, err
 	cfg, err := b.load()
 	if err != nil {
 		return nil, runs.Change{}, err
+	}
+
+	if b.fetch != "" {
+		if err := fetchRead(ctx, cfg, b.trigger); err != nil {
+			return nil, runs.Change{}, err
+		}
 	}
 
 	ch, err := runs.FromTrigger(ctx, cfg, b.run, handOff)

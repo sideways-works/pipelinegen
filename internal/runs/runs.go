@@ -326,7 +326,8 @@ func gitEnv(ctx context.Context, dir string, env []string, args ...string) (stri
 	cmd := exec.CommandContext(ctx, "git", args...) //nolint:gosec // git with pipelinegen's own arguments
 	cmd.Dir = dir
 
-	cmd.Env = secret.GitEnv(env...)
+	// a repository FetchChange made carries its own environment; the command's comes after it
+	cmd.Env = secret.GitEnv(append(envOf(dir), env...)...)
 
 	var stdout, stderr bytes.Buffer
 
@@ -338,6 +339,20 @@ func gitEnv(ctx context.Context, dir string, env []string, args ...string) (stri
 	}
 
 	return strings.TrimSpace(stdout.String()), nil
+}
+
+// origin is the remote a repository of the tool's own fetches from.
+const origin = "origin"
+
+// initWithOrigin makes dir an empty repository that fetches from remote as origin.
+func initWithOrigin(ctx context.Context, dir, remote string) error {
+	for _, args := range [][]string{{"init", "-q"}, {"remote", "add", origin, remote}} {
+		if _, err := git(ctx, dir, args...); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func git(ctx context.Context, dir string, args ...string) (string, error) {
