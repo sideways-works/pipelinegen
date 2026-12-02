@@ -1,0 +1,140 @@
+package train
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/sideways-works/pipelinegen/internal/report"
+)
+
+// land pushes a green candidate as the branch's tip. The push only moves the branch forward, so a
+// branch that moved since the step read it refuses it, and the next step builds again on the new tip.
+func (t *Trainer) land(ctx context.Context, r *repo, st State) error {
+	c := st.Train
+
+	if err := r.fetch(ctx, c.Base, c.Commit); err != nil {
+		return err
+	}
+
+	if !r.grows(ctx, c.Base, c.Commit) {
+		return fmt.Errorf("%w: train %d: the candidate %s doesn't grow from %s", ErrCandidate, c.N, short(c.Commit), short(c.Base))
+	}
+
+	if err := r.push(ctx, c.Commit, "refs/heads/"+t.branch()); err != nil {
+		if tip, terr := r.tip(ctx, t.branch()); terr == nil && tip != c.Base {
+			return t.say("train %d: %s moved to %s while it landed: the next step builds again on it", c.N, t.branch(), short(tip))
+		}
+
+		return err
+	}
+
+	c.Landed = true
+
+	st, err := writeState(ctx, t.Store, t.Run, st, fmt.Sprintf("train %d landed", c.N))
+	if err != nil && !errors.Is(err, ErrMoved) {
+		return err
+	}
+
+	if err := t.say("train %d landed: %s is at %s (%s)", c.N, t.branch(), short(c.Commit), numbers(c.Members)); err != nil {
+		return err
+	}
+
+	if errors.Is(err, ErrMoved) {
+		// the step that moved the state finishes it
+		return nil
+	}
+
+	return t.finish(ctx, r, st)
+}
+
+// finish makes the landed candidate's run the branch run's, closes its pull requests and ends the train.
+// Each part may run again: a step that stopped halfway is finished by the next.
+func (t *Trainer) finish(ctx context.Context, r *repo, st State) error {
+	c := st.Train
+
+	if err := t.promote(ctx, c); err != nil {
+		return err
+	}
+
+	for _, m := range c.Members {
+		comment := fmt.Sprintf("Landed on %s as %s by train %d, tested with %s.", t.branch(), m.Commit, c.N, numbers(c.Members))
+		if err := t.Host.Close(ctx, m.Change, comment); err != nil {
+			if err := t.say("%s: not closed: %v", m.Change, err); err != nil {
+				return err
+			}
+		}
+	}
+
+	st.Train = nil
+
+	if _, err := writeState(ctx, t.Store, t.Run, st, fmt.Sprintf("train %d finished", c.N)); err != nil {
+		return err
+	}
+
+	return errors.Join(t.removeBranch(ctx, r, c.Branch), t.say("train %d finished", c.N))
+}
+
+// promote makes the candidate's run the branch run's at the landed commit, so the branch run plans it
+// no second time, when the branch run passed at the tip the candidate grew from: its plan compared
+// from there. Otherwise the branch run plans the commit itself, from where it last passed.
+func (t *Trainer) promote(ctx context.Context, c *Candidate) error {
+	target := t.train().Run
+	change := t.Config.Runs[target].Trigger.Branch
+
+	base, err := report.RunState(ctx, t.Store, t.Config, report.ID{Run: target, Change: change, Commit: c.Base})
+	if err != nil {
+		return err
+	}
+
+	if base != stateSuccess {
+		return t.say("train %d: run %s didn't pass at %s, so it plans %s itself", c.N, target, short(c.Base), short(c.Commit))
+	}
+
+	to := report.ID{Run: target, Change: change, Commit: c.Commit}
+
+	n, err := report.Promote(ctx, t.Store, t.Config, c.ID(t.Run), to)
+	if errors.Is(err, report.ErrNotPromoted) {
+		return t.say("train %d: %v: run %s plans %s itself", c.N, err, target, short(c.Commit))
+	}
+
+	if err != nil {
+		return err
+	}
+
+	if err := t.statuses(ctx, c, target); err != nil {
+		return err
+	}
+
+	return t.say("train %d: run %s at %s is the train's run (%d records)", c.N, target, short(c.Commit), n)
+}
+
+const stateSuccess = "success"
+
+// statuses posts the train run's statuses of the landed commit as the branch run's.
+func (t *Trainer) statuses(ctx context.Context, c *Candidate, target string) error {
+	from, to := report.RunContext(t.Config, t.Run), report.RunContext(t.Config, target)
+
+	have, err := t.Host.Statuses(ctx, c.Commit)
+	if err != nil {
+		return err
+	}
+
+	for _, s := range have {
+		rest, ok := strings.CutPrefix(s.Context, from)
+		if !ok || rest != "" && !strings.HasPrefix(rest, "/") {
+			continue
+		}
+
+		s.Context = to + rest
+		s.Description = fmt.Sprintf("train %d: %s", c.N, s.Description)
+		s.UpdatedAt = nil
+
+		if err := t.Host.SetStatus(ctx, c.Commit, s); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}

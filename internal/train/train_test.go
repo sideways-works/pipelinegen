@@ -1,0 +1,551 @@
+package train
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/sideways-works/pipelinegen/internal/config"
+	"github.com/sideways-works/pipelinegen/internal/gitstore/storetest"
+	"github.com/sideways-works/pipelinegen/internal/report"
+	"github.com/sideways-works/pipelinegen/internal/runs"
+	"github.com/sideways-works/pipelinegen/plugin"
+)
+
+const trainConfig = `pipeline: p
+github: {repository: o/r, token: gh}
+suites:
+  unit: {tag: slice-unit, run_slice: ci/unit-slice.yml}
+runs:
+  pr:
+    trigger: {pull_requests: {base: main}}
+    compare: merged_target
+    select: affected
+    suites: {unit: {}}
+  main:
+    trigger: {branch: main, continuous: true}
+    compare: last_passed
+    select: affected
+    suites: {unit: {}}
+  train:
+    trigger: {train: {run: main, size: 2, labels: [train], green: pr}}
+    compare: merged_target
+    select: affected
+    suites: {unit: {}}
+`
+
+// fakeHost is a forge of pull requests in a bare repository's branches pr-<n>.
+type fakeHost struct {
+	mu       sync.Mutex
+	changes  map[string]plugin.Change
+	statuses map[string]map[string]report.CommitStatus
+	closed   map[string]string
+}
+
+func (f *fakeHost) Changes(_ context.Context, a plugin.ChangesArgs) ([]plugin.Change, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	var out []plugin.Change
+
+	for _, c := range f.changes {
+		if _, closed := f.closed[c.ID]; !closed && c.Base == a.Base {
+			out = append(out, c)
+		}
+	}
+
+	return out, nil
+}
+
+func (f *fakeHost) Statuses(_ context.Context, commit string) ([]report.CommitStatus, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	var out []report.CommitStatus
+	for _, s := range f.statuses[commit] {
+		out = append(out, s)
+	}
+
+	return out, nil
+}
+
+func (f *fakeHost) SetStatus(_ context.Context, commit string, st report.CommitStatus) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if f.statuses[commit] == nil {
+		f.statuses[commit] = map[string]report.CommitStatus{}
+	}
+
+	f.statuses[commit][st.Context] = st
+
+	return nil
+}
+
+func (f *fakeHost) Close(_ context.Context, change, comment string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.closed[change] = comment
+
+	return nil
+}
+
+func (f *fakeHost) status(commit, context string) report.CommitStatus {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.statuses[commit][context]
+}
+
+type world struct {
+	t      *testing.T
+	cfg    *config.Config
+	code   string
+	work   string
+	store  string
+	host   *fakeHost
+	out    string
+	now    time.Time
+	stdout bytes.Buffer
+}
+
+func newWorld(t *testing.T) *world {
+	t.Helper()
+
+	cfg, err := config.Parse([]byte(trainConfig))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	w := &world{
+		t: t, cfg: cfg, code: filepath.Join(t.TempDir(), "code.git"), work: t.TempDir(), store: storetest.Bare(t),
+		host: &fakeHost{changes: map[string]plugin.Change{}, statuses: map[string]map[string]report.CommitStatus{}, closed: map[string]string{}},
+		now:  time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC),
+	}
+
+	w.git("", "init", "-q", "--bare", "-b", "main", w.code)
+	w.git("", "clone", "-q", w.code, w.work)
+	w.commit("main", map[string]string{"a.txt": "a\n", "b.txt": "b\n"}, "first")
+
+	return w
+}
+
+func (w *world) git(dir string, args ...string) string {
+	w.t.Helper()
+
+	cmd := exec.CommandContext(w.t.Context(), "git", args...)
+	cmd.Dir = dir
+
+	cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=a", "GIT_AUTHOR_EMAIL=a@x", "GIT_COMMITTER_NAME=a", "GIT_COMMITTER_EMAIL=a@x",
+		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		w.t.Fatalf("git %v: %v: %s", args, err, out)
+	}
+
+	return strings.TrimSpace(string(out))
+}
+
+// commit writes files on branch, which starts from itself when it exists, else from main, and
+// pushes it.
+func (w *world) commit(branch string, files map[string]string, msg string) string {
+	w.t.Helper()
+
+	if out := w.git(w.work, "ls-remote", "origin", "refs/heads/"+branch); out != "" {
+		w.git(w.work, "fetch", "-q", "origin", branch)
+		w.git(w.work, "checkout", "-q", "-B", branch, "FETCH_HEAD")
+	} else if branch != "main" {
+		w.git(w.work, "fetch", "-q", "origin", "main")
+		w.git(w.work, "checkout", "-q", "-B", branch, "FETCH_HEAD")
+	} else {
+		w.git(w.work, "checkout", "-q", "--orphan", branch)
+	}
+
+	for name, body := range files {
+		if err := os.WriteFile(filepath.Join(w.work, name), []byte(body), 0o600); err != nil {
+			w.t.Fatal(err)
+		}
+	}
+
+	w.git(w.work, "add", "-A")
+	w.git(w.work, "commit", "-q", "-m", msg)
+	w.git(w.work, "push", "-q", "origin", "HEAD:refs/heads/"+branch)
+
+	return w.git(w.work, "rev-parse", "HEAD")
+}
+
+func (w *world) tip(branch string) string {
+	w.t.Helper()
+
+	out := w.git("", "--git-dir", w.code, "rev-parse", "refs/heads/"+branch)
+
+	return out
+}
+
+// pr opens pull request n, labelled for trains and green on its own run.
+func (w *world) pr(n int, files map[string]string) string {
+	w.t.Helper()
+
+	head := w.commit(fmt.Sprintf("pr-%d", n), files, fmt.Sprintf("work %d", n))
+	id := fmt.Sprintf("pr-%d", n)
+
+	w.host.changes[id] = plugin.Change{
+		ID: id, Number: n, Base: "main", Head: head, HeadBranch: id, Labels: []string{"train"}, From: plugin.FromSame,
+		Title: fmt.Sprintf("feat: work %d", n), Author: &plugin.Person{Name: fmt.Sprintf("author%d", n), Email: fmt.Sprintf("author%d@x", n)},
+	}
+	w.host.statuses[head] = map[string]report.CommitStatus{"pipelinegen/pr": {State: "success", Context: "pipelinegen/pr"}}
+
+	return head
+}
+
+func (w *world) trainer() *Trainer {
+	w.out = w.t.TempDir()
+
+	return &Trainer{
+		Config: w.cfg, Run: "train", Store: storetest.Open(w.t, w.store), Host: w.host,
+		Remote: w.code, Work: w.t.TempDir(), Out: w.out, Stdout: &w.stdout, Now: func() time.Time { return w.now },
+		Everything: func(ctx context.Context, dir, base, head string) (string, error) {
+			out, err := exec.CommandContext(ctx, "git", "-C", dir, "diff", "--name-only", base, head).Output()
+			if err != nil {
+				return "", fmt.Errorf("diff: %w", err)
+			}
+
+			if slices.Contains(strings.Fields(string(out)), "everything.txt") {
+				return "everything.txt changed", nil
+			}
+
+			return "", nil
+		},
+	}
+}
+
+func (w *world) step() {
+	w.t.Helper()
+
+	if err := w.trainer().Step(w.t.Context()); err != nil {
+		w.t.Fatalf("step: %v\n%s", err, w.stdout.String())
+	}
+}
+
+func (w *world) state() State {
+	w.t.Helper()
+
+	st, err := readState(w.t.Context(), storetest.Open(w.t, w.store), "train")
+	if err != nil {
+		w.t.Fatal(err)
+	}
+
+	return st
+}
+
+// ran records the run of id as passed or not, as the run's own steps would.
+func (w *world) ran(id report.ID, passed bool) {
+	w.t.Helper()
+
+	ctx := w.t.Context()
+	r := &report.Reporter{Config: w.cfg, ID: id, Store: storetest.Open(w.t, w.store), GitHub: report.Nowhere{}, Throttle: -1}
+
+	plan := `{"base": "` + strings.Repeat("0", 40) + `", "head": "` + id.Commit + `", "suites": [{"suite": "unit", "selected": [{"label": "//a:unit"}], "untouched": [], "whole_suite": []}]}`
+	if id.Proposed {
+		plan = `{"base": "` + strings.Repeat("0", 40) + `", "head": "` + strings.Repeat("9", 40) + `", "merged": "` + id.Commit + `", "suites": [{"suite": "unit", "selected": [{"label": "//a:unit"}], "untouched": [], "whole_suite": []}]}`
+	}
+
+	if err := report.WritePlan(ctx, r.Store, id, []byte(plan)); err != nil {
+		w.t.Fatal(err)
+	}
+
+	if err := r.Start(ctx); err != nil {
+		w.t.Fatal(err)
+	}
+
+	result := filepath.Join(w.t.TempDir(), "result.json")
+	if err := os.WriteFile(result, fmt.Appendf(nil, `{"passed": %v}`, passed), 0o600); err != nil {
+		w.t.Fatal(err)
+	}
+
+	if _, err := r.Slice(ctx, report.SliceEvent{Suite: "unit", Slice: "a.unit", Label: "//a:unit", Result: result}); err != nil {
+		w.t.Fatal(err)
+	}
+
+	if _, err := r.Suite(ctx, "unit"); err != nil {
+		w.t.Fatal(err)
+	}
+
+	if _, err := r.Finish(ctx); err != nil {
+		w.t.Fatal(err)
+	}
+
+	state := "failure"
+	if passed {
+		state = "success"
+	}
+
+	// the run's own statuses, as its reporter posts them on the commit
+	for _, c := range []string{"pipelinegen/" + id.Run, "pipelinegen/" + id.Run + "/unit"} {
+		if err := w.host.SetStatus(ctx, id.Commit, report.CommitStatus{State: state, Context: c, Description: "1 slice"}); err != nil {
+			w.t.Fatal(err)
+		}
+	}
+}
+
+func (w *world) mainRan(commit string) {
+	w.ran(report.ID{Run: "main", Change: "main", Commit: commit}, true)
+}
+
+func (w *world) handedOff(kind string, c *Candidate) runs.Change {
+	w.t.Helper()
+
+	ch, err := runs.ReadRunFile(filepath.Join(w.out, kind, c.Change(), runs.RunFile))
+	if err != nil {
+		w.t.Fatalf("no %s hand-off: %v\n%s", kind, err, w.stdout.String())
+	}
+
+	return ch
+}
+
+func TestATrainLandsItsPullRequestsAsCommitsOfTheirOwn(t *testing.T) {
+	w := newWorld(t)
+	base := w.tip("main")
+	w.mainRan(base)
+
+	w.pr(1, map[string]string{"a.txt": "a1\n"})
+	w.pr(2, map[string]string{"b.txt": "b2\n"})
+	w.pr(3, map[string]string{"c.txt": "c3\n"})
+
+	w.step()
+
+	st := w.state()
+	c := st.Train
+
+	if c == nil || c.N != 1 || c.Try != 1 || c.Base != base || len(c.Members) != 2 || c.Members[0].Number != 1 || c.Members[1].Number != 2 {
+		t.Fatalf("a train of the two oldest: %+v\n%s", c, w.stdout.String())
+	}
+
+	ch := w.handedOff(PlanDir, c)
+	if ch.Run != "train" || ch.ID != "train-1" || ch.Commit != c.Commit || ch.BaseCommit != base || ch.Train != 1 || !ch.Proposed() || ch.Branch != c.Branch {
+		t.Errorf("the hand-off: %+v", ch)
+	}
+
+	if got := w.tip(c.Branch); got != c.Commit {
+		t.Errorf("the candidate's branch is at %s, not %s", got, c.Commit)
+	}
+
+	log := w.git("", "--git-dir", w.code, "log", "--format=%an <%ae> %s", base+".."+c.Commit)
+	if want := "author2 <author2@x> feat: work 2 (#2)\nauthor1 <author1@x> feat: work 1 (#1)"; log != want {
+		t.Errorf("the candidate's commits:\n%s\nwant\n%s", log, want)
+	}
+
+	if got := w.git("", "--git-dir", w.code, "show", c.Commit+":a.txt") + w.git("", "--git-dir", w.code, "show", c.Commit+":b.txt"); got != "a1b2" {
+		t.Errorf("the candidate's tree: %q", got)
+	}
+
+	// its run hasn't planned it yet
+	w.step()
+
+	if st := w.state(); st.Train == nil || st.Train.Try != 1 || !strings.Contains(w.stdout.String(), "being planned") {
+		t.Fatalf("waits for its run: %+v\n%s", st.Train, w.stdout.String())
+	}
+
+	w.ran(c.ID("train"), true)
+	w.step()
+
+	if got := w.tip("main"); got != c.Commit {
+		t.Fatalf("main is at %s, not the candidate %s\n%s", got, c.Commit, w.stdout.String())
+	}
+
+	st = w.state()
+	if st.Train != nil || st.Next != 2 {
+		t.Errorf("the train ended: %+v", st)
+	}
+
+	if state, err := report.RunState(t.Context(), storetest.Open(t, w.store), w.cfg, report.ID{Run: "main", Change: "main", Commit: c.Commit}); err != nil || state != "success" {
+		t.Errorf("run main at the landed commit is the train's: %q %v", state, err)
+	}
+
+	if s := w.host.status(c.Commit, "pipelinegen/main"); s.State != "success" || !strings.HasPrefix(s.Description, "train 1: ") {
+		t.Errorf("main's status on the landed commit: %+v", s)
+	}
+
+	if s := w.host.status(c.Commit, "pipelinegen/main/unit"); s.State != "success" {
+		t.Errorf("main's suite status on the landed commit: %+v", s)
+	}
+
+	for _, id := range []string{"pr-1", "pr-2"} {
+		if got := w.host.closed[id]; !strings.Contains(got, "Landed on main as ") || !strings.Contains(got, "by train 1") {
+			t.Errorf("%s closed with %q", id, got)
+		}
+	}
+
+	if _, open := w.host.closed["pr-3"]; open {
+		t.Error("pr-3 waits for the next train")
+	}
+
+	if out := w.git("", "--git-dir", w.code, "branch", "--list", "pipelinegen/*"); out != "" {
+		t.Errorf("the candidate's branch is gone: %q", out)
+	}
+
+	// the next train takes the third, on the landed tip
+	w.step()
+
+	if st := w.state(); st.Train == nil || st.Train.N != 2 || st.Train.Base != c.Commit || len(st.Train.Members) != 1 || st.Train.Members[0].Number != 3 {
+		t.Errorf("the next train: %+v", st.Train)
+	}
+}
+
+func TestARedTrainTriesFewerAndLeavesALoneFailure(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+
+	head1 := w.pr(1, map[string]string{"a.txt": "a1\n"})
+	w.pr(2, map[string]string{"b.txt": "b2\n"})
+
+	w.step()
+	first := w.state().Train
+	w.ran(first.ID("train"), false)
+
+	w.step()
+
+	second := w.state().Train
+	if second == nil || second.N != 1 || second.Try != 2 || len(second.Members) != 1 || second.Members[0].Number != 1 {
+		t.Fatalf("a red train of two tries the first again: %+v\n%s", second, w.stdout.String())
+	}
+
+	if w.handedOff(PlanDir, second).Commit != second.Commit {
+		t.Error("the second try is handed to the run")
+	}
+
+	w.ran(second.ID("train"), false)
+	w.step()
+
+	st := w.state()
+	if st.Train != nil || st.Left[leftKey("pr-1", head1)] == "" {
+		t.Fatalf("a lone failure is left at its head: %+v\n%s", st, w.stdout.String())
+	}
+
+	if s := w.host.status(head1, "pipelinegen/train"); s.State != "failure" || !strings.Contains(s.Description, "failed in train 1") {
+		t.Errorf("the left pull request's status: %+v", s)
+	}
+
+	// the next train takes the second; the first stays left until it is pushed again
+	w.step()
+
+	if st := w.state(); st.Train == nil || len(st.Train.Members) != 1 || st.Train.Members[0].Number != 2 {
+		t.Errorf("the next train: %+v\n%s", st.Train, w.stdout.String())
+	}
+}
+
+func TestATrainLeavesWhatDoesntApplyAndRunsEverythingAlone(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+
+	w.commit("main", map[string]string{"a.txt": "main moved\n"}, "moved")
+	w.mainRan(w.tip("main"))
+
+	conflict := w.git(w.work, "rev-parse", "HEAD~1")
+	w.git(w.work, "checkout", "-q", "-B", "pr-1", conflict)
+	w.git(w.work, "push", "-q", "origin", "pr-1")
+	head1 := w.pr(1, map[string]string{"a.txt": "a1\n"})
+
+	w.pr(2, map[string]string{"everything.txt": "x\n"})
+	w.pr(3, map[string]string{"c.txt": "c3\n"})
+
+	w.step()
+
+	st := w.state()
+	if why := st.Left[leftKey("pr-1", head1)]; !strings.Contains(why, "doesn't apply") {
+		t.Errorf("a pull request that conflicts is left: %q\n%s", why, w.stdout.String())
+	}
+
+	if c := st.Train; c == nil || len(c.Members) != 1 || c.Members[0].Number != 2 {
+		t.Fatalf("one that runs everything goes alone: %+v", c)
+	}
+
+	w.ran(st.Train.ID("train"), true)
+	w.step()
+
+	// landed and promoted: main passed at the new tip, and the next train grows from it
+	w.step()
+
+	if c := w.state().Train; c == nil || len(c.Members) != 1 || c.Members[0].Number != 3 {
+		t.Errorf("the rest in the next train: %+v\n%s", c, w.stdout.String())
+	}
+}
+
+func TestATrainBuildsAgainWhenItsPullRequestsOrTheBranchMove(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+
+	w.pr(1, map[string]string{"a.txt": "a1\n"})
+	w.pr(2, map[string]string{"b.txt": "b2\n"})
+
+	w.step()
+
+	// pr-2 is pushed again: the train goes on without it
+	w.pr(2, map[string]string{"b.txt": "b2 again\n"})
+	w.step()
+
+	c := w.state().Train
+	if c == nil || c.Try != 2 || len(c.Members) != 1 || c.Members[0].Number != 1 {
+		t.Fatalf("a pull request that moved on leaves the train: %+v\n%s", c, w.stdout.String())
+	}
+
+	// the branch moves while the candidate runs: a green one is built again on it
+	w.ran(c.ID("train"), true)
+	w.commit("main", map[string]string{"z.txt": "z\n"}, "elsewhere")
+	tip := w.tip("main")
+
+	w.step()
+
+	again := w.state().Train
+	if again == nil || again.Try != 3 || again.Base != tip || w.tip("main") != tip {
+		t.Fatalf("a green candidate of an old tip is built again: %+v\n%s", again, w.stdout.String())
+	}
+
+	// the branch run never passed at the new tip: the train lands, and main plans the commit itself
+	w.ran(again.ID("train"), true)
+	w.step()
+
+	if w.tip("main") != again.Commit {
+		t.Fatalf("landed: %s\n%s", w.tip("main"), w.stdout.String())
+	}
+
+	if state, err := report.RunState(t.Context(), storetest.Open(t, w.store), w.cfg, report.ID{Run: "main", Change: "main", Commit: again.Commit}); err != nil || state != "" {
+		t.Errorf("run main didn't pass at the base, so it plans the landed commit itself: %q %v", state, err)
+	}
+}
+
+func TestTwoStepsAtOnceMoveTheTrainOnce(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+	w.pr(1, map[string]string{"a.txt": "a1\n"})
+
+	ctx := t.Context()
+	a, b := w.trainer(), w.trainer()
+
+	st, err := readState(ctx, a.Store, "train")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	st.Train = &Candidate{N: st.Next}
+	st.Next++
+
+	if _, err := writeState(ctx, a.Store, "train", st, "first"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := writeState(ctx, b.Store, "train", st, "second"); !errors.Is(err, ErrMoved) {
+		t.Errorf("a write over a state another step moved: %v", err)
+	}
+}
