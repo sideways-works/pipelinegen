@@ -1,0 +1,11 @@
+{
+  "label": "internal/commitmsg/commitmsg_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T19:10:42.65389502Z",
+  "seconds": 0.2,
+  "recorded": true,
+  "cpu_seconds": 1.4169499999998152,
+  "cpu_wall": 0.836791579,
+  "cpu_stall": 0.028051000000004933,
+  "peak_mb": 390
+}

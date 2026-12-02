@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/rebuild_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T19:10:42.650383047Z",
+  "seconds": 6.29,
+  "recorded": true,
+  "cpu_seconds": 7.569721000000072,
+  "cpu_wall": 6.703315098,
+  "cpu_stall": 0.14309200000000288,
+  "peak_mb": 360
+}
