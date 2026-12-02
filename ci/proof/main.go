@@ -7,15 +7,21 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 
 	"github.com/sideways-works/pipelinegen/internal/proof"
 )
 
-const usage = "usage: bazel run //ci/proof -- [--newest | --source] <work dir>"
+const usage = "usage: bazel run //ci/proof -- [--book] [--newest | --source] <work dir>"
+
+// proofBooking is what a proof asks the worker's broker for: its planning servers' memory and cores,
+// for about the minutes a proof takes.
+var proofBooking = []string{"wait", "job", "proof", "--root", ".", "--mb", "8192", "--cores", "6", "--minutes", "30"}
 
 func main() {
 	os.Exit(run(os.Args[1:]))
@@ -28,7 +34,9 @@ func run(args []string) int {
 		Stdout: os.Stdout, Stderr: os.Stderr,
 	}
 
-	args = modeFlags(&o, args)
+	var book bool
+
+	args = modeFlags(&o, &book, args)
 	if len(args) != 1 || (o.Newest && o.Source) {
 		fmt.Fprintln(os.Stderr, usage)
 
@@ -43,16 +51,12 @@ func run(args []string) int {
 
 	o.Work = args[0]
 
-	if w := os.Getenv("PROOF_WORKERS"); w != "" {
-		n, err := strconv.Atoi(w)
-		if err != nil || n < 1 {
-			fmt.Fprintln(os.Stderr, "PROOF_WORKERS is no number of workers:", w)
-
-			return 2
-		}
-
-		o.Workers = n
+	workers, ok := proofWorkers()
+	if !ok {
+		return 2
 	}
+
+	o.Workers = workers
 
 	root, err := checkout()
 	if err != nil {
@@ -66,6 +70,16 @@ func run(args []string) int {
 	// a stopped run exits, and stops the servers it started on the way
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
 	defer stop()
+
+	if book {
+		if err := booking(ctx, root, false); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+
+			return 1
+		}
+
+		defer func() { _ = booking(context.WithoutCancel(ctx), root, true) }() //nolint:errcheck // a release that fails lets the lease run out
+	}
 
 	err = proof.Run(ctx, o)
 
@@ -87,9 +101,28 @@ func run(args []string) int {
 	return 0
 }
 
-func modeFlags(o *proof.Options, args []string) []string {
+// proofWorkers is PROOF_WORKERS, 0 when empty: the proof's own default.
+func proofWorkers() (int, bool) {
+	w := os.Getenv("PROOF_WORKERS")
+	if w == "" {
+		return 0, true
+	}
+
+	n, err := strconv.Atoi(w)
+	if err != nil || n < 1 {
+		fmt.Fprintln(os.Stderr, "PROOF_WORKERS is no number of workers:", w)
+
+		return 0, false
+	}
+
+	return n, true
+}
+
+func modeFlags(o *proof.Options, book *bool, args []string) []string {
 	for len(args) > 0 {
 		switch args[0] {
+		case "--book":
+			*book = true
 		case "--newest":
 			o.Newest = true
 		case "--source":
@@ -102,6 +135,24 @@ func modeFlags(o *proof.Options, args []string) []string {
 	}
 
 	return args
+}
+
+// booking asks the worker's broker, through the checkout's tool, for what the proof uses, or with
+// release hands it back: a proof in a CI task on a shared worker.
+func booking(ctx context.Context, root string, release bool) error {
+	args := append([]string{"run", "./cmd/pipelinegen"}, proofBooking...)
+	if release {
+		args = append(args, "--release")
+	}
+
+	cmd := exec.CommandContext(ctx, "go", args...) //nolint:gosec // the checkout's own tool
+	cmd.Dir, cmd.Stdout, cmd.Stderr = root, os.Stdout, os.Stderr
+
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("book: pipelinegen %s: %w", strings.Join(proofBooking, " "), err)
+	}
+
+	return nil
 }
 
 func checkout() (string, error) {

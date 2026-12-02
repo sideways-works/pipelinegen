@@ -15,6 +15,12 @@ The targets run the Go SDK and golangci-lint that `MODULE.bazel` pins by
 checksum, and the lint fails when `.tool-versions` names other versions.
 The `lint` suite's step runs `//tools:lint` too.
 
+In a CI task on a shared worker, `//ci:gate -- --book` and
+`//ci/proof -- --book` first ask the worker's broker, through
+`pipelinegen wait job`, for the memory and cores they use, and hand the
+cores back when they end, so the worker's own batches see them.
+`ci/gate/gate.yml` and `ci/gate/proof.yml` pass it.
+
 - Tests start Bazel 9.2.0 through bazelisk and run the pinned bazel-diff,
   which they fetch once into the user's cache and check against its
   checksum. `PIPELINEGEN_TEST_BAZEL_DIFF` names another binary.
