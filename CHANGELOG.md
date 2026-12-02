@@ -7,6 +7,11 @@ minor version may change the config or the protocol.
 
 ## [Unreleased]
 
+### Changed
+
+- A train's commit of a pull request is its title alone, with no body, trailer or `(#<n>)`: the subject as the repository's rules want it
+- pipelinegen pins forge/github v0.6.0 (the `land` capability a train needs); a config needs no forge entry for it
+
 ### Added
 
 - Runner spec: a train run's trigger is of kind `train`, with its base, labels, `sweep_every` and `train` (`run`, `land_token`); a runner that builds one says `trains`

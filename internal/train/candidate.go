@@ -3,7 +3,6 @@ package train
 import (
 	"context"
 	"fmt"
-	"strconv"
 )
 
 // Everything says why a change from base to head runs every slice (an everything_on file), "" when it
@@ -93,8 +92,9 @@ func (r *repo) build(ctx context.Context, base string, prs []Member, size int, e
 	return b, nil
 }
 
-// squash makes the pull request's change one commit on onto: its title (#number), its author. why says
-// why it doesn't go in: it conflicts with what is before it, or changes nothing there.
+// squash makes the pull request's change one commit on onto: its title as the subject, with no body and
+// no trailer, and its author. why says why it doesn't go in: it conflicts with what is before it, or
+// changes nothing there.
 func (r *repo) squash(ctx context.Context, onto string, m Member) (commit, why string, err error) { //nolint:nonamedreturns // the commit, or why not
 	tree, err := r.git(ctx, nil, "merge-tree", "--write-tree", "--merge-base", mergeBase(ctx, r, onto, m.Head), onto, m.Head)
 	if err != nil {
@@ -109,7 +109,7 @@ func (r *repo) squash(ctx context.Context, onto string, m Member) (commit, why s
 
 	env := append([]string{"GIT_AUTHOR_NAME=" + m.Author.Name, "GIT_AUTHOR_EMAIL=" + m.Author.Email}, identity...)
 
-	commit, err = r.git(ctx, env, "commit-tree", tree, "-p", onto, "-m", m.Title+" (#"+strconv.Itoa(m.Number)+")")
+	commit, err = r.git(ctx, env, "commit-tree", tree, "-p", onto, "-m", m.Title)
 	if err != nil {
 		return "", "", err
 	}

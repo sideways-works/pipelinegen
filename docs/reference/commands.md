@@ -714,8 +714,11 @@ the run's train one step and exits:
 - With no train in flight, it takes the open pull requests into the
   branch that carry the train's labels, aren't drafts or forks, and passed
   the `green` run at their head, oldest first. It squashes each onto the
-  branch's tip, in order, as a commit of its own with the pull request's
-  title, `(#<n>)` and its author, up to `size` of them. That is the
+  branch's tip, in order, as a commit of its own whose whole message is the
+  pull request's title (no body, no trailer, no number), with the pull
+  request's author, up to `size` of them. A title is the subject as
+  written, so a repository with a rule for subjects checks its pull
+  requests' titles by it. That is the
   candidate. It pushes it as `pipelinegen/train-<n>-<try>-<nonce>` and
   writes its hand-off to `<out>/plan/train-<n>`, a `run.json` as a forge's
   sweep writes one, which the run plans as a proposed change.

@@ -342,8 +342,13 @@ func TestATrainLandsItsPullRequestsAsCommitsOfTheirOwn(t *testing.T) {
 	}
 
 	log := w.git("", "--git-dir", w.code, "log", "--format=%an <%ae> %s", base+".."+c.Commit)
-	if want := "author2 <author2@x> feat: work 2 (#2)\nauthor1 <author1@x> feat: work 1 (#1)"; log != want {
+	if want := "author2 <author2@x> feat: work 2\nauthor1 <author1@x> feat: work 1"; log != want {
 		t.Errorf("the candidate's commits:\n%s\nwant\n%s", log, want)
+	}
+
+	// the title alone: no body, no trailer
+	if msg := w.git("", "--git-dir", w.code, "log", "-1", "--format=%B", c.Commit); msg != "feat: work 2" {
+		t.Errorf("the commit's whole message: %q", msg)
 	}
 
 	if got := w.git("", "--git-dir", w.code, "show", c.Commit+":a.txt") + w.git("", "--git-dir", w.code, "show", c.Commit+":b.txt"); got != "a1b2" {
