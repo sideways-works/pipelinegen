@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -610,5 +611,73 @@ func TestAnErroredRunGoesAgainAndAPullRequestThatMeetsAnotherWaits(t *testing.T)
 
 	if w.handedOff(HandOffDir, again).Commit != c.Commit {
 		t.Error("handed to its suites again")
+	}
+}
+
+// ranSlices records the candidate's run of two slices, a.unit and b.unit, the second selected for b.txt,
+// each passed or not.
+func (w *world) ranSlices(id report.ID, results map[string]bool) {
+	w.t.Helper()
+
+	ctx := w.t.Context()
+	r := &report.Reporter{Config: w.cfg, ID: id, Store: storetest.Open(w.t, w.store), GitHub: report.Nowhere{}, Throttle: -1}
+
+	plan := `{"head": "` + strings.Repeat("9", 40) + `", "merged": "` + id.Commit + `", "suites": [{"suite": "unit", ` +
+		`"selected": [{"name": "a.unit", "label": "//a:unit"}, {"name": "b.unit", "label": "//b:unit"}], ` +
+		`"reasons": {"//a:unit": [{"kind": "target", "what": "//:a.txt"}], "//b:unit": [{"kind": "target", "what": "//:b.txt"}]}, ` +
+		`"untouched": [], "whole_suite": []}]}`
+	if err := report.WritePlan(ctx, r.Store, id, []byte(plan)); err != nil {
+		w.t.Fatal(err)
+	}
+
+	if err := r.Start(ctx); err != nil {
+		w.t.Fatal(err)
+	}
+
+	for _, slice := range slices.Sorted(maps.Keys(results)) {
+		result := filepath.Join(w.t.TempDir(), "result.json")
+		if err := os.WriteFile(result, fmt.Appendf(nil, `{"passed": %v}`, results[slice]), 0o600); err != nil {
+			w.t.Fatal(err)
+		}
+
+		if _, err := r.Slice(ctx, report.SliceEvent{Suite: "unit", Slice: slice, Label: "//" + slice[:1] + ":unit", Result: result}); err != nil {
+			w.t.Fatal(err)
+		}
+	}
+
+	if _, err := r.Suite(ctx, "unit"); err != nil {
+		w.t.Fatal(err)
+	}
+
+	if _, err := r.Finish(ctx); err != nil {
+		w.t.Fatal(err)
+	}
+}
+
+func TestARedTrainLeavesThePullRequestItsFailuresPointAt(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+
+	w.pr(1, map[string]string{"a.txt": "a1\n"})
+	head2 := w.pr(2, map[string]string{"b.txt": "b2\n"})
+
+	w.step()
+
+	c := w.state().Train
+	w.ranSlices(c.ID("train"), map[string]bool{"a.unit": true, "b.unit": false})
+
+	w.step()
+
+	st := w.state()
+	if st.Train == nil || st.Train.Try != 2 || len(st.Train.Members) != 1 || st.Train.Members[0].Number != 1 {
+		t.Fatalf("the rest go again: %+v\n%s", st.Train, w.stdout.String())
+	}
+
+	if why := st.Left[leftKey("pr-2", head2)]; !strings.Contains(why, "failed in train 1: unit/b.unit") {
+		t.Errorf("the pull request whose change the failed slice was selected for is left: %q", why)
+	}
+
+	if s := w.host.status(head2, "pipelinegen/train"); s.State != "failure" || !strings.Contains(s.Description, "unit/b.unit") {
+		t.Errorf("its status: %+v", s)
 	}
 }

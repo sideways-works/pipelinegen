@@ -417,7 +417,9 @@ func (t *Trainer) holds(ctx context.Context, r *repo, tip, commit string) bool {
 	return r.fetch(ctx, commit) == nil && r.grows(ctx, commit, tip)
 }
 
-// red tries a red candidate again: a lone pull request is left at its head, more go again in half.
+// red tries a red candidate again: a lone pull request is left at its head; of more, those its failed
+// slices point at are left and the rest go again, and when the failures point at none or at all of
+// them, the first half goes again.
 func (t *Trainer) red(ctx context.Context, r *repo, st State, tip, description string) error {
 	c := st.Train
 
@@ -425,9 +427,33 @@ func (t *Trainer) red(ctx context.Context, r *repo, st State, tip, description s
 		return t.leaveTrain(ctx, r, st, fmt.Sprintf("failed in train %d: %s", c.N, description))
 	}
 
-	half := c.Members[:(len(c.Members)+1)/2]
+	blamed, err := t.blamed(ctx, r, c)
+	if err != nil {
+		return err
+	}
 
-	return t.rebuild(ctx, r, st, tip, half, fmt.Sprintf("try %d failed: %s; the first %d go again", c.Try, description, len(half)))
+	if len(blamed) == 0 {
+		half := c.Members[:(len(c.Members)+1)/2]
+
+		return t.rebuild(ctx, r, st, tip, half, fmt.Sprintf("try %d failed: %s; the first %d go again", c.Try, description, len(half)))
+	}
+
+	var rest, dropped []Member
+
+	for _, m := range c.Members {
+		if slices, ok := blamed[m.Change]; ok {
+			st = withLeft(st, m, fmt.Sprintf("failed in train %d: %s", c.N, strings.Join(slices, ", ")))
+			dropped = append(dropped, m)
+		} else {
+			rest = append(rest, m)
+		}
+	}
+
+	if err := t.rebuild(ctx, r, st, tip, rest, fmt.Sprintf("try %d failed in what %s changed", c.Try, blameText(blamed))); err != nil {
+		return err
+	}
+
+	return t.leaveAll(ctx, st, dropped)
 }
 
 // waits leaves a candidate its run is on to it, and hands one whose run never began to it again.
