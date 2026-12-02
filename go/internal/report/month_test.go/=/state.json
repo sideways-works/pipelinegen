@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/month_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T16:44:12.410661674Z",
+  "seconds": 120.350582572,
+  "recorded": true,
+  "cpu_seconds": 139.03175999999985,
+  "cpu_wall": 120.350582572,
+  "cpu_stall": 0.26157500000000056,
+  "peak_mb": 443
+}
