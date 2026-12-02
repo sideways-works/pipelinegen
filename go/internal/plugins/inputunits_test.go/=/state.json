@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/inputunits_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T19:16:58.293046529Z",
+  "seconds": 2.2800000000000002,
+  "recorded": true,
+  "cpu_seconds": 2.944590000000062,
+  "cpu_wall": 2.467725003,
+  "cpu_stall": 0.011675000000003877,
+  "peak_mb": 486
+}

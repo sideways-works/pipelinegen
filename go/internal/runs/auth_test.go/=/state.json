@@ -1,0 +1,11 @@
+{
+  "label": "internal/runs/auth_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T19:16:58.294099964Z",
+  "seconds": 0.04,
+  "recorded": true,
+  "cpu_seconds": 0.3676940000000286,
+  "cpu_wall": 0.201967222,
+  "cpu_stall": 0.0023640000000000327,
+  "peak_mb": 500
+}
