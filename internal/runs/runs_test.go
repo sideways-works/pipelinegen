@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/sideways-works/pipelinegen/internal/config"
@@ -112,7 +113,7 @@ func TestAPiperunChangeBuildIsReadFromWhatPiperunTellsItsSteps(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for k, v := range map[string]string{envChangeNumber: "42", envChangeBase: "main", envChangeHead: "feature/x", envChangeFork: "false"} {
+	for k, v := range map[string]string{envChangeNumber: "42", envChangeBase: "main", envChangeHead: "feature/x", envChangeFork: "false", envCommit: ""} {
 		t.Setenv(k, v)
 	}
 
@@ -137,5 +138,44 @@ func TestAPiperunChangeBuildIsReadFromWhatPiperunTellsItsSteps(t *testing.T) {
 
 	if _, err := FromTrigger(ctx, cfg, "pr", r.Dir); !errors.Is(err, ErrFork) {
 		t.Fatalf("a fork's change: %v", err)
+	}
+}
+
+func TestAPiperunChangeIsTheCommitPiperunBuildsWithOrWithoutACheckout(t *testing.T) {
+	r := testrepo.New(t)
+	ctx := t.Context()
+
+	cfg, err := config.Load(filepath.Join(r.Dir, "pipelinegen.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	head := r.Git("rev-parse", "HEAD")
+
+	for k, v := range map[string]string{envChangeNumber: "42", envChangeBase: "main", envChangeFork: "false", envCommit: head} {
+		t.Setenv(k, v)
+	}
+
+	if ch, err := FromTrigger(ctx, cfg, "pr", r.Dir); err != nil || ch.Commit != head {
+		t.Fatalf("a checkout at the commit piperun builds: %+v %v", ch, err)
+	}
+
+	// a step with no checkout, such as one that holds only what other jobs handed it
+	bare := t.TempDir()
+
+	if ch, err := FromTrigger(ctx, cfg, "pr", bare); err != nil || ch.Commit != head || ch.ID != "pr-42" {
+		t.Fatalf("no checkout: %+v %v", ch, err)
+	}
+
+	t.Setenv(envCommit, strings.Repeat("b", 40))
+
+	if _, err := FromTrigger(ctx, cfg, "pr", r.Dir); !errors.Is(err, ErrTrigger) {
+		t.Fatalf("a checkout at another commit than the build's: %v", err)
+	}
+
+	t.Setenv(envCommit, "")
+
+	if _, err := FromTrigger(ctx, cfg, "pr", bare); !errors.Is(err, ErrTrigger) {
+		t.Fatalf("neither a checkout nor a commit: %v", err)
 	}
 }

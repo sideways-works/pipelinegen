@@ -65,6 +65,7 @@ const (
 	envChangeBaseAt = "PIPERUN_CHANGE_BASE_SHA"
 	envChangeHead   = "PIPERUN_CHANGE_HEAD_BRANCH"
 	envChangeFork   = "PIPERUN_CHANGE_FORK"
+	envCommit       = "PIPERUN_COMMIT"
 )
 
 // ErrFork is a fork's change: its build holds no secret, so nothing can read the lists to plan it.
@@ -238,15 +239,41 @@ func fromChangeEnv(ctx context.Context, run, base, dir string) (Change, error) {
 		return Change{}, fmt.Errorf("%w: the change is against %q, and run %s takes changes against %q", ErrMoved, got, run, base)
 	}
 
-	commit, err := git(ctx, dir, "rev-parse", "HEAD")
+	commit, err := changeHead(ctx, dir)
 	if err != nil {
-		return Change{}, fmt.Errorf("%w: %w", ErrTrigger, err)
+		return Change{}, err
 	}
 
 	return Change{
-		Run: run, ID: "pr-" + strconv.Itoa(n), Commit: strings.TrimSpace(commit), PR: n,
+		Run: run, ID: "pr-" + strconv.Itoa(n), Commit: commit, PR: n,
 		Branch: os.Getenv(envChangeHead), Base: base, BaseCommit: os.Getenv(envChangeBaseAt),
 	}, nil
+}
+
+// changeHead is the head commit piperun builds. A step with no checkout has it from piperun alone; a
+// checkout must stand at it, so a step never reports on a commit other than the one it read.
+func changeHead(ctx context.Context, dir string) (string, error) {
+	named := os.Getenv(envCommit)
+
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		if named == "" {
+			return "", fmt.Errorf("%w: no checkout in %s, and %s names no commit", ErrTrigger, dir, envCommit)
+		}
+
+		return named, nil
+	}
+
+	out, err := git(ctx, dir, "rev-parse", "HEAD")
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", ErrTrigger, err)
+	}
+
+	head := strings.TrimSpace(out)
+	if named != "" && named != head {
+		return "", fmt.Errorf("%w: the checkout is at %s, and the build is of %s", ErrTrigger, head, named)
+	}
+
+	return head, nil
 }
 
 // RunFile is the name of the file that tells the steps after the tree step

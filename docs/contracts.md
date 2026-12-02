@@ -1133,10 +1133,13 @@ What a trigger is comes from what it holds, never from the config, which
 may be the proposed change's own: a checkout in a build where piperun
 names a proposed change (`PIPERUN_CHANGE_NUMBER`, set after the step's
 own environment, so a change's config can neither set nor clear it) is
-that change's head, against `PIPERUN_CHANGE_BASE`, from branch
+the change's head `PIPERUN_COMMIT`, against `PIPERUN_CHANGE_BASE`, from branch
 `PIPERUN_CHANGE_HEAD_BRANCH`, merged (with `compare: merged_target`)
 into the base's tip `PIPERUN_CHANGE_BASE_SHA` names, which the checkout
-holds, so the plan needs no token to learn it; a change against a base other than the
+holds, so the plan needs no token to learn it. A step with no checkout
+takes the head from `PIPERUN_COMMIT` alone, and a checkout at another
+commit fails, so no step reports on a commit other than the build's. A
+change against a base other than the
 run's `pull_requests.base` fails as a moved one, and a fork's change
 (`PIPERUN_CHANGE_FORK=true`), whose build holds no secret to read the
 lists with, ends every step with "a fork's change gets no secret, so
