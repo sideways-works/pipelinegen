@@ -1,0 +1,11 @@
+{
+  "label": "internal/kit/locks_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T19:05:36.348683157Z",
+  "seconds": 0.194772433,
+  "recorded": true,
+  "cpu_seconds": 0.40825100000029124,
+  "cpu_wall": 0.194772433,
+  "cpu_stall": 0.0010900000000013677,
+  "peak_mb": 474
+}
