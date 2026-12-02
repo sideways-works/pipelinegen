@@ -49,7 +49,7 @@ const foreignRemote = "https://elsewhere.invalid/someone/else.git"
 
 var forgeCapabilities = []string{
 	plugin.CapChanges, plugin.CapStatuses, plugin.CapComment, plugin.CapDraft, plugin.CapLabels,
-	plugin.CapReadySince, plugin.CapForks, plugin.CapHeadRef,
+	plugin.CapReadySince, plugin.CapForks, plugin.CapHeadRef, plugin.CapLand,
 }
 
 var commitID = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
