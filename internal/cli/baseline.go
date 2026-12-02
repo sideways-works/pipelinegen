@@ -71,8 +71,10 @@ func runBaseline(ctx context.Context, args []string, stdout io.Writer) (err erro
 	switch {
 	case !ok:
 		return fmt.Errorf("%w: no run %q in the config", errUsage, runName)
-	case run.Proposed():
-		return fmt.Errorf("%w: run %s tests proposed changes, which compare with their target, not a baseline", errSeedRefused, runName)
+	case run.Trigger.Train != nil:
+		return fmt.Errorf("%w: run %s tests trains, which compare with the tip they were built on, not a baseline", errSeedRefused, runName)
+	case run.Trigger.PullRequests != nil:
+		return fmt.Errorf("%w: run %s tests pull requests, which compare with their target, not a baseline", errSeedRefused, runName)
 	case run.Compare != config.CompareLastPassed:
 		return fmt.Errorf("%w: run %s compares with %s, not the last passed commit, so a baseline changes nothing", errSeedRefused, runName, run.Compare)
 	}
