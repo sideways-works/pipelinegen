@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/continuous_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T18:14:25.372960061Z",
+  "seconds": 0.96,
+  "recorded": true,
+  "cpu_seconds": 1.628403999999989,
+  "cpu_wall": 1.373632832,
+  "cpu_stall": 0.022040999999999755,
+  "peak_mb": 363
+}
