@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/forges_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T03:11:05.769008582Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.38381299999991825,
+  "cpu_wall": 0.266354443,
+  "cpu_stall": 0.0023619999999908714,
+  "peak_mb": 373
+}
