@@ -15,6 +15,7 @@ minor version may change the config or the protocol.
 
 ### Changed
 
+- A pull request run's head with no plan waits `unplanned_after` (10m, or `missed_after` when that is shorter) from its pull request's last change before the sweep plans it, not `missed_after`: the planning job never takes a head whose commit is older than one it took, and `missed_after`, set long to outlast suite builds' waits for workers, kept such a head unplanned for an hour
 - A train's commit of a pull request is its title alone, with no body, trailer or `(#<n>)`: the subject as the repository's rules want it
 - pipelinegen pins forge/github v0.6.0 (the `land` capability a train needs); a config needs no forge entry for it
 

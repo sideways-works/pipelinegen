@@ -157,26 +157,28 @@ func TestParseRuns(t *testing.T) {
 
 func TestParseRejectsRuns(t *testing.T) {
 	cases := map[string][2]string{
-		"two triggers":         {"trigger: {pull_requests: {base: main, draft: false}}", "trigger: {pull_requests: {base: main}, manual: true, branch: main}"},
-		"no trigger":           {"trigger: {pull_requests: {base: main, draft: false}}", "trigger: {}"},
-		"no pr base":           {"trigger: {pull_requests: {base: main, draft: false}}", "trigger: {pull_requests: {}}"},
-		"merged without prs":   {"trigger: {pull_requests: {base: main, draft: false}}", "trigger: {branch: main}"},
-		"bad compare":          {"compare: merged_target", "compare: sometimes"},
-		"bad select":           {"select: affected", "select: some"},
-		"unknown suite":        {"backend: {}}\n    report", "nope: {}}\n    report"},
-		"bad format":           {"format: list", "format: pie"},
-		"bad timer":            {`start: "3:00"`, `start: "25:00"`},
-		"release and commit":   {"bootstrap: {release:", "bootstrap: {commit: 0000000000000000000000000000000000000000, release:"},
-		"no bazelisk":          {"bazelisk: {version: v1,", "bazelisk: {"},
-		"a secret in params":   {"backend: {}}\n    report", "backend: {params: {T: ((gh))}}}\n    report"},
-		"an own param":         {"backend: {}}\n    report", "backend: {params: {PIPELINEGEN_RUN: x}}}\n    report"},
-		"a param and a secret": {"backend: {}}\n    report", "backend: {params: {T: x}, secrets: {batch: {T: gh}}}}\n    report"},
-		"an own secret":        {"backend: {}}\n    report", "backend: {secrets: {prepare: {PIPELINEGEN_X: gh}}}}\n    report"},
-		"a secret's var":       {"backend: {}}\n    report", "backend: {secrets: {whole: {T: ((gh))}}}}\n    report"},
-		"planner git token":    {"planner: {", "planner: {git_token: T, "},
-		"timer without branch": {"stop: \"4:00\"}, branch: main}", "stop: \"4:00\"}}"},
-		"bad missed_after":     {"draft: false}}", "draft: false, missed_after: soon}}"},
-		"a no missed_after":    {"draft: false}}", "draft: false, missed_after: 0s}}"},
+		"two triggers":                      {"trigger: {pull_requests: {base: main, draft: false}}", "trigger: {pull_requests: {base: main}, manual: true, branch: main}"},
+		"no trigger":                        {"trigger: {pull_requests: {base: main, draft: false}}", "trigger: {}"},
+		"no pr base":                        {"trigger: {pull_requests: {base: main, draft: false}}", "trigger: {pull_requests: {}}"},
+		"merged without prs":                {"trigger: {pull_requests: {base: main, draft: false}}", "trigger: {branch: main}"},
+		"bad compare":                       {"compare: merged_target", "compare: sometimes"},
+		"bad select":                        {"select: affected", "select: some"},
+		"unknown suite":                     {"backend: {}}\n    report", "nope: {}}\n    report"},
+		"bad format":                        {"format: list", "format: pie"},
+		"bad timer":                         {`start: "3:00"`, `start: "25:00"`},
+		"release and commit":                {"bootstrap: {release:", "bootstrap: {commit: 0000000000000000000000000000000000000000, release:"},
+		"no bazelisk":                       {"bazelisk: {version: v1,", "bazelisk: {"},
+		"a secret in params":                {"backend: {}}\n    report", "backend: {params: {T: ((gh))}}}\n    report"},
+		"an own param":                      {"backend: {}}\n    report", "backend: {params: {PIPELINEGEN_RUN: x}}}\n    report"},
+		"a param and a secret":              {"backend: {}}\n    report", "backend: {params: {T: x}, secrets: {batch: {T: gh}}}}\n    report"},
+		"an own secret":                     {"backend: {}}\n    report", "backend: {secrets: {prepare: {PIPELINEGEN_X: gh}}}}\n    report"},
+		"a secret's var":                    {"backend: {}}\n    report", "backend: {secrets: {whole: {T: ((gh))}}}}\n    report"},
+		"planner git token":                 {"planner: {", "planner: {git_token: T, "},
+		"timer without branch":              {"stop: \"4:00\"}, branch: main}", "stop: \"4:00\"}}"},
+		"bad missed_after":                  {"draft: false}}", "draft: false, missed_after: soon}}"},
+		"a no missed_after":                 {"draft: false}}", "draft: false, missed_after: 0s}}"},
+		"a no unplanned_after":              {"draft: false}}", "draft: false, unplanned_after: 0s}}"},
+		"unplanned_after past missed_after": {"draft: false}}", "draft: false, missed_after: 1h, unplanned_after: 2h}}"},
 	}
 	for name, c := range cases {
 		text := strings.Replace(withRuns, c[0], c[1], 1)
@@ -256,6 +258,22 @@ func TestMissedAfter(t *testing.T) {
 
 	if got := c.Runs["pr"].Trigger.PullRequests.Missed(); got != 3*time.Minute {
 		t.Fatalf("3m: %v", got)
+	}
+
+	// an unplanned head waits no longer than missed_after, unless the config says otherwise
+	for set, want := range map[string]time.Duration{
+		"":                   10 * time.Minute,
+		", missed_after: 3m": 3 * time.Minute,
+		", missed_after: 1h": 10 * time.Minute,
+		", missed_after: 1h, unplanned_after: 5m": 5 * time.Minute,
+	} {
+		if c, err = Parse([]byte(strings.Replace(withRuns, "draft: false}}", "draft: false"+set+"}}", 1))); err != nil {
+			t.Fatalf("%q: %v", set, err)
+		}
+
+		if got := c.Runs["pr"].Trigger.PullRequests.Unplanned(); got != want {
+			t.Errorf("%q: unplanned after %v", set, got)
+		}
 	}
 }
 

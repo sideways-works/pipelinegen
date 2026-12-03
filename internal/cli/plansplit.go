@@ -357,7 +357,7 @@ func beginPlanning(ctx context.Context, ch runs.Change, store *gitstore.Store, s
 }
 
 // endPlanning drops the planning record of a head that still has no plan, so the sweep takes it up
-// after missed_after. Like the record, removing it is a convenience: a store error only warns.
+// after unplanned_after. Like the record, removing it is a convenience: a store error only warns.
 func endPlanning(ctx context.Context, ch runs.Change, store *gitstore.Store, stdout io.Writer) {
 	if !ch.Proposed() {
 		return

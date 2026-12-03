@@ -634,8 +634,13 @@ A pull request run's sweep step. The pull request resource's check can
 order a new head behind heads already planned, and the planning job then
 never takes it; a suite job that is new takes only the newest hand-off. So
 the sweep looks at every open head the run would test (its base, its
-filters, no forks) and lists two kinds, each once it has waited the run's
-`missed_after`, which leaves a head to its own builds while they come:
+filters, no forks) and lists two kinds, each once it has waited long
+enough to leave the head to its own builds while they come: a head with no
+plan the run's `unplanned_after` from its pull request's last change, a
+planned head its `missed_after`. `unplanned_after` (10m, or `missed_after`
+when that is shorter) stays short where `missed_after` can't: a head the
+planning job never takes waits it out, while `missed_after` must outlast
+the longest wait of a suite build for a worker:
 
 - a head with no plan, that the run would plan: a checkout of it in
   `<out>/plan/<number>`, with the pull request resource's files in
@@ -672,7 +677,7 @@ began <time> ago: left to its build`. Once that time has passed the build
 is taken for dead and the head counts as missed, as before. A planning
 build whose write step (`--from`) leaves the head without a plan (the run
 leaves it out, as a draft, or its plan failed) removes the record as it
-ends, so the sweep takes the head up after `missed_after` as if no build
+ends, so the sweep takes the head up after `unplanned_after` as if no build
 had begun. It removes the record whichever build of the head wrote it:
 the sweep may then plan a head beside a second build of it, and the first
 plan written stands. A build that never reaches its write step (its first

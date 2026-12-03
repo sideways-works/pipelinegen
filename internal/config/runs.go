@@ -328,10 +328,13 @@ type PullRequests struct {
 	// OncePerReady plans a head only when it was the head as the pull request last became ready:
 	// a push to a ready pull request starts nothing until it is set to draft and ready again.
 	OncePerReady bool `yaml:"once_per_ready"`
-	// MissedAfter is how long an open head may go without a plan, or a planned one without a
-	// suite begun, before the sweep plans it or hands it on again (default 10m).
+	// MissedAfter is how long a planned head may go without a suite begun before the sweep hands
+	// it on again (default 10m), and how long the sweep waits after each time it took a head up.
 	MissedAfter Period `yaml:"missed_after,omitempty"`
-	SweepEvery  Period `yaml:"sweep_every,omitempty"`
+	// UnplannedAfter is how long an open head may go without a plan, from its pull request's last
+	// change, before the sweep plans it (default 10m, or missed_after when that is shorter).
+	UnplannedAfter Period `yaml:"unplanned_after,omitempty"`
+	SweepEvery     Period `yaml:"sweep_every,omitempty"`
 }
 
 // Drafts is a pull request run's draft setting: "", "false", "true" or "any"; left out it is
@@ -386,6 +389,19 @@ func (p *PullRequests) Missed() time.Duration {
 	}
 
 	return DefaultMissedAfter
+}
+
+// DefaultUnplannedAfter is how long a head waits for its own planning build before the sweep plans
+// it: a planning job can miss a head for good, when the check orders versions by commit date and
+// the head's commit is older than one the job took.
+const DefaultUnplannedAfter = 10 * time.Minute
+
+func (p *PullRequests) Unplanned() time.Duration {
+	if d, ok := p.UnplannedAfter.Duration(); ok {
+		return d
+	}
+
+	return min(DefaultUnplannedAfter, p.Missed())
 }
 
 type Timer struct {
@@ -779,23 +795,29 @@ func (c *Config) validateTrigger(where string, t Trigger, bad func(string, ...an
 		bad("%s: trigger has both changes and pull_requests, which are the same; keep one", where)
 	}
 
-	if t.PullRequests != nil && t.PullRequests.Base == "" {
-		bad("%s: pull_requests needs a base", where)
-	}
-
-	if pr := t.PullRequests; pr != nil && pr.MissedAfter != "" {
-		if d, ok := pr.MissedAfter.Duration(); !ok || d <= 0 {
-			bad("%s: pull_requests.missed_after needs a period such as 10m", where)
-		}
-	}
-
-	if pr := t.PullRequests; pr != nil && pr.SweepEvery != "" {
-		if d, ok := pr.SweepEvery.Duration(); !ok || d < time.Minute {
-			bad("%s: pull_requests.sweep_every needs a period of a minute or more, such as 1m", where)
-		}
+	if t.PullRequests != nil {
+		validatePullRequests(where, t.PullRequests, bad)
 	}
 
 	if t.Timer != nil && (!timeOfDay.MatchString(t.Timer.Start) || !timeOfDay.MatchString(t.Timer.Stop)) {
 		bad("%s: timer needs start and stop as H:MM", where)
+	}
+}
+
+func validatePullRequests(where string, pr *PullRequests, bad func(string, ...any)) {
+	if pr.Base == "" {
+		bad("%s: pull_requests needs a base", where)
+	}
+
+	if d, ok := pr.MissedAfter.Duration(); pr.MissedAfter != "" && (!ok || d <= 0) {
+		bad("%s: pull_requests.missed_after needs a period such as 10m", where)
+	}
+
+	if d, ok := pr.UnplannedAfter.Duration(); pr.UnplannedAfter != "" && (!ok || d <= 0 || d > pr.Missed()) {
+		bad("%s: pull_requests.unplanned_after needs a period such as 10m, no longer than missed_after (%s)", where, pr.Missed())
+	}
+
+	if d, ok := pr.SweepEvery.Duration(); pr.SweepEvery != "" && (!ok || d < time.Minute) {
+		bad("%s: pull_requests.sweep_every needs a period of a minute or more, such as 1m", where)
 	}
 }

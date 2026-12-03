@@ -586,3 +586,42 @@ func TestAnUnplannedHeadIsTakenUpAgainOnceItsPullRequestChanged(t *testing.T) {
 		})
 	}
 }
+
+// A head no planning build took up is planned by the sweep unplanned_after its pull request last changed,
+// even where missed_after is long: a planning job may never come to a head whose commit is older than
+// one it took.
+func TestAHeadNoPlanningBuildTookUpIsPlannedUnplannedAfterItsChange(t *testing.T) {
+	for name, c := range map[string]struct {
+		set     string
+		updated time.Duration
+		want    string
+	}{
+		"just changed":            {"", -5 * time.Minute, "waits for its own plan"},
+		"changed a while ago":     {"", -15 * time.Minute, "no plan: plan it"},
+		"its own unplanned_after": {", unplanned_after: 20m", -15 * time.Minute, "waits for its own plan"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root, _, s := runEnv(t)
+
+			cfg := strings.Replace(readFile(t, filepath.Join(root, "pipelinegen.yaml")),
+				"pull_requests: {base: main, draft: false}", "pull_requests: {base: main, draft: false, missed_after: 1h"+c.set+"}", 1)
+			writeFile(t, filepath.Join(root, "pipelinegen.yaml"), cfg)
+
+			head := pushHead(t, strings.TrimPrefix(s.Remote, "file://"), 9)
+
+			api := httptest.NewServer(openPulls{openPull(9, head, time.Now().Add(c.updated), false, "o/r")})
+			t.Cleanup(api.Close)
+			t.Setenv(envAPIURL, api.URL)
+
+			stdout, out := sweepOnce(t, root, t.TempDir())
+			if !strings.Contains(stdout, "#9 "+head[:12]+": "+c.want) {
+				t.Fatalf("the sweep:\n%s", stdout)
+			}
+
+			_, err := os.Stat(filepath.Join(out, "plan", "9"))
+			if planned := err == nil; planned != (c.want == "no plan: plan it") {
+				t.Errorf("handed to its plan: %v\n%s", planned, stdout)
+			}
+		})
+	}
+}

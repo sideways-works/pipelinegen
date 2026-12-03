@@ -94,7 +94,7 @@ func sweepHeads(ctx context.Context, cfg *config.Config, run, out, cache string,
 	}
 
 	sw := sweep{
-		cfg: cfg, gh: gh, refs: refs, marks: marks, out: out, stdout: stdout, now: time.Now(), wait: pr.Missed(),
+		cfg: cfg, gh: gh, refs: refs, marks: marks, out: out, stdout: stdout, now: time.Now(), wait: pr.Missed(), unplanned: pr.Unplanned(),
 		planning: time.Duration(cfg.PlanningLength()) * time.Minute, byForge: cfg.ChangesFromForge(),
 	}
 
@@ -348,6 +348,9 @@ type sweep struct {
 	stdout io.Writer
 	now    time.Time
 	wait   time.Duration
+	// unplanned is how long a head no planning build began for waits for one, from its pull request's
+	// last change: a planning job can miss a head for good, so this stays short where wait can't.
+	unplanned time.Duration
 	// planning is how long a head whose planning began is left to that
 	// build: the plan's limit and a margin.
 	planning time.Duration
@@ -394,7 +397,7 @@ func (sw sweep) take(ctx context.Context, run string, h runs.Head) ([]gitstore.U
 	var err error
 
 	switch {
-	case !planned && !sw.byForge && !afresh && sw.now.Sub(h.Updated) < sw.wait:
+	case !planned && !sw.byForge && !afresh && sw.now.Sub(h.Updated) < sw.unplanned:
 		return nil, false, say(sw.stdout, "%s %s: waits for its own plan\n", h.Label(), short12(h.Commit))
 	case !planned && sw.byForge:
 		if err = handOff(sw.cfg, id, h, filepath.Join(sw.out, sweepPlanDir, dir)); err == nil {

@@ -42,9 +42,10 @@ var defaults = map[string]string{
 	"suites.<name>.parallel":                 strconv.Itoa(DefaultParallel),
 	"runs.<name>.report.status":              "true",
 	"runs.<name>.report.flush":               "30s",
-	"runs.<name>.trigger.pull_requests.missed_after": DefaultMissedAfter.String(),
-	"bazel_diff.version":                             Pinned.Version,
-	"bazel_diff.sha256":                              "the pinned release's, for linux-amd64, linux-arm64 and darwin-arm64",
+	"runs.<name>.trigger.pull_requests.missed_after":    DefaultMissedAfter.String(),
+	"runs.<name>.trigger.pull_requests.unplanned_after": DefaultUnplannedAfter.String() + ", or missed_after when that is shorter",
+	"bazel_diff.version":                                Pinned.Version,
+	"bazel_diff.sha256":                                 "the pinned release's, for linux-amd64, linux-arm64 and darwin-arm64",
 }
 
 // Pinned is the bazel-diff release the config defaults to, checked under Bazel 9.2.0.
