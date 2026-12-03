@@ -1,0 +1,12 @@
+{
+  "label": "internal/plugins/bindunit_test.go",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-go",
+  "updated": "2026-12-03T05:29:13.9069493Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 38749 MB free less 12229 MB granted lately, pressure 0.0%, for 3286 MB asked; 24.0 of 24.0 cores granted lately, CPU pressure 32.5%, for 7.8 cores asked, 2.0 kept for \"main  backend batch 0\", waiting 58m32s, after waiting 1h0m0s"
+    }
+  ]
+}
