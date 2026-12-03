@@ -276,6 +276,15 @@ type Train struct {
 	Every Period `yaml:"every,omitempty"`
 	// MissedAfter is how long a candidate waits for its suites to begin before it is handed on again.
 	MissedAfter Period `yaml:"missed_after,omitempty"`
+	// Titles is what a pull request's title must be to join a train: it lands as the commit's message.
+	Titles *TrainTitles `yaml:"titles,omitempty"`
+}
+
+// TrainTitles is the rule for the titles a train lands: a pattern a title matches and the most
+// characters it has.
+type TrainTitles struct {
+	Match string `yaml:"match,omitempty"`
+	Max   int    `yaml:"max,omitempty"`
 }
 
 // DefaultTrainSize is how many pull requests a train takes unless the config says otherwise.

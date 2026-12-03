@@ -686,3 +686,67 @@ func TestARedTrainLeavesThePullRequestItsFailuresPointAt(t *testing.T) {
 		t.Errorf("its status: %+v", s)
 	}
 }
+
+// A pull request whose title may not land joins no train and is told so once; renamed, it joins.
+func TestATitleThatMayNotLandKeepsItsPullRequestOut(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+	w.cfg.Runs["train"].Trigger.Train.Titles = &config.TrainTitles{Match: `^(feat|fix)(\(.+\))?: \S`, Max: 30}
+
+	w.pr(1, map[string]string{"a.txt": "a1\n"})
+	head := w.pr(2, map[string]string{"b.txt": "b2\n"})
+	w.pr(3, map[string]string{"c.txt": "c3\n"})
+
+	long := w.host.changes["pr-3"]
+	long.Title = "feat: a title far longer than thirty characters"
+	w.host.changes["pr-3"] = long
+
+	bad := w.host.changes["pr-2"]
+	bad.Title = "Work two"
+	w.host.changes["pr-2"] = bad
+
+	w.step()
+
+	c := w.state().Train
+	if c == nil || len(c.Members) != 1 || c.Members[0].Number != 1 {
+		t.Fatalf("a train of #1 alone: %+v\n%s", c, w.stdout.String())
+	}
+
+	if s := w.host.status(head, "pipelinegen/train"); s.State != plugin.StateFailure || !strings.Contains(s.Description, "doesn't match train.titles.match") {
+		t.Errorf("#2's status: %+v", s)
+	}
+
+	if s := w.host.status(long.Head, "pipelinegen/train"); s.State != plugin.StateFailure || !strings.Contains(s.Description, "47 characters, more than train.titles.max (30)") {
+		t.Errorf("#3's status: %+v", s)
+	}
+
+	// the train in flight lands; the next step starts another, and says nothing again
+	w.ran(c.ID("train"), true)
+	w.step()
+	w.step()
+
+	if n := strings.Count(w.stdout.String(), "rename the pull request"); n != 2 {
+		t.Errorf("refusals said %d times, not once each:\n%s", n, w.stdout.String())
+	}
+
+	if st := w.state(); st.Train != nil {
+		t.Fatalf("no train without a title that may land: %+v", st.Train)
+	}
+
+	bad.Title = "fix: work two"
+	w.host.changes["pr-2"] = bad
+
+	w.step()
+
+	if c := w.state().Train; c == nil || len(c.Members) != 1 || c.Members[0].Number != 2 || c.Members[0].Title != "fix: work two" {
+		t.Fatalf("renamed, #2 joins: %+v\n%s", c, w.stdout.String())
+	}
+
+	if s := w.host.status(head, "pipelinegen/train"); s.State != plugin.StatePending {
+		t.Errorf("#2's status once renamed: %+v", s)
+	}
+
+	if st := w.state(); len(st.Titles) != 1 {
+		t.Errorf("titles kept: %v", st.Titles)
+	}
+}

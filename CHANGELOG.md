@@ -9,6 +9,7 @@ minor version may change the config or the protocol.
 
 ### Added
 
+- `train.titles: {match, max}`: a pull request whose title doesn't match or is too long joins no train, since its title lands as the commit's message; its head gets one failed status of the train run saying why, and it joins once renamed
 - `wait job --minutes <n>`: a task that says how long it runs keeps its cores booked that long and half again, not a job's ten minutes; pipelinegen's own gate and proof tasks use it to ask the shared workers' broker for what they use
 
 ### Changed
@@ -19,9 +20,9 @@ minor version may change the config or the protocol.
 ### Added
 
 - Runner spec: a train run's trigger is of kind `train`, with its base, labels, `sweep_every` and `train` (`run`, `land_token`); a runner that builds one says `trains`
-- `pipelinegen train --run <run> --out <dir>`, a train run's step: it builds a candidate of the labelled pull requests that passed their own run, each squashed onto the branch's tip as a commit of its own, and hands it to the run as a proposed change; lands a green one by promoting its run to the branch run's and pushing it as the branch's tip; tries a red one again with fewer and leaves a lone failure at its head; hands one on again whose run never began or errored. `github.tokens.land` (else `github.token`) pushes. Not usable yet: the runner's job follows
+- `pipelinegen train --run <run> --out <dir>`, a train run's step: it builds a candidate of the labelled pull requests that passed their own run, each squashed onto the branch's tip as a commit of its own, and hands it to the run as a proposed change; lands a green one by promoting its run to the branch run's and pushing it as the branch's tip; tries a red one again with fewer and leaves a lone failure at its head; hands one on again whose run never began or errored. `github.tokens.land` (else `github.token`) pushes. runner/concourse 0.11.0 builds its job
 - Forge protocol: the `land` capability. Each change has a `title` and an `author`, and a `close` call (with the report token) closes a change with a comment; the plugin kit checks both. A train lands changes through them
-- The config takes a `train` trigger (`run`, `size`, `labels`, `green`, `every`, `missed_after`): a run that lands labelled pull requests on a branch run's branch a few at a time, tested together with the branch run's suites and selection. A train run is proposed, so its tasks hold no token that writes, and `pipelinegen pipeline` refuses it unless the runner says it can build one (`trains`). Not usable yet: the command and the runner's job follow
+- The config takes a `train` trigger (`run`, `size`, `labels`, `green`, `every`, `missed_after`): a run that lands labelled pull requests on a branch run's branch a few at a time, tested together with the branch run's suites and selection. A train run is proposed, so its tasks hold no token that writes, and `pipelinegen pipeline` refuses it unless the runner says it can build one (`trains`)
 - `tested`: a piperun change's own jobs put their checkout at the commit the run tests, the head merged into the base's tip piperun names, with no secret; `--expect` fails when that isn't the commit `deal` wrote to `<out>/tested`
 - `deal`: a suite's start in one step, with no shell, for piperun's pinned jobs: the plan's hand-off, the suite's gates, its start record, the merge check and its batches, refusing more batches than `--most`; it checks out no tree and copies the config beside the batches for the suite's end
 - `--fetch <remote>` on `plan`, `tree` and `batches`: a step with no checkout (piperun's pinned jobs, which hold writing secrets) fetches the build's commit and the base it merges into itself, blob-less, checks out only the config and durations, and fetches what a merge needs on demand; the change's own git config never runs

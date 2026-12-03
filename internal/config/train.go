@@ -1,9 +1,12 @@
 package config
 
 import (
+	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"time"
+	"unicode/utf8"
 )
 
 // validateTrain checks a train run against the branch run it lands on: the candidate's run stands for
@@ -43,6 +46,35 @@ func (c *Config) validateTrain(where string, r Run, bad func(string, ...any)) {
 	if d, ok := tr.MissedAfter.Duration(); tr.MissedAfter != "" && (!ok || d <= 0) {
 		bad("%s: train.missed_after needs a period such as 10m", where)
 	}
+
+	if ti := tr.Titles; ti != nil {
+		if _, err := regexp.Compile(ti.Match); err != nil {
+			bad("%s: train.titles.match is no regular expression: %v", where, err)
+		}
+
+		if ti.Max < 0 || ti.Match == "" && ti.Max == 0 {
+			bad("%s: train.titles needs match, a regular expression, or max, the most characters, 1 or more", where)
+		}
+	}
+}
+
+// Refuses is why a title may not land, "" when it may: it doesn't match, or it is too long.
+func (t *TrainTitles) Refuses(title string) string {
+	if t == nil {
+		return ""
+	}
+
+	if n := utf8.RuneCountInString(title); t.Max > 0 && n > t.Max {
+		return fmt.Sprintf("its title has %d characters, more than train.titles.max (%d)", n, t.Max)
+	}
+
+	if t.Match != "" {
+		if re, err := regexp.Compile(t.Match); err != nil || !re.MatchString(title) {
+			return "its title doesn't match train.titles.match"
+		}
+	}
+
+	return ""
 }
 
 func (c *Config) validateTrainTarget(where string, r, target Run, bad func(string, ...any)) {

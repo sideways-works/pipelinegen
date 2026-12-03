@@ -27,6 +27,9 @@ type State struct {
 	Train *Candidate `json:"train,omitempty"`
 	// Left are the heads no train takes again, by "<change>@<head>": a push makes a new head.
 	Left map[string]string `json:"left,omitempty"`
+	// Titles are the titles refused at each head, by "<change>@<head>": a pull request whose title is
+	// refused is said so once, and joins a train once it is renamed.
+	Titles map[string]string `json:"titles,omitempty"`
 	// commit is the store's commit of the state read, which a write must find unchanged.
 	commit string
 }

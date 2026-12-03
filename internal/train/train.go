@@ -104,6 +104,7 @@ func (t *Trainer) Step(ctx context.Context) error {
 	}
 
 	st.Left = stillOpen(st.Left, open)
+	st.Titles = stillOpen(st.Titles, open)
 
 	if st.Train != nil {
 		err = t.advance(ctx, r, st, tip, open)
@@ -166,8 +167,17 @@ func hasAll(have, want []string) bool {
 func (t *Trainer) start(ctx context.Context, r *repo, st State, tip string, open map[string]plugin.Change) error {
 	var picked []Member
 
+	st, titled := t.titles(st, open)
+	if err := t.sayTitles(ctx, titled); err != nil {
+		return err
+	}
+
 	for _, c := range byNumber(open) {
 		if _, left := st.Left[leftKey(c.ID, c.Head)]; left {
+			continue
+		}
+
+		if _, refused := st.Titles[leftKey(c.ID, c.Head)]; refused {
 			continue
 		}
 
@@ -188,6 +198,12 @@ func (t *Trainer) start(ctx context.Context, r *repo, st State, tip string, open
 	}
 
 	if len(picked) == 0 {
+		if len(titled) > 0 {
+			if _, err := writeState(ctx, t.Store, t.Run, st, "titles"); err != nil {
+				return err
+			}
+		}
+
 		return t.say("no pull request is ready to land")
 	}
 
@@ -195,6 +211,66 @@ func (t *Trainer) start(ctx context.Context, r *repo, st State, tip string, open
 	st.Next++
 
 	return t.rebuild(ctx, r, st, tip, picked, "a new train")
+}
+
+// titled is a pull request whose title the train refused at its head, or took again once renamed.
+type titled struct {
+	change plugin.Change
+	why    string
+}
+
+// titles refuses the pull requests whose titles may not land, keeping each refused title in the state,
+// and takes back those renamed since: what changed is said on their heads.
+func (t *Trainer) titles(st State, open map[string]plugin.Change) (State, []titled) {
+	var out []titled
+
+	rule := t.train().Titles
+
+	for _, c := range byNumber(open) {
+		key, title := leftKey(c.ID, c.Head), strings.TrimSpace(c.Title)
+		if _, left := st.Left[key]; left || title == "" {
+			continue
+		}
+
+		was, refused := st.Titles[key]
+
+		switch why := rule.Refuses(title); {
+		case why != "" && (!refused || was != title):
+			if st.Titles == nil {
+				st.Titles = map[string]string{}
+			}
+
+			st.Titles[key] = title
+
+			out = append(out, titled{change: c, why: why + ": rename the pull request"})
+		case why == "" && refused:
+			delete(st.Titles, key)
+
+			out = append(out, titled{change: c})
+		}
+	}
+
+	return st, out
+}
+
+// sayTitles says on each head whether its title keeps it from a train.
+func (t *Trainer) sayTitles(ctx context.Context, ts []titled) error {
+	for _, ti := range ts {
+		status := report.CommitStatus{State: plugin.StateFailure, Context: report.RunContext(t.Config, t.Run), Description: ti.why}
+		if ti.why == "" {
+			status.State, status.Description = plugin.StatePending, "its title may land: waiting for a train"
+		}
+
+		if err := t.Host.SetStatus(ctx, ti.change.Head, status); err != nil {
+			return err
+		}
+
+		if err := t.say("%s %s: %s", ti.change.ID, short(ti.change.Head), status.Description); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func byNumber(open map[string]plugin.Change) []plugin.Change {

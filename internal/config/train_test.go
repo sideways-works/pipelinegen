@@ -137,3 +137,34 @@ func TestATrainPushesWithTheLandToken(t *testing.T) {
 		t.Error("the land token is no pipelinegen step's but the train's")
 	}
 }
+
+// A train's titles rule refuses what may not land; a rule that refuses nothing, or no pattern, is refused.
+func TestATrainsTitlesRule(t *testing.T) {
+	cfg, err := Parse([]byte(trainConfig(`run: main, labels: [train], green: pr, titles: {match: '^(feat|fix)(\(.+\))?!?: \S', max: 72}`, "API: api")))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rule := cfg.Runs["train"].Trigger.Train.Titles
+
+	for title, want := range map[string]string{
+		"feat(train): titles":              "",
+		"fix!: a break":                    "",
+		"Update things":                    "doesn't match",
+		"feat: " + strings.Repeat("x", 67): "73 characters, more than train.titles.max (72)",
+	} {
+		if got := rule.Refuses(title); want == "" && got != "" || !strings.Contains(got, want) {
+			t.Errorf("%q: %q, want %q", title, got, want)
+		}
+	}
+
+	if (*TrainTitles)(nil).Refuses("anything") != "" {
+		t.Error("no rule refuses nothing")
+	}
+
+	for _, bad := range []string{"titles: {}", "titles: {max: -1}", "titles: {match: '('}"} {
+		if _, err := Parse([]byte(trainConfig("run: main, labels: [train], green: pr, "+bad, "API: api"))); err == nil {
+			t.Errorf("%s: accepted", bad)
+		}
+	}
+}

@@ -727,6 +727,9 @@ the run's train one step and exits:
     again.
   - One that only meets a pull request before it waits for a later train.
   - One that changes an `everything_on` file goes in a train of its own.
+  - One whose title `train.titles` refuses waits, with a failed status of
+    the train run saying why, once per title. Renamed, it joins the next
+    train, and its status turns pending until then.
 - With a candidate in flight, it waits while the candidate's run is
   planned and runs. When none of its suites began after `missed_after`, or
   its run errored (slices not run for want of memory or a worker), it
