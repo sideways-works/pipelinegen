@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/toolchains_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T22:45:30.927777032Z",
+  "seconds": 0.296096372,
+  "recorded": true,
+  "cpu_seconds": 0.47607700000003206,
+  "cpu_wall": 0.296096372,
+  "cpu_stall": 0.0024940000000057694,
+  "peak_mb": 505
+}
