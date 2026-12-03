@@ -41,6 +41,10 @@ func Promote(ctx context.Context, store *gitstore.Store, cfg *config.Config, fro
 		return 0, fmt.Errorf("%w: run %s of %s at %s is %s, not passed: %s", ErrNotPromoted, from.Run, from.Change, short(from.Commit), orNone(state), description)
 	}
 
+	if suites, all := PromotedSuites(cfg, from.Run, to.Run); !all {
+		return promoteSuites(ctx, store, from, to, suites)
+	}
+
 	plan, err := promotedPlan(ctx, store, from)
 	if err != nil {
 		return 0, err
@@ -163,4 +167,118 @@ func copyRecords(ctx context.Context, store *gitstore.Store, from, to ID) (int, 
 	}
 
 	return len(ups), nil
+}
+
+// PromotedSuites are the suites of run from that stand for run to's, and whether they are all of to's: a
+// train may leave out suites of the run it lands on, which that run then runs itself.
+func PromotedSuites(cfg *config.Config, from, to string) ([]string, bool) {
+	suites := slices.Sorted(maps.Keys(cfg.Runs[from].Suites))
+
+	return suites, slices.Equal(suites, slices.Sorted(maps.Keys(cfg.Runs[to].Suites)))
+}
+
+// promotedRefName records which suites of a run another run's stand for, and whose they are: the
+// branch run's plan of the commit takes those suites' plans from it, and runs nothing of them.
+func (id ID) promotedRefName() string { return id.Prefix() + "_promoted" }
+
+const promotedFile = "promoted.json"
+
+// Promotion is a run's record of the suites another run's stand for, the run that ran them by its run,
+// change and commit.
+type Promotion struct {
+	Run    string   `json:"run"`
+	Change string   `json:"change"`
+	Commit string   `json:"commit"`
+	Suites []string `json:"suites"`
+}
+
+func (p Promotion) of(id ID) bool {
+	return p.Run == id.Run && p.Change == id.Change && p.Commit == id.Commit
+}
+
+// By is the run whose suites stand for the promoted ones, as a plan names it: "<run> <change>".
+func (p Promotion) By() string { return p.Run + " " + p.Change }
+
+// ReadPromotion is the suites of the run that another run's stand for, and whose, when there are some.
+func ReadPromotion(ctx context.Context, store *gitstore.Store, id ID) (Promotion, bool, error) {
+	ref, ok, err := store.First(ctx, []string{id.promotedRefName()})
+	if err != nil || !ok {
+		return Promotion{}, false, err
+	}
+
+	data, ok, err := store.File(ctx, ref.Commit, promotedFile)
+	if err != nil || !ok {
+		return Promotion{}, false, err
+	}
+
+	var p Promotion
+	if err := json.Unmarshal(data, &p); err != nil {
+		return Promotion{}, false, fmt.Errorf("read %s: %w", id.promotedRefName(), err)
+	}
+
+	return p, true, nil
+}
+
+// promoteSuites makes some of from's suites to's: their slices' states and their ends, and the record
+// of which they are, but no plan, so the run of to plans the commit itself and runs only the rest. A
+// run of to's own that planned the commit before is never written over; one that planned it after this
+// promotion takes the suites again unchanged.
+func promoteSuites(ctx context.Context, store *gitstore.Store, from, to ID, suites []string) (int, error) {
+	if _, ok, err := store.First(ctx, []string{to.PlanRef()}); err != nil {
+		return 0, err
+	} else if ok {
+		p, had, err := ReadPromotion(ctx, store, to)
+		if err != nil {
+			return 0, err
+		}
+
+		if !had || !p.of(from) {
+			return 0, fmt.Errorf("%w: run %s planned %s on its own", ErrNotPromoted, to.Run, short(to.Commit))
+		}
+	}
+
+	refs, err := store.List(ctx, from.Prefix())
+	if err != nil {
+		return 0, err
+	}
+
+	var ups []gitstore.Update
+
+	for _, name := range slices.Sorted(maps.Keys(refs)) {
+		if !ofSuites(from, name, suites) {
+			continue
+		}
+
+		files, err := store.Files(ctx, refs[name].Commit)
+		if err != nil {
+			return 0, err
+		}
+
+		ups = append(ups, gitstore.Update{Ref: to.Prefix() + strings.TrimPrefix(name, from.Prefix()), Any: true, Files: files})
+	}
+
+	data, err := json.Marshal(Promotion{Run: from.Run, Change: from.Change, Commit: from.Commit, Suites: suites})
+	if err != nil {
+		return 0, fmt.Errorf("promote: %w", err)
+	}
+
+	ups = append(ups, gitstore.Update{Ref: to.promotedRefName(), Any: true, Files: map[string][]byte{promotedFile: append(data, '\n')}})
+
+	if _, err := store.Write(ctx, "promote "+strings.Join(suites, ", ")+" of "+from.Prefix()+" to "+to.Prefix(), ups...); err != nil {
+		return 0, err
+	}
+
+	return len(ups) - 1, nil
+}
+
+// ofSuites tells a slice's state or a suite's end of one of the suites; a suite's start is left out,
+// as the run that takes the suites never begins them.
+func ofSuites(id ID, name string, suites []string) bool {
+	if suite, ok := strings.CutPrefix(name, id.EndRef("")); ok {
+		return slices.Contains(suites, suite)
+	}
+
+	suite, _, isState, err := id.sliceOf(name)
+
+	return err == nil && isState && slices.Contains(suites, suite)
 }

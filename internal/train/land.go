@@ -97,7 +97,9 @@ func (t *Trainer) finish(ctx context.Context, r *repo, st State) error {
 
 // promote makes the candidate's run the branch run's at the landed commit, so the branch run plans it
 // no second time, when the branch run passed at the tip the candidate grew from: its plan compared
-// from there. Otherwise the branch run plans the commit itself, from where it last passed.
+// from there. A train that leaves out some of the branch run's suites promotes the ones it ran, and the
+// branch run plans the commit and runs the rest. Otherwise the branch run plans the commit itself, from
+// where it last passed.
 func (t *Trainer) promote(ctx context.Context, c *Candidate) error {
 	target := t.train().Run
 	change := t.Config.Runs[target].Trigger.Branch
@@ -122,8 +124,14 @@ func (t *Trainer) promote(ctx context.Context, c *Candidate) error {
 		return err
 	}
 
-	if err := t.statuses(ctx, c, target); err != nil {
+	suites, all := report.PromotedSuites(t.Config, t.Run, target)
+
+	if err := t.statuses(ctx, c, target, all); err != nil {
 		return err
+	}
+
+	if !all {
+		return t.say("train %d: run %s at %s takes the train's %s (%d records) and runs the rest itself", c.N, target, short(c.Commit), strings.Join(suites, ", "), n)
 	}
 
 	return t.say("train %d: run %s at %s is the train's run (%d records)", c.N, target, short(c.Commit), n)
@@ -131,8 +139,9 @@ func (t *Trainer) promote(ctx context.Context, c *Candidate) error {
 
 const stateSuccess = "success"
 
-// statuses posts the train run's statuses of the landed commit as the branch run's.
-func (t *Trainer) statuses(ctx context.Context, c *Candidate, target string) error {
+// statuses posts the train run's statuses of the landed commit as the branch run's: the run's own only
+// when the train ran all of the branch run's suites, as the branch run's other suites are still to run.
+func (t *Trainer) statuses(ctx context.Context, c *Candidate, target string, all bool) error {
 	from, to := report.RunContext(t.Config, t.Run), report.RunContext(t.Config, target)
 
 	have, err := t.Host.Statuses(ctx, c.Commit)
@@ -142,7 +151,7 @@ func (t *Trainer) statuses(ctx context.Context, c *Candidate, target string) err
 
 	for _, s := range have {
 		rest, ok := strings.CutPrefix(s.Context, from)
-		if !ok || rest != "" && !strings.HasPrefix(rest, "/") {
+		if !ok || rest != "" && !strings.HasPrefix(rest, "/") || rest == "" && !all {
 			continue
 		}
 

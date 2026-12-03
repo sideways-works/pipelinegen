@@ -113,7 +113,7 @@ func dealSuite(ctx context.Context, b buildFlags, out string, stdout io.Writer) 
 	}
 
 	sp, inPlan := suitePlanOf(plan, ok, b.suite)
-	run := inPlan && (len(sp.Selected) > 0 || len(sp.WholeSuite) > 0)
+	run := runsHere(sp, inPlan)
 
 	if err := writeGates(gate, s, sp, run); err != nil {
 		return err
@@ -124,7 +124,7 @@ func dealSuite(ctx context.Context, b buildFlags, out string, stdout io.Writer) 
 			return err
 		}
 
-		return say(stdout, "%s %s: nothing to run for %s\n", ch.Run, ch.ID, b.suite)
+		return say(stdout, "%s %s: %s\n", ch.Run, ch.ID, nothingToRun(sp, b.suite))
 	}
 
 	if err := recordBegan(ctx, store, reportID(ch), b.suite, stdout); err != nil {

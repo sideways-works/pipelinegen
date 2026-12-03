@@ -45,7 +45,8 @@
         "narrowed": {"type": "array", "items": {"$ref": "#/$defs/Narrowed"}},
         "observed_by": {"type": "array", "items": {"type": "string"}, "description": "The correlators whose recordings bind the suite's slices."},
         "unlisted": {"type": "array", "items": {"type": "string"}, "description": "Slices without a list yet, each bound to everything: the plan can't tell what they reach."},
-        "estimate": {"$ref": "#/$defs/Estimate"}
+        "estimate": {"$ref": "#/$defs/Estimate"},
+        "promoted": {"type": "string", "description": "The run whose suite stands for this one, \"<run> <change>\": a train's, landed with only some of the branch run's suites. Its slices and end are that run's, so the suite runs nothing here."}
       }
     },
     "Slice": {

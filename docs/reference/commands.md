@@ -744,6 +744,14 @@ the run's train one step and exits:
      candidate itself, and its records), and its statuses are posted as the
      branch run's. The branch run's build of the commit then finds it run:
      "nothing changed since the main of ...: not run".
+
+     A train that leaves out some of the branch run's suites promotes only
+     the suites it ran: their slices' states and ends, and a record of which
+     they are, but no plan and not the run's own status. The branch run's
+     build of the commit plans it, takes those suites' plans from the train
+     as they ran ("e2e ran in train train-1"), and deals and runs only the
+     rest. The commit passes once those pass too, and the next commit's
+     build waits for that round as for any other.
   2. The candidate is pushed as the branch's tip. The push only moves the
      branch forward, so a branch that moved meanwhile refuses it.
   3. Each pull request is closed with a comment naming its commit, and its

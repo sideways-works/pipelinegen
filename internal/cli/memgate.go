@@ -672,7 +672,7 @@ func shortOfMemoryIn(result string) string {
 // suite's median, so a worker can take more tasks at once when they all have one.
 func sayMemoryCoverage(ctx context.Context, cfg *config.Config, store *gitstore.Store, plan *affected.Plan, out io.Writer) {
 	for _, sp := range plan.Suites {
-		if len(sp.Selected) == 0 {
+		if len(sp.Selected) == 0 || sp.Promoted != "" {
 			continue
 		}
 

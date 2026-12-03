@@ -536,6 +536,10 @@ func rebuildFor(ctx context.Context, cfg *config.Config, ch runs.Change, store *
 // step that writes a run's plan comes here: the plan step of a branch's run and the second step of a
 // proposed change's planning (--from, with or without --emit).
 func startRun(ctx context.Context, store *gitstore.Store, r *report.Reporter, plan *affected.Plan, rb *rebuild) error {
+	if err := adoptPromoted(ctx, store, r.ID, plan); err != nil {
+		return err
+	}
+
 	data, err := json.Marshal(plan)
 	if err != nil {
 		return fmt.Errorf("plan: %w", err)
@@ -557,6 +561,44 @@ func startRun(ctx context.Context, store *gitstore.Store, r *report.Reporter, pl
 		if err := rb.write(ctx, os.Stderr); err != nil {
 			warnf(os.Stderr, "pipelinegen plan: the cold rebuild's answers stay local: %v\n", err)
 		}
+	}
+
+	return nil
+}
+
+// adoptPromoted gives the plan the suites another run's stand for, a landed train's: each as that run
+// planned and ran it, marked promoted, so the suite's steps run nothing and its end is that run's.
+func adoptPromoted(ctx context.Context, store *gitstore.Store, id report.ID, plan *affected.Plan) error {
+	p, ok, err := report.ReadPromotion(ctx, store, id)
+	if err != nil || !ok {
+		return err
+	}
+
+	from, ok, err := readPlan(ctx, store, report.ID{Run: p.Run, Change: p.Change, Commit: p.Commit})
+	if err != nil {
+		return err
+	}
+
+	if !ok {
+		return fmt.Errorf("%w: run %s at %s, promoted to this run, has no plan", report.ErrNoPlan, p.By(), short12(p.Commit))
+	}
+
+	for _, suite := range p.Suites {
+		sp, ok := suitePlan(from, suite)
+		if !ok {
+			sp = affected.SuitePlan{Suite: suite}
+		}
+
+		sp.Promoted = p.By()
+
+		i := slices.IndexFunc(plan.Suites, func(have affected.SuitePlan) bool { return have.Suite == suite })
+		if i < 0 {
+			plan.Suites = append(plan.Suites, sp)
+
+			continue
+		}
+
+		plan.Suites[i] = sp
 	}
 
 	return nil
@@ -1320,6 +1362,12 @@ func summary(p *affected.Plan) string {
 
 	parts := make([]string, 0, len(p.Suites))
 	for _, sp := range p.Suites {
+		if sp.Promoted != "" {
+			parts = append(parts, fmt.Sprintf("%s ran in %s", sp.Suite, sp.Promoted))
+
+			continue
+		}
+
 		parts = append(parts, fmt.Sprintf("%s %d of %d%s%s", sp.Suite, len(sp.Selected), len(sp.Selected)+len(sp.Untouched), causesText(sp), narrowedText(sp)))
 	}
 
@@ -1458,7 +1506,7 @@ func runTree(ctx context.Context, args []string, stdout io.Writer) (err error) {
 		sp, inPlan = suitePlan(plan, b.suite)
 	}
 
-	run := inPlan && (len(sp.Selected) > 0 || len(sp.WholeSuite) > 0)
+	run := runsHere(sp, inPlan)
 
 	if err := writeGates(gate, s, sp, run); err != nil {
 		return err
@@ -1469,7 +1517,7 @@ func runTree(ctx context.Context, args []string, stdout io.Writer) (err error) {
 			return fmt.Errorf("tree: %w", err)
 		}
 
-		return say(stdout, "%s %s: nothing to run for %s\n", ch.Run, ch.ID, b.suite)
+		return say(stdout, "%s %s: %s\n", ch.Run, ch.ID, nothingToRun(sp, b.suite))
 	}
 
 	// a suite job with nothing to run ends at once; one that runs waits before its checkout
@@ -1879,4 +1927,17 @@ func runSliceList(ctx context.Context, args []string, stdout io.Writer) error {
 	}
 
 	return sliceList(batches, n, stdout)
+}
+
+// runsHere tells a planned suite with something to run that no other run's stands for.
+func runsHere(sp affected.SuitePlan, inPlan bool) bool {
+	return inPlan && sp.Promoted == "" && (len(sp.Selected) > 0 || len(sp.WholeSuite) > 0)
+}
+
+func nothingToRun(sp affected.SuitePlan, suite string) string {
+	if sp.Promoted != "" {
+		return suite + " ran in " + sp.Promoted + ": nothing to run"
+	}
+
+	return "nothing to run for " + suite
 }

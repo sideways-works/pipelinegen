@@ -73,24 +73,36 @@ func TestATrainLandsOnABranchRunAndTestsItsSuites(t *testing.T) {
 	if tr.SizeOrDefault() != 2 || tr.Missed() != 20*time.Minute || tr.EveryOrDefault() != 10*time.Minute {
 		t.Errorf("set: size %d, missed %s, every %s", tr.SizeOrDefault(), tr.Missed(), tr.EveryOrDefault())
 	}
+
+	// a train may leave out a suite, which the run it lands on runs itself
+	fewer := strings.Replace(trainConfig("run: main, labels: [train], green: pr", "API: api"),
+		"green: pr}}\n    compare: merged_target\n    select: affected\n    suites: {e2e: {}, unit: {}}\n", "green: pr}}\n    compare: merged_target\n    select: affected\n    suites: {unit: {}}\n", 1)
+	if !strings.HasSuffix(fewer, "suites: {unit: {}}\n") {
+		t.Fatalf("the train's suites weren't replaced:\n%s", fewer)
+	}
+
+	if _, err := Parse([]byte(fewer)); err != nil {
+		t.Errorf("a train with fewer suites: %v", err)
+	}
 }
 
 func TestATrainThatCantStandForItsBranchRunIsRefused(t *testing.T) {
 	ok := "run: main, labels: [train], green: pr"
 
 	cases := map[string]struct{ text, want string }{
-		"no run":            {trainConfig("labels: [train], green: pr", "API: api"), "train needs run"},
-		"an unknown run":    {trainConfig("run: nope, labels: [train], green: pr", "API: api"), `train.run names no run: "nope"`},
-		"a run of changes":  {trainConfig("run: pr, labels: [train], green: pr", "API: api"), "train.run pr is no branch run"},
-		"no labels":         {trainConfig("run: main, green: pr", "API: api"), "train needs labels"},
-		"no green":          {trainConfig("run: main, labels: [train]", "API: api"), "train needs green"},
-		"green is a branch": {trainConfig("run: main, labels: [train], green: main", "API: api"), `train.green "main" is no pull_requests run`},
-		"too long":          {trainConfig("run: main, size: 9, labels: [train], green: pr", "API: api"), "train.size is from 1 to 8"},
-		"every too often":   {trainConfig("run: main, labels: [train], green: pr, every: 30s", "API: api"), "train.every needs a period of a minute or more"},
-		"another compare":   {strings.Replace(trainConfig(ok, "API: api"), "trigger: {train: {"+ok+"}}\n    compare: merged_target", "trigger: {train: {"+ok+"}}\n    compare: last_passed", 1), "a train compares its candidate with the tip it was built on"},
-		"fewer suites":      {strings.Replace(trainConfig(ok, "API: api"), "{train: {"+ok+"}}\n    compare: merged_target\n    select: affected\n    suites: {e2e: {}, unit: {}}", "{train: {"+ok+"}}\n    compare: merged_target\n    select: affected\n    suites: {e2e: {}}", 1), "a train runs the suites of the run it lands on, main: [e2e unit]"},
-		"another select":    {strings.Replace(trainConfig(ok, "API: api"), "{train: {"+ok+"}}\n    compare: merged_target\n    select: affected", "{train: {"+ok+"}}\n    compare: merged_target\n    select: all", 1), "a train selects as the run it lands on does: select affected"},
-		"and a branch":      {strings.Replace(trainConfig(ok, "API: api"), "trigger: {train: {"+ok+"}}", "trigger: {branch: main, train: {"+ok+"}}", 1), "trigger needs exactly one of branch, pull_requests, timer, manual or train"},
+		"no run":              {trainConfig("labels: [train], green: pr", "API: api"), "train needs run"},
+		"an unknown run":      {trainConfig("run: nope, labels: [train], green: pr", "API: api"), `train.run names no run: "nope"`},
+		"a run of changes":    {trainConfig("run: pr, labels: [train], green: pr", "API: api"), "train.run pr is no branch run"},
+		"no labels":           {trainConfig("run: main, green: pr", "API: api"), "train needs labels"},
+		"no green":            {trainConfig("run: main, labels: [train]", "API: api"), "train needs green"},
+		"green is a branch":   {trainConfig("run: main, labels: [train], green: main", "API: api"), `train.green "main" is no pull_requests run`},
+		"too long":            {trainConfig("run: main, size: 9, labels: [train], green: pr", "API: api"), "train.size is from 1 to 8"},
+		"every too often":     {trainConfig("run: main, labels: [train], green: pr, every: 30s", "API: api"), "train.every needs a period of a minute or more"},
+		"another compare":     {strings.Replace(trainConfig(ok, "API: api"), "trigger: {train: {"+ok+"}}\n    compare: merged_target", "trigger: {train: {"+ok+"}}\n    compare: last_passed", 1), "a train compares its candidate with the tip it was built on"},
+		"another run's suite": {strings.Replace(trainConfig(ok, "API: api"), "{branch: main, continuous: true}\n    compare: last_passed\n    select: affected\n    suites: {e2e: {}, unit: {}}", "{branch: main, continuous: true}\n    compare: last_passed\n    select: affected\n    suites: {e2e: {}}", 1), "suite unit isn't the run main's: a train runs only suites of the run it lands on, [e2e]"},
+		"no suites":           {strings.Replace(trainConfig(ok, "API: api"), "{train: {"+ok+"}}\n    compare: merged_target\n    select: affected\n    suites: {e2e: {}, unit: {}}", "{train: {"+ok+"}}\n    compare: merged_target\n    select: affected\n    suites: {}", 1), "a train runs suites of the run it lands on, main: [e2e unit]"},
+		"another select":      {strings.Replace(trainConfig(ok, "API: api"), "{train: {"+ok+"}}\n    compare: merged_target\n    select: affected", "{train: {"+ok+"}}\n    compare: merged_target\n    select: all", 1), "a train selects as the run it lands on does: select affected"},
+		"and a branch":        {strings.Replace(trainConfig(ok, "API: api"), "trigger: {train: {"+ok+"}}", "trigger: {branch: main, train: {"+ok+"}}", 1), "trigger needs exactly one of branch, pull_requests, timer, manual or train"},
 	}
 
 	cfg, err := Parse([]byte(trainConfig(ok, "API: gh")))

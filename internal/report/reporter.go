@@ -585,6 +585,15 @@ func (r *Reporter) Suite(ctx context.Context, suite string) (bool, error) {
 		return false, err
 	}
 
+	// a suite another run's stands for ended there: its end stands, and only the statuses are shown again
+	if p, ok, err := ReadPromotion(ctx, r.Store, r.ID); err != nil {
+		return false, err
+	} else if ok && slices.Contains(p.Suites, suite) {
+		run, err := r.publish(ctx, scope{suites: []string{suite}, run: true})
+
+		return passed(run, []string{suite}), err
+	}
+
 	data, err := encode(endMark{Ended: r.now(), Why: r.Stopped})
 	if err != nil {
 		return false, err

@@ -104,6 +104,9 @@ type SuitePlan struct {
 	// Estimate is the suite's recorded test time for what the plan selected and for every slice, when
 	// the suite keeps a durations file.
 	Estimate *Estimate `json:"estimate,omitempty"`
+	// Promoted names the run whose suite stands for this one, "<run> <change>": a train's, landed with
+	// only some of the branch run's suites. Its slices and end are that run's, so it runs nothing here.
+	Promoted string `json:"promoted,omitempty"`
 
 	slices []bazel.Slice
 }

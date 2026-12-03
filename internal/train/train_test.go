@@ -750,3 +750,57 @@ func TestATitleThatMayNotLandKeepsItsPullRequestOut(t *testing.T) {
 		t.Errorf("titles kept: %v", st.Titles)
 	}
 }
+
+// A train that leaves out a suite of the run it lands on posts only its suites' statuses on the landed
+// commit as that run's: the run's own status waits for the suite the train left out.
+func TestATrainWithFewerSuitesLandsWithoutTheRunsStatus(t *testing.T) {
+	w := newWorld(t)
+
+	text := strings.Replace(trainConfig, "unit: {tag: slice-unit, run_slice: ci/unit-slice.yml}", "unit: {tag: slice-unit, run_slice: ci/unit-slice.yml}\n  stripe: {tag: slice-stripe, run_slice: ci/stripe-slice.yml}", 1)
+	text = strings.Replace(text, "select: affected\n    suites: {unit: {}}\n  train:", "select: affected\n    suites: {unit: {}, stripe: {}}\n  train:", 1)
+
+	cfg, err := config.Parse([]byte(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	w.cfg = cfg
+
+	base := w.tip("main")
+	w.mainRan(base)
+	w.pr(1, map[string]string{"a.txt": "a1\n"})
+
+	w.step()
+
+	c := w.state().Train
+	if c == nil {
+		t.Fatalf("no train:\n%s", w.stdout.String())
+	}
+
+	w.ran(c.ID("train"), true)
+	w.step()
+
+	if got := w.tip("main"); got != c.Commit {
+		t.Fatalf("main is at %s, not the candidate %s\n%s", got, c.Commit, w.stdout.String())
+	}
+
+	if !strings.Contains(w.stdout.String(), "run main at "+c.Commit[:12]+" takes the train's unit (") {
+		t.Errorf("the train's log:\n%s", w.stdout.String())
+	}
+
+	if state, err := report.RunState(t.Context(), storetest.Open(t, w.store), w.cfg, report.ID{Run: "main", Change: "main", Commit: c.Commit}); err != nil || state != "" {
+		t.Errorf("run main plans the landed commit itself: %q %v", state, err)
+	}
+
+	if s := w.host.status(c.Commit, "pipelinegen/main"); s.State != "" {
+		t.Errorf("main's status on the landed commit before stripe ran: %+v", s)
+	}
+
+	if s := w.host.status(c.Commit, "pipelinegen/main/unit"); s.State != "success" || !strings.HasPrefix(s.Description, "train 1: ") {
+		t.Errorf("main's unit status on the landed commit: %+v", s)
+	}
+
+	if got := w.host.closed["pr-1"]; !strings.Contains(got, "by train 1") {
+		t.Errorf("pr-1 closed with %q", got)
+	}
+}

@@ -9,6 +9,7 @@ minor version may change the config or the protocol.
 
 ### Added
 
+- A train run may leave out suites of the run it lands on, such as those that need secrets a pull request's code must not hold. It promotes only the suites it ran, with their statuses but not the run's: the branch run's build of the landed commit plans it, takes those suites as the train ran them (`promoted` in the plan, "ran in train ..."), runs only the rest, and passes once they pass
 - `train.titles: {match, max}`: a pull request whose title doesn't match or is too long joins no train, since its title lands as the commit's message; its head gets one failed status of the train run saying why, and it joins once renamed
 - `wait job --minutes <n>`: a task that says how long it runs keeps its cores booked that long and half again, not a job's ten minutes; pipelinegen's own gate and proof tasks use it to ask the shared workers' broker for what they use
 

@@ -10,7 +10,7 @@ import (
 )
 
 // validateTrain checks a train run against the branch run it lands on: the candidate's run stands for
-// the branch run's at the commit it lands, so it tests the same suites with the same selection.
+// the branch run's at the commit it lands, so it tests suites of the branch run's with the same selection.
 func (c *Config) validateTrain(where string, r Run, bad func(string, ...any)) {
 	tr := r.Trigger.Train
 
@@ -91,8 +91,16 @@ func (c *Config) validateTrainTarget(where string, r, target Run, bad func(strin
 		bad("%s: train.green %s takes pull requests into %s, and the train lands on %s", where, tr.Green, green.Trigger.PullRequests.Base, target.Trigger.Branch)
 	}
 
-	if !slices.Equal(slices.Sorted(maps.Keys(r.Suites)), slices.Sorted(maps.Keys(target.Suites))) {
-		bad("%s: a train runs the suites of the run it lands on, %s: %v", where, tr.Run, slices.Sorted(maps.Keys(target.Suites)))
+	// a train may leave out suites, such as those that need secrets a pull request's code must not
+	// hold: the run it lands on runs them on the landed commit
+	if len(r.Suites) == 0 {
+		bad("%s: a train runs suites of the run it lands on, %s: %v", where, tr.Run, slices.Sorted(maps.Keys(target.Suites)))
+	}
+
+	for _, s := range slices.Sorted(maps.Keys(r.Suites)) {
+		if _, ok := target.Suites[s]; !ok {
+			bad("%s: suite %s isn't the run %s's: a train runs only suites of the run it lands on, %v", where, s, tr.Run, slices.Sorted(maps.Keys(target.Suites)))
+		}
 	}
 
 	if r.Select != target.Select {
