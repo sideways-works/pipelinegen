@@ -1,0 +1,11 @@
+{
+  "label": "internal/batch/batch_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T03:26:07.21341776Z",
+  "seconds": 0.476682766,
+  "recorded": true,
+  "cpu_seconds": 1.0853510000000028,
+  "cpu_wall": 0.476682766,
+  "cpu_stall": 0.004105000000000025,
+  "peak_mb": 237
+}

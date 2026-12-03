@@ -1,0 +1,11 @@
+{
+  "label": "internal/lists/partial_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T03:26:07.221450229Z",
+  "seconds": 5.53,
+  "recorded": true,
+  "cpu_seconds": 13.910603999999694,
+  "cpu_wall": 9.978914473,
+  "cpu_stall": 0.07157000000000124,
+  "peak_mb": 607
+}
