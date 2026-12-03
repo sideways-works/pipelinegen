@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/writeonce_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:41:49.805931395Z",
+  "seconds": 2.52,
+  "recorded": true,
+  "cpu_seconds": 3.1878209999999854,
+  "cpu_wall": 2.699029044,
+  "cpu_stall": 0.013173000000001878,
+  "peak_mb": 473
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/newtest_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:32:10.472679943Z",
+  "seconds": 104.071455194,
+  "recorded": true,
+  "cpu_seconds": 824.768981,
+  "cpu_wall": 104.071455194,
+  "cpu_stall": 20.716093,
+  "peak_mb": 5686
+}

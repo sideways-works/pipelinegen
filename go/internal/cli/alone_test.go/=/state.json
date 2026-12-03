@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/alone_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:41:49.786204057Z",
+  "seconds": 27.78,
+  "recorded": true,
+  "cpu_seconds": 102.10887000000002,
+  "cpu_wall": 28.724897913,
+  "cpu_stall": 1.1604979999999996,
+  "peak_mb": 1661
+}

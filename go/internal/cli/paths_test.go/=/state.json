@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/paths_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:56:13.833103623Z",
+  "seconds": 11.09,
+  "recorded": true,
+  "cpu_seconds": 25.139433999999937,
+  "cpu_wall": 11.571887967,
+  "cpu_stall": 0.09820900000000066,
+  "peak_mb": 759
+}

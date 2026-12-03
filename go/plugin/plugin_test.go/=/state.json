@@ -1,0 +1,11 @@
+{
+  "label": "plugin/plugin_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:32:10.482333956Z",
+  "seconds": 0.25,
+  "recorded": true,
+  "cpu_seconds": 1.9553329999998823,
+  "cpu_wall": 0.90063674,
+  "cpu_stall": 0.019823999999999842,
+  "peak_mb": 634
+}

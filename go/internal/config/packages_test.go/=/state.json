@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/packages_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:41:49.802985565Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.32685399999991205,
+  "cpu_wall": 0.15354847,
+  "cpu_stall": 0.0020729999999957727,
+  "peak_mb": 415
+}

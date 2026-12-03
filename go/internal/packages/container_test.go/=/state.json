@@ -1,0 +1,18 @@
+{
+  "label": "internal/packages/container_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:32:10.479772456Z",
+  "seconds": 0.876344262,
+  "recorded": true,
+  "cannot_tell": [
+    {
+      "plugin": "correlators",
+      "reason": "3 tests ran and nothing was recorded",
+      "since": "2026-12-02T23:32:10.479829788Z"
+    }
+  ],
+  "cpu_seconds": 2.0025690000002214,
+  "cpu_wall": 0.876344262,
+  "cpu_stall": 0.009231999999997242,
+  "peak_mb": 460
+}

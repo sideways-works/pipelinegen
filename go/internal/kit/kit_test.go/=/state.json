@@ -1,0 +1,11 @@
+{
+  "label": "internal/kit/kit_test.go",
+  "state": "passed",
+  "updated": "2026-12-02T23:56:13.837496232Z",
+  "seconds": 32.48,
+  "recorded": true,
+  "cpu_seconds": 37.42865699999993,
+  "cpu_wall": 32.732758334,
+  "cpu_stall": 0.08759000000000228,
+  "peak_mb": 496
+}
