@@ -1,0 +1,12 @@
+{
+  "label": "internal/kit/unrecorded_test.go",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-go",
+  "updated": "2026-12-03T07:26:43.901006326Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 52377 MB free less 6081 MB granted lately, pressure 0.1%, for 6399 MB asked; 18.8 of 24.0 cores granted lately, CPU pressure 52.8%, for 17.2 cores asked, 9.0 kept for \"main  go batch 1\", waiting 1h0m0s, after waiting 1h0m0s"
+    }
+  ]
+}

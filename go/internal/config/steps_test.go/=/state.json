@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/steps_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T07:42:38.823984819Z",
+  "seconds": 0.250042292,
+  "recorded": true,
+  "cpu_seconds": 0.3572119999998904,
+  "cpu_wall": 0.250042292,
+  "cpu_stall": 0.031086000000001945,
+  "peak_mb": 436
+}
