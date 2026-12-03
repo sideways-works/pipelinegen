@@ -1,0 +1,12 @@
+{
+  "label": "internal/affected/walked_test.go",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/nightly-go",
+  "updated": "2026-12-03T03:20:25.492479306Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 44187 MB free less 0 MB granted lately, pressure 0.0%, for 4904 MB asked; 22.7 of 24.0 cores granted lately, CPU pressure 4.8%, for 15.4 cores asked, 5.2 kept for \"nightly  go batch 0\", waiting 1h8m0s, after waiting 1h0m0s"
+    }
+  ]
+}
