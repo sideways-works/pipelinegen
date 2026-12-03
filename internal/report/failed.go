@@ -65,7 +65,7 @@ func (r *Reporter) roundFailed(ctx context.Context) error {
 		return nil
 	}
 
-	up, err := RoundUpdate(r.ID, RoundFailed, r.URL, "")
+	up, err := RoundUpdate(r.ID, RoundFailed, By{JobURL: r.URL}, "")
 	if err != nil {
 		return err
 	}

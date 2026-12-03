@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"io"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -180,7 +181,7 @@ func TestAPlanningBuildOfACommitPlannedBeforeHandsNothingOn(t *testing.T) {
 	}
 
 	first := filepath.Join(t.TempDir(), "handoff")
-	if err := planGated(t.Context(), first, ch, w.store, writePlan); err != nil {
+	if err := planGated(t.Context(), first, ch, w.store, io.Discard, writePlan); err != nil {
 		t.Fatal(err)
 	}
 
@@ -194,11 +195,72 @@ func TestAPlanningBuildOfACommitPlannedBeforeHandsNothingOn(t *testing.T) {
 
 	// planning a commit planned before writes nothing, and says so
 	again := filepath.Join(t.TempDir(), "handoff")
-	if err := planGated(t.Context(), again, ch, w.store, func() error { return nil }); err != nil {
+	if err := planGated(t.Context(), again, ch, w.store, io.Discard, func() error { return nil }); err != nil {
 		t.Fatal(err)
 	}
 
 	if got := readFile(t, filepath.Join(again, "gate.json")); got != "[]\n" {
 		t.Fatalf("a build of a commit planned before: gate %q", got)
+	}
+}
+
+// The build that planned a commit, tried again before any suite of it began, hands its plan on again
+// and plans nothing; another build of the commit, or the same once a suite began, hands nothing on.
+func TestABuildTriedAgainBeforeItsSuitesBeganHandsItsPlanOnAgain(t *testing.T) {
+	w := newContinuousWorld(t)
+	ch := w.change(w.first)
+	id := reportID(ch)
+
+	if _, err := report.RecordRound(t.Context(), w.store, id, report.RoundPlanning, report.By{Build: "piperun/main/commit.1"}, ""); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := report.WritePlan(t.Context(), w.store, id, []byte(`{"head": "`+w.first+`", "suites": [{"suite": "e2e"}]}`)); err != nil {
+		t.Fatal(err)
+	}
+
+	// the first attempt's failure ended the suite, long before the build was tried again
+	if _, err := pastStore(t, w.store).Write(t.Context(), "end", gitstore.Update{Ref: id.EndRef("e2e"), Any: true, Files: map[string][]byte{"end.json": []byte("{}\n")}}); err != nil {
+		t.Fatal(err)
+	}
+
+	if r, ok, err := newestRound(t.Context(), w.store, w.cfg, ch); err != nil || !ok || !r.ended {
+		t.Fatalf("the failed attempt's round: %+v %v %v", r, ok, err)
+	}
+
+	// a build that doesn't hand the plan on again plans, and planning finds the plan there
+	var planned int
+
+	gate := func(build string) string {
+		t.Helper()
+		t.Setenv(envPiperunBuild, build)
+
+		dir := filepath.Join(t.TempDir(), "handoff")
+		if err := planGated(t.Context(), dir, ch, w.store, io.Discard, func() error { planned++; return nil }); err != nil {
+			t.Fatal(err)
+		}
+
+		return readFile(t, filepath.Join(dir, "gate.json"))
+	}
+
+	if got := gate("piperun/main/commit.1"); got != "[\"1\"]\n" || planned != 0 {
+		t.Errorf("the same build, tried again: gate %q, planned %d times", got, planned)
+	}
+
+	if got := gate("piperun/main/manual.2"); got != "[]\n" {
+		t.Errorf("another build of the commit: gate %q", got)
+	}
+
+	if err := report.RecordBegan(t.Context(), w.store, id, "e2e", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	// a suite that began after its end runs: the round goes on
+	if r, ok, err := newestRound(t.Context(), w.store, w.cfg, ch); err != nil || !ok || r.ended {
+		t.Fatalf("the round of the attempt tried again: %+v %v %v", r, ok, err)
+	}
+
+	if got := gate("piperun/main/commit.1"); got != "[]\n" {
+		t.Errorf("the same build once a suite began: gate %q", got)
 	}
 }

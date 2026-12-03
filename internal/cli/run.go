@@ -231,7 +231,7 @@ func planBranchGated(ctx context.Context, cfg *config.Config, ch runs.Change, st
 		return err
 	}
 
-	return planGated(ctx, gate, ch, store, func() error {
+	return planGated(ctx, gate, ch, store, stdout, func() error {
 		return planAfter(ctx, cfg, ch, store, trigger, cache, bdPath, stdout, prior)
 	})
 }
@@ -308,10 +308,17 @@ func planFromGated(ctx context.Context, cfg *config.Config, ch runs.Change, stor
 	return writeGate(filepath.Join(gate, "gate.json"), true)
 }
 
-func planGated(ctx context.Context, gate string, ch runs.Change, store *gitstore.Store, plan func() error) error {
+func planGated(ctx context.Context, gate string, ch runs.Change, store *gitstore.Store, stdout io.Writer, plan func() error) error {
 	_, before, err := readPlan(ctx, store, reportID(ch))
 	if err != nil {
 		return err
+	}
+
+	if before {
+		again, err := retriedUndealt(ctx, store, ch, stdout)
+		if err != nil || again {
+			return errors.Join(err, writeHandOffGate(gate, ch, again))
+		}
 	}
 
 	if err := plan(); err != nil {
@@ -341,6 +348,66 @@ func writeHandOffGate(dir string, ch runs.Change, planned bool) error {
 	}
 
 	return nil
+}
+
+// envPiperunBuild is a piperun build's key, the same across its attempts and its retries.
+const envPiperunBuild = "PIPERUN_BUILD"
+
+// buildKey is the build a step runs in, the same across its attempts: piperun's build key, else the
+// build's page.
+func buildKey() string {
+	if b := os.Getenv(envPiperunBuild); b != "" {
+		return b
+	}
+
+	return os.Getenv(envJobURL)
+}
+
+// roundBy is the build that writes a round's record.
+func roundBy() report.By { return report.By{JobURL: os.Getenv(envJobURL), Build: buildKey()} }
+
+// retriedUndealt tells a commit this very build planned before, an attempt that ended before any suite began,
+// such as one a runner retries: its plan is handed on again, and nothing is planned twice. Another
+// build of the commit hands nothing on, as a suite would run twice beside the first build's.
+func retriedUndealt(ctx context.Context, store *gitstore.Store, ch runs.Change, stdout io.Writer) (bool, error) {
+	key := buildKey()
+	if key == "" {
+		return false, nil
+	}
+
+	rounds, err := report.Rounds(ctx, store, ch.Run, ch.ID)
+	if err != nil {
+		return false, err
+	}
+
+	ref, ok := rounds[short12(ch.Commit)].Records[report.RoundPlanning]
+	if !ok {
+		return false, nil
+	}
+
+	rec, err := report.ReadRound(ctx, store, ref)
+	if err != nil || rec.Build != key {
+		return false, err
+	}
+
+	id := reportID(ch)
+
+	refs, err := store.List(ctx, id.Prefix())
+	if err != nil {
+		return false, err
+	}
+
+	for name := range refs {
+		if strings.HasPrefix(name, id.BeganRef("")) {
+			return false, nil
+		}
+	}
+
+	if ended, err := endedByHand(ctx, store, id); err != nil || ended {
+		return false, err
+	}
+
+	return true, say(stdout, "%s %s: this build planned it before and no suite began: its plan is handed on again\n", ch.Run, short12(ch.Commit))
 }
 
 // planOneStep plans and writes the plan in one step: only for a branch's change, whose code is trusted.

@@ -347,7 +347,7 @@ func beginPlanning(ctx context.Context, ch runs.Change, store *gitstore.Store, s
 		over = ref.Commit
 	}
 
-	if _, err := report.RecordRound(ctx, store, id, report.RoundStarted, os.Getenv(envJobURL), over); err != nil {
+	if _, err := report.RecordRound(ctx, store, id, report.RoundStarted, roundBy(), over); err != nil {
 		warnf(os.Stderr, "pipelinegen plan: %s %s: the record that its planning began isn't written, so the sweep may plan it too: %v\n", ch.Run, ch.ID, err)
 
 		return nil

@@ -44,12 +44,20 @@ type RoundRecord struct {
 	Commit string    `json:"commit"`
 	At     time.Time `json:"at"`
 	JobURL string    `json:"job_url,omitempty"`
+	// Build is the build that wrote the record, the same across its attempts.
+	Build string `json:"build,omitempty"`
+}
+
+// By is the build that writes a round's record: its page, and its key, the same across its attempts.
+type By struct {
+	JobURL string
+	Build  string
 }
 
 // RecordRound writes the round's record create-only and returns its version, or ErrRoundRecorded;
 // over, when set, is the version the record must have instead.
-func RecordRound(ctx context.Context, store *gitstore.Store, id ID, kind, jobURL, over string) (string, error) {
-	up, err := RoundUpdate(id, kind, jobURL, over)
+func RecordRound(ctx context.Context, store *gitstore.Store, id ID, kind string, by By, over string) (string, error) {
+	up, err := RoundUpdate(id, kind, by, over)
 	if err != nil {
 		return "", err
 	}
@@ -64,12 +72,12 @@ func RecordRound(ctx context.Context, store *gitstore.Store, id ID, kind, jobURL
 
 // RoundUpdate is the write of a record of the round of id, for a writer
 // that writes it with others in one write.
-func RoundUpdate(id ID, kind, jobURL, over string) (gitstore.Update, error) {
+func RoundUpdate(id ID, kind string, by By, over string) (gitstore.Update, error) {
 	if err := id.Check(); err != nil {
 		return gitstore.Update{}, err
 	}
 
-	data, err := json.Marshal(RoundRecord{Commit: id.Commit, At: time.Now().UTC().Truncate(time.Second), JobURL: jobURL})
+	data, err := json.Marshal(RoundRecord{Commit: id.Commit, At: time.Now().UTC().Truncate(time.Second), JobURL: by.JobURL, Build: by.Build})
 	if err != nil {
 		return gitstore.Update{}, fmt.Errorf("round: %w", err)
 	}
@@ -121,4 +129,20 @@ func Rounds(ctx context.Context, store *gitstore.Store, run, change string) (map
 	}
 
 	return out, nil
+}
+
+// ReadRound reads a round's record at its version.
+func ReadRound(ctx context.Context, store *gitstore.Store, ref gitstore.Ref) (RoundRecord, error) {
+	var r RoundRecord
+
+	data, ok, err := store.File(ctx, ref.Commit, roundFile)
+	if err != nil || !ok {
+		return r, err
+	}
+
+	if err := json.Unmarshal(data, &r); err != nil {
+		return r, fmt.Errorf("round: %w", err)
+	}
+
+	return r, nil
 }

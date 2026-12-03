@@ -42,7 +42,7 @@ func sweepLeavesAHeadBeingPlanned(t *testing.T) {
 
 	root, s, id := missedHead(t)
 
-	if _, err := report.RecordRound(t.Context(), s, id, report.RoundStarted, "", ""); err != nil {
+	if _, err := report.RecordRound(t.Context(), s, id, report.RoundStarted, report.By{}, ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -60,7 +60,7 @@ func sweepLeavesAHeadBeingPlanned(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := report.RecordRound(t.Context(), pastStore(t, s), id, report.RoundStarted, "", ref.Commit); err != nil {
+	if _, err := report.RecordRound(t.Context(), pastStore(t, s), id, report.RoundStarted, report.By{}, ref.Commit); err != nil {
 		t.Fatal(err)
 	}
 
@@ -90,7 +90,7 @@ func sweepTakesUpEndedPlanning(t *testing.T) {
 
 	root, s, id := missedHead(t)
 
-	if _, err := report.RecordRound(t.Context(), s, id, report.RoundStarted, "", ""); err != nil {
+	if _, err := report.RecordRound(t.Context(), s, id, report.RoundStarted, report.By{}, ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -161,7 +161,7 @@ func TestAPlanningBuildThatEndsWithoutAPlanLetsTheHeadGo(t *testing.T) {
 func TestTheSweepHandsAPlannedHeadOnAgainWhatever(t *testing.T) {
 	root, s, head, _ := stalledHead(t)
 
-	if _, err := report.RecordRound(t.Context(), s, report.ID{Run: "pr", Change: "pr-9", Commit: head, PR: 9}, report.RoundStarted, "", ""); err != nil {
+	if _, err := report.RecordRound(t.Context(), s, report.ID{Run: "pr", Change: "pr-9", Commit: head, PR: 9}, report.RoundStarted, report.By{}, ""); err != nil {
 		t.Fatal(err)
 	}
 

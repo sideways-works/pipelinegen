@@ -516,7 +516,7 @@ func TestABuildThatDiedBeforeItsPlan(t *testing.T) {
 	w.cfg = loadConfig(t, w.root)
 
 	died := w.first
-	if _, err := report.RecordRound(t.Context(), w.store, reportID(w.change(died)), report.RoundStarted, "", ""); err != nil {
+	if _, err := report.RecordRound(t.Context(), w.store, reportID(w.change(died)), report.RoundStarted, report.By{}, ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -568,7 +568,7 @@ func TestAFailedPlanEndsItsRound(t *testing.T) {
 	}
 
 	failed := w.first
-	if _, err := report.RecordRound(t.Context(), w.store, reportID(w.change(failed)), report.RoundStarted, "", ""); err != nil {
+	if _, err := report.RecordRound(t.Context(), w.store, reportID(w.change(failed)), report.RoundStarted, report.By{}, ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -586,7 +586,7 @@ func TestAFailedPlanEndsItsRound(t *testing.T) {
 	// the store's records tell time to the second
 	time.Sleep(1100 * time.Millisecond)
 
-	if _, err := report.RecordRound(t.Context(), w.store, reportID(w.change(failed)), report.RoundPlanning, "", ""); err != nil {
+	if _, err := report.RecordRound(t.Context(), w.store, reportID(w.change(failed)), report.RoundPlanning, report.By{}, ""); err != nil {
 		t.Fatal(err)
 	}
 

@@ -421,7 +421,7 @@ func (sw sweep) take(ctx context.Context, run string, h runs.Head) ([]gitstore.U
 	// planning that ended without a plan.
 	if err == nil && !planned {
 		var round gitstore.Update
-		if round, err = report.RoundUpdate(id, report.RoundStarted, "", began.Commit); err == nil {
+		if round, err = report.RoundUpdate(id, report.RoundStarted, report.By{}, began.Commit); err == nil {
 			ups = append(ups, round)
 		}
 	}

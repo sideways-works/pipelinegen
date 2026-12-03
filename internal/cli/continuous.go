@@ -119,8 +119,14 @@ func newestRound(ctx context.Context, store *gitstore.Store, cfg *config.Config,
 
 	r.ended = true
 
+	// a suite that began after its end, its build tried again, runs
 	for _, sp := range plan.Suites {
-		if _, ok := refs[id.EndRef(sp.Suite)]; !ok && cfg.RunCovers(ch.Run, sp.Suite) {
+		end, ok := refs[id.EndRef(sp.Suite)]
+		if began, again := refs[id.BeganRef(sp.Suite)]; again && ok && end.Time.Before(began.Time) {
+			ok = false
+		}
+
+		if !ok && cfg.RunCovers(ch.Run, sp.Suite) {
 			r.ended = false
 		}
 	}
@@ -310,7 +316,7 @@ func (d *decider) plans(ctx context.Context) (again, run bool, err error) {
 		return false, true, say(d.stdout, "%s %s: the newest of %s, and no round in progress: planning\n", d.ch.Run, short12(d.ch.Commit), d.branch)
 	}
 
-	d.planned, err = report.RecordRound(ctx, d.store, reportID(d.ch), report.RoundPlanning, os.Getenv(envJobURL), d.planned)
+	d.planned, err = report.RecordRound(ctx, d.store, reportID(d.ch), report.RoundPlanning, roundBy(), d.planned)
 
 	switch {
 	case errors.Is(err, report.ErrRoundRecorded):
@@ -346,7 +352,7 @@ func (d *decider) newest(ctx context.Context) (bool, error) {
 func (d *decider) start(ctx context.Context) (bool, error) {
 	id := reportID(d.ch)
 
-	_, err := report.RecordRound(ctx, d.store, id, report.RoundStarted, os.Getenv(envJobURL), "")
+	_, err := report.RecordRound(ctx, d.store, id, report.RoundStarted, roundBy(), "")
 	if !errors.Is(err, report.ErrRoundRecorded) {
 		if err == nil {
 			roundStep(d.ch.Commit, "recorded")
@@ -366,7 +372,7 @@ func (d *decider) start(ctx context.Context) (bool, error) {
 		return false, say(d.stdout, "%s %s: nothing changed since the %s of %s: not run\n", d.ch.Run, short12(d.ch.Commit), d.ch.Run, short12(d.ch.Commit))
 	}
 
-	if _, err := report.RecordRound(ctx, d.store, id, report.RoundStarted, os.Getenv(envJobURL), own.Records[report.RoundStarted].Commit); err != nil {
+	if _, err := report.RecordRound(ctx, d.store, id, report.RoundStarted, roundBy(), own.Records[report.RoundStarted].Commit); err != nil {
 		return false, err
 	}
 
