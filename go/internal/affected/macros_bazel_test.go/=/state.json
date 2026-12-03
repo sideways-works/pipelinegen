@@ -1,0 +1,11 @@
+{
+  "label": "internal/affected/macros_bazel_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T22:45:30.919916763Z",
+  "seconds": 14.35,
+  "recorded": true,
+  "cpu_seconds": 26.12197,
+  "cpu_wall": 14.84464242,
+  "cpu_stall": 1.455024,
+  "peak_mb": 693
+}

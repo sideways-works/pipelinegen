@@ -1,0 +1,10 @@
+{
+  "label": "//:lint",
+  "state": "passed",
+  "updated": "2026-12-03T22:10:42.766420429Z",
+  "seconds": 61.456958889,
+  "cpu_seconds": 337.526,
+  "cpu_wall": 61.462817874,
+  "cpu_stall": 12.659692,
+  "peak_mb": 1785
+}

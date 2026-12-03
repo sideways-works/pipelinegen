@@ -1,0 +1,11 @@
+{
+  "label": "internal/depsrepo/stub_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T22:31:52.966658863Z",
+  "seconds": 9.89,
+  "recorded": true,
+  "cpu_seconds": 24.123785999999882,
+  "cpu_wall": 11.098201519,
+  "cpu_stall": 0.10913599999999946,
+  "peak_mb": 833
+}

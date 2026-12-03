@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/pins_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T22:50:10.393536777Z",
+  "seconds": 0.162568433,
+  "recorded": true,
+  "cpu_seconds": 0.32602500000029977,
+  "cpu_wall": 0.162568433,
+  "cpu_stall": 0.002710999999990804,
+  "peak_mb": 445
+}

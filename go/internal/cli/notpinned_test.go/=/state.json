@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/notpinned_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T22:31:52.962641493Z",
+  "seconds": 0.11,
+  "recorded": true,
+  "cpu_seconds": 0.6647990000000163,
+  "cpu_wall": 0.461810011,
+  "cpu_stall": 0.0016169999999995355,
+  "peak_mb": 401
+}
