@@ -193,8 +193,8 @@
       "kind": "forge",
       "repository": "https://github.com/sideways-works/pipelinegen-plugins",
       "path": "forge/github",
-      "version": "v0.6.0",
-      "sums": "7104fdb879b315ab25ebdb249a6ea36faa096329369c0a6f6882c167c1cb61ff"
+      "version": "v0.6.1",
+      "sums": "f751496c4ea75935a6899865c9c6b8bdfcf3d97c03e8fce4942fa7d4f264000f"
     }
   ],
   "config_files": [

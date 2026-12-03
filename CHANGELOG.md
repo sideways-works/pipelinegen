@@ -37,6 +37,7 @@ minor version may change the config or the protocol.
 
 ### Fixed
 
+- once_per_ready reads a pull request's last ready time from every page of its timeline (forge/github v0.6.1, now pinned): a pull request with more than 100 timeline events was taken as last marked ready long ago and refused for any run since, however often it was marked ready again
 - The sweep takes up a head with no plan at once when its pull request changed since the sweep last took it up, such as one marked ready again after a run left it out: it waited for its own plan, which never comes for a commit its build has seen, and then for its mark's doubling wait, hours after a few refusals
 
 - A continuous run's build tried again after it planned a commit and failed before any suite began (a piperun retry) hands its plan on again instead of saying nothing changed and running no suite. Only the build that planned it does so (`PIPERUN_BUILD`, else `PIPELINEGEN_JOB_URL`, now in the round's records), and a suite that began after its earlier end keeps the round going
