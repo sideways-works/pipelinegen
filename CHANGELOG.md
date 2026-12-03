@@ -36,6 +36,8 @@ minor version may change the config or the protocol.
 
 ### Fixed
 
+- The sweep takes up a head with no plan at once when its pull request changed since the sweep last took it up, such as one marked ready again after a run left it out: it waited for its own plan, which never comes for a commit its build has seen, and then for its mark's doubling wait, hours after a few refusals
+
 - A continuous run's build tried again after it planned a commit and failed before any suite began (a piperun retry) hands its plan on again instead of saying nothing changed and running no suite. Only the build that planned it does so (`PIPERUN_BUILD`, else `PIPELINEGEN_JOB_URL`, now in the round's records), and a suite that began after its earlier end keeps the round going
 - A step that names its change by `PIPELINEGEN_CHANGE`, `_COMMIT` and `_PR` treats a pull request's as proposed, as a run file or trigger does, so its memory and peaks are never recorded as a trusted run's
 - A head the sweep listed to hand on again is judged again right before it is handed on (`unplanned --still`): a suite build that began while the sweep's write step waited for a worker no longer gets a second full run beside it

@@ -543,3 +543,46 @@ func TestAHeadWhoseSuiteBeganWhileItsHandOffWaitedIsNotHandedOn(t *testing.T) {
 		t.Fatalf("10 isn't handed on: %v", err)
 	}
 }
+
+// A head the sweep took up with no plan, such as one a run left out, waits while its pull request stays
+// as it was, and is taken up at once when the pull request changed since, such as when it was marked
+// ready again: no plan of its own comes for a commit its build has seen.
+func TestAnUnplannedHeadIsTakenUpAgainOnceItsPullRequestChanged(t *testing.T) {
+	for name, c := range map[string]struct {
+		updated time.Duration
+		want    string
+	}{
+		"unchanged":          {-3 * time.Hour, "taken up 2 times"},
+		"marked ready again": {-time.Minute, "no plan: plan it"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root, _, s := runEnv(t)
+
+			cfg := strings.Replace(readFile(t, filepath.Join(root, "pipelinegen.yaml")),
+				"pull_requests: {base: main, draft: false}", "pull_requests: {base: main, draft: false, missed_after: 1h}", 1)
+			writeFile(t, filepath.Join(root, "pipelinegen.yaml"), cfg)
+
+			head := pushHead(t, strings.TrimPrefix(s.Remote, "file://"), 9)
+			id := report.ID{Run: "pr", Change: "pr-9", Commit: head, PR: 9}
+
+			mark := fmt.Sprintf(`{"at": %q, "times": 2}`, time.Now().Add(-2*time.Hour).UTC().Format(time.RFC3339))
+			if _, err := s.Write(t.Context(), "mark", gitstore.Update{Ref: report.SweptRef(id), Any: true, Files: map[string][]byte{"swept.json": []byte(mark)}}); err != nil {
+				t.Fatal(err)
+			}
+
+			api := httptest.NewServer(openPulls{openPull(9, head, time.Now().Add(c.updated), false, "o/r")})
+			t.Cleanup(api.Close)
+			t.Setenv(envAPIURL, api.URL)
+
+			stdout, out := sweepOnce(t, root, t.TempDir())
+			if !strings.Contains(stdout, "#9 "+head[:12]+": "+c.want) {
+				t.Fatalf("the sweep:\n%s", stdout)
+			}
+
+			_, err := os.Stat(filepath.Join(out, "plan", "9"))
+			if planned := err == nil; planned != (c.want == "no plan: plan it") {
+				t.Errorf("handed to its plan: %v\n%s", planned, stdout)
+			}
+		})
+	}
+}

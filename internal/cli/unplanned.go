@@ -364,12 +364,21 @@ func (sw sweep) take(ctx context.Context, run string, h runs.Head) ([]gitstore.U
 	dir := headDir(h)
 	markRef := report.SweptRef(id)
 	mark := sw.marks[markRef]
+	_, planned := sw.refs[id.PlanRef()]
+
+	// a head with no plan whose pull request changed since it was last taken up, such as one marked ready
+	// again, is taken up afresh: what kept it out may be gone, and no plan of its own comes for a commit
+	// its build has seen
+	afresh := !planned && !mark.At.IsZero() && h.Updated.After(mark.At)
+	if afresh {
+		// counted from nothing, written over the mark as read
+		mark = swept{commit: mark.commit}
+	}
 
 	if held, why := sw.held(mark); held {
 		return nil, false, say(sw.stdout, "%s %s: %s\n", h.Label(), short12(h.Commit), why)
 	}
 
-	_, planned := sw.refs[id.PlanRef()]
 	began, planning := sw.refs[id.RoundRef(report.RoundStarted)]
 
 	// a head whose plan is on its way, however slow, is its build's: only
@@ -385,7 +394,7 @@ func (sw sweep) take(ctx context.Context, run string, h runs.Head) ([]gitstore.U
 	var err error
 
 	switch {
-	case !planned && !sw.byForge && sw.now.Sub(h.Updated) < sw.wait:
+	case !planned && !sw.byForge && !afresh && sw.now.Sub(h.Updated) < sw.wait:
 		return nil, false, say(sw.stdout, "%s %s: waits for its own plan\n", h.Label(), short12(h.Commit))
 	case !planned && sw.byForge:
 		if err = handOff(sw.cfg, id, h, filepath.Join(sw.out, sweepPlanDir, dir)); err == nil {

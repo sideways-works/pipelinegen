@@ -686,7 +686,12 @@ for `missed_after` again, twice as long after every time: its own builds
 may still be on their way (a suite build waiting in a serial group's queue
 writes nothing yet). After three times, a head that still has no plan, or
 no suite begun, is left for good, and its run status says so once. A
-head that is no longer open loses its mark.
+head that is no longer open loses its mark. A head with no plan whose pull
+request changed since its mark (marked ready again, relabelled, retitled)
+is taken up afresh at the next sweep, counted from nothing and without
+waiting for a plan of its own: its build has seen the commit, so none
+comes, and whatever left it out may be gone. A planned head keeps its
+mark however its pull request changes.
 
 It prints one line per open head, saying which kind it is or why it is
 left alone. A planned head's line is the one the planning job's second
