@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/depth_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T18:16:01.016867908Z",
+  "seconds": 0.23,
+  "recorded": true,
+  "cpu_seconds": 0.6377509999997528,
+  "cpu_wall": 0.423653805,
+  "cpu_stall": 0.006914000000001863,
+  "peak_mb": 409
+}

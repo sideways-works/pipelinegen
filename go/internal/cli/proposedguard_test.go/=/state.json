@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/proposedguard_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T18:16:01.010241526Z",
+  "seconds": 0.293790681,
+  "recorded": true,
+  "cpu_seconds": 0.493596000000025,
+  "cpu_wall": 0.293790681,
+  "cpu_stall": 0.0015989999999987958,
+  "peak_mb": 368
+}
