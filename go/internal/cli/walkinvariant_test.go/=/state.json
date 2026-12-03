@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/walkinvariant_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T05:24:29.100216778Z",
+  "seconds": 4.6899999999999995,
+  "recorded": true,
+  "cpu_seconds": 5.715134999999918,
+  "cpu_wall": 5.235074735,
+  "cpu_stall": 1.0277210000000139,
+  "peak_mb": 402
+}

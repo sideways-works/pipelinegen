@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/pluginnew_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T05:04:02.755119766Z",
+  "seconds": 1.9999999999999998,
+  "recorded": true,
+  "cpu_seconds": 2.3192129999999906,
+  "cpu_wall": 2.5663056429999997,
+  "cpu_stall": 0.2552790000000016,
+  "peak_mb": 400
+}
