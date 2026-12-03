@@ -1,0 +1,10 @@
+{
+  "label": "//:subjects",
+  "state": "passed",
+  "updated": "2026-12-03T22:10:42.76649273Z",
+  "seconds": 0.225152635,
+  "cpu_seconds": 0.36549700000000485,
+  "cpu_wall": 0.227491509,
+  "cpu_stall": 0.009931999999999164,
+  "peak_mb": 996
+}
