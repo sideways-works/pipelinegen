@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/batchend_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T22:50:10.371805515Z",
+  "seconds": 3.81,
+  "recorded": true,
+  "cpu_seconds": 7.777129000000002,
+  "cpu_wall": 4.520389452,
+  "cpu_stall": 0.7681579999999997,
+  "peak_mb": 424
+}
