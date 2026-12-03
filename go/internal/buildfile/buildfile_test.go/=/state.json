@@ -1,0 +1,11 @@
+{
+  "label": "internal/buildfile/buildfile_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T07:42:38.816248872Z",
+  "seconds": 1.605736601,
+  "recorded": true,
+  "cpu_seconds": 3.5157780000000116,
+  "cpu_wall": 1.605736601,
+  "cpu_stall": 0.21998099999999976,
+  "peak_mb": 407
+}
