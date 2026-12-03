@@ -1,0 +1,11 @@
+{
+  "label": "internal/proof/lastlines_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T03:11:05.774658686Z",
+  "seconds": 1.425709626,
+  "recorded": true,
+  "cpu_seconds": 4.755885999999919,
+  "cpu_wall": 1.425709626,
+  "cpu_stall": 0.0683830000000114,
+  "peak_mb": 588
+}

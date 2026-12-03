@@ -1,0 +1,11 @@
+{
+  "label": "internal/branchstore/branchstore_test.go",
+  "state": "passed",
+  "updated": "2026-12-03T03:11:05.750402427Z",
+  "seconds": 46.34,
+  "recorded": true,
+  "cpu_seconds": 44.57761399999998,
+  "cpu_wall": 49.390259211,
+  "cpu_stall": 1.6990599999999993,
+  "peak_mb": 296
+}
