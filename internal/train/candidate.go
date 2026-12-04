@@ -2,8 +2,15 @@ package train
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os/exec"
+
+	"github.com/sideways-works/pipelinegen/internal/runs"
 )
+
+// mergeConflicts is git merge-tree's exit when the merge has conflicts; any other failure is git's.
+const mergeConflicts = 1
 
 // Everything says why a change from base to head runs every slice (an everything_on file), "" when it
 // doesn't: such a pull request goes in a train of its own, so each round of everything is one commit's.
@@ -96,9 +103,18 @@ func (r *repo) build(ctx context.Context, base string, prs []Member, size int, e
 // no trailer, and its author. why says why it doesn't go in: it conflicts with what is before it, or
 // changes nothing there.
 func (r *repo) squash(ctx context.Context, onto string, m Member) (commit, why string, err error) { //nolint:nonamedreturns // the commit, or why not
-	tree, err := r.git(ctx, nil, "merge-tree", "--write-tree", "--merge-base", mergeBase(ctx, r, onto, m.Head), onto, m.Head)
-	if err != nil {
-		return "", fmt.Sprintf("its head %s doesn't apply onto %s: rebase it", short(m.Head), short(onto)), nil //nolint:nilerr // a conflict leaves the pull request out, and the train goes on
+	// a three-way merge, as the pull request's run tested it; a file both sides changed is fetched
+	// then, the repository having none of the files, so git asks the remote with the read token
+	tree, err := r.git(ctx, runs.AuthEnv(r.read), "merge-tree", "--write-tree", "--merge-base", mergeBase(ctx, r, onto, m.Head), onto, m.Head)
+
+	var exit *exec.ExitError
+
+	switch {
+	case errors.As(err, &exit) && exit.ExitCode() == mergeConflicts:
+		// a conflict leaves the pull request out, and the train goes on
+		return "", fmt.Sprintf("its head %s doesn't apply onto %s: it conflicts there; merge the branch into it", short(m.Head), short(onto)), nil
+	case err != nil:
+		return "", "", fmt.Errorf("train: merging %s onto %s: %w", short(m.Head), short(onto), err)
 	}
 
 	tree = firstLine(tree)

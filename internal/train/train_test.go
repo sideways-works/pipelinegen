@@ -804,3 +804,50 @@ func TestATrainWithFewerSuitesLandsWithoutTheRunsStatus(t *testing.T) {
 		t.Errorf("pr-1 closed with %q", got)
 	}
 }
+
+// A pull request that changes a file the branch changed too since it left it, without a conflict, goes
+// in as the three-way merge its run tested. The step's repository holds no files, so the merge fetches
+// both sides' copies from the remote, with the read token as every fetch has it.
+func TestAPullRequestTouchingAFileTheBranchChangedGoesInAsAMerge(t *testing.T) {
+	w := newWorld(t)
+
+	// the remote serves the files a merge asks for later
+	w.git("", "--git-dir", w.code, "config", "uploadpack.allowFilter", "true")
+	w.git("", "--git-dir", w.code, "config", "uploadpack.allowAnySHA1InWant", "true")
+
+	w.commit("main", map[string]string{"a.txt": "one\ntwo\nthree\nfour\nfive\n"}, "lines")
+	w.mainRan(w.tip("main"))
+
+	head := w.pr(1, map[string]string{"a.txt": "ONE\ntwo\nthree\nfour\nfive\n"})
+
+	w.commit("main", map[string]string{"a.txt": "one\ntwo\nthree\nfour\nFIVE\n"}, "main moved")
+	w.mainRan(w.tip("main"))
+
+	// the remote answers only with the read token's environment, as an https remote with a token does
+	const remote = "https://code.invalid/code.git"
+
+	auth := runs.Auth{Env: []string{"GIT_CONFIG_COUNT=1", "GIT_CONFIG_KEY_0=url." + w.code + ".insteadOf", "GIT_CONFIG_VALUE_0=" + remote}}
+
+	tr := w.trainer()
+	tr.Remote, tr.Read, tr.Land = remote, auth, auth
+
+	if err := tr.Step(t.Context()); err != nil {
+		t.Fatalf("step: %v\n%s", err, w.stdout.String())
+	}
+
+	st := w.state()
+	if why, left := st.Left[leftKey("pr-1", head)]; left {
+		t.Fatalf("a pull request that merges cleanly is left: %q\n%s", why, w.stdout.String())
+	}
+
+	c := st.Train
+	if c == nil || len(c.Members) != 1 || c.Members[0].Number != 1 {
+		t.Fatalf("the train: %+v\n%s", c, w.stdout.String())
+	}
+
+	w.git(w.work, "fetch", "-q", "origin", c.Members[0].Commit)
+
+	if got := w.git(w.work, "show", c.Members[0].Commit+":a.txt"); got != "ONE\ntwo\nthree\nfour\nFIVE" {
+		t.Errorf("the candidate's a.txt: %q", got)
+	}
+}

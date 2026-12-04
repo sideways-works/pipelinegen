@@ -14,6 +14,10 @@ minor version may change the config or the protocol.
 - `train.titles: {match, max}`: a pull request whose title doesn't match or is too long joins no train, since its title lands as the commit's message; its head gets one failed status of the train run saying why, and it joins once renamed
 - `wait job --minutes <n>`: a task that says how long it runs keeps its cores booked that long and half again, not a job's ten minutes; pipelinegen's own gate and proof tasks use it to ask the shared workers' broker for what they use
 
+### Fixed
+
+- A train took a pull request that changes a file its branch changed too since, without a conflict, as one that doesn't apply ("rebase it"), and left it out: the step's repository holds no files, and the merge fetched both copies from the remote without the read token. The merge now has it. Only a real conflict leaves a pull request out, saying "merge the branch into it"; a merge git can't make at all fails the step
+
 ### Changed
 
 - A sweep says a head an earlier sweep is still planning is being planned ("its planning began ... ago: left to its build"), not "taken up 1 times ...: waits"

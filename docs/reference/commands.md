@@ -732,9 +732,13 @@ the run's train one step and exits:
   candidate. It pushes it as `pipelinegen/train-<n>-<try>-<nonce>` and
   writes its hand-off to `<out>/plan/train-<n>`, a `run.json` as a forge's
   sweep writes one, which the run plans as a proposed change.
-  - A pull request that doesn't apply onto the branch is left at its head,
-    with a failed status of the train run saying why, until it is pushed
-    again.
+  - Each pull request goes on as a three-way merge of its head onto the
+    candidate so far, from where it left the branch: what its own run
+    tested when that merged it onto the branch. One that conflicts there
+    is left at its head, with a failed status of the train run saying why
+    (merge the branch into it), until it is pushed again. A merge git
+    can't make at all, such as one whose files it can't fetch, fails the
+    step instead of leaving the pull request out.
   - One that only meets a pull request before it waits for a later train.
   - One that changes an `everything_on` file goes in a train of its own.
   - One whose title `train.titles` refuses waits, with a failed status of
