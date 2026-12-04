@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/nohost_test.go",
+  "state": "passed",
+  "updated": "2026-12-04T02:59:52.664710398Z",
+  "seconds": 21.64,
+  "recorded": true,
+  "cpu_seconds": 30.587987,
+  "cpu_wall": 22.101082219,
+  "cpu_stall": 1.4574829999999963,
+  "peak_mb": 756
+}

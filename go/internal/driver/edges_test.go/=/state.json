@@ -1,0 +1,11 @@
+{
+  "label": "internal/driver/edges_test.go",
+  "state": "passed",
+  "updated": "2026-12-04T02:59:52.670821852Z",
+  "seconds": 0.23,
+  "recorded": true,
+  "cpu_seconds": 1.5592749999998432,
+  "cpu_wall": 1.404954827,
+  "cpu_stall": 0.13990499999999884,
+  "peak_mb": 490
+}
