@@ -378,16 +378,17 @@ func (sw sweep) take(ctx context.Context, run string, h runs.Head) ([]gitstore.U
 		mark = swept{commit: mark.commit}
 	}
 
-	if held, why := sw.held(mark); held {
-		return nil, false, say(sw.stdout, "%s %s: %s\n", h.Label(), short12(h.Commit), why)
-	}
-
 	began, planning := sw.refs[id.RoundRef(report.RoundStarted)]
 
 	// a head whose plan is on its way, however slow, is its build's: only
-	// once the plan's limit has passed does it count as missed.
+	// once the plan's limit has passed does it count as missed. Said before
+	// the mark's wait, so a head an earlier sweep is planning reads as such.
 	if since := sw.now.Sub(began.Time); !planned && planning && since < sw.planning {
 		return nil, false, say(sw.stdout, "%s %s: its planning began %s ago: left to its build\n", h.Label(), short12(h.Commit), since.Round(time.Second))
+	}
+
+	if held, why := sw.held(mark); held {
+		return nil, false, say(sw.stdout, "%s %s: %s\n", h.Label(), short12(h.Commit), why)
 	}
 
 	if mark.Times == maxTakes && (!planned || !begun(sw.refs, id)) {

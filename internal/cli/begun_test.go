@@ -218,3 +218,24 @@ func TestBeginIsAStepOfItsOwn(t *testing.T) {
 		}
 	}
 }
+
+// A head an earlier sweep took up to plan reads as being planned, not as waiting on the sweep's mark,
+// while that sweep's build plans it.
+func TestTheSweepSaysAHeadItsLastSweepPlansIsBeingPlanned(t *testing.T) {
+	root, _, id := missedHead(t)
+	cache := t.TempDir()
+
+	stdout, _ := sweepOnce(t, root, cache)
+	if !strings.Contains(stdout, "#7 "+id.Commit[:12]+": no plan: plan it\n") {
+		t.Fatalf("the first sweep:\n%s", stdout)
+	}
+
+	stdout, out := sweepOnce(t, root, cache)
+	if !strings.Contains(stdout, "#7 "+id.Commit[:12]+": its planning began ") || strings.Contains(stdout, "taken up") {
+		t.Fatalf("the next sweep while the first plans it:\n%s", stdout)
+	}
+
+	if _, err := os.Stat(filepath.Join(out, "plan", "7")); err == nil {
+		t.Fatal("the next sweep plans the head again")
+	}
+}
