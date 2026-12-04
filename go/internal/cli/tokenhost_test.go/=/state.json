@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/tokenhost_test.go",
+  "state": "passed",
+  "updated": "2026-12-04T16:01:46.409904241Z",
+  "seconds": 19.140000000000004,
+  "recorded": true,
+  "cpu_seconds": 1.741070000000036,
+  "cpu_wall": 19.507527864,
+  "cpu_stall": 0.11539700000000153,
+  "peak_mb": 348
+}
