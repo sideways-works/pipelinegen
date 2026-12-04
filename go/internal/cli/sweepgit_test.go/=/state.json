@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/sweepgit_test.go",
+  "state": "passed",
+  "updated": "2026-12-04T16:05:45.758732488Z",
+  "seconds": 0.75,
+  "recorded": true,
+  "cpu_seconds": 1.3423099999999977,
+  "cpu_wall": 1.050191802,
+  "cpu_stall": 0.004270999999995695,
+  "peak_mb": 337
+}

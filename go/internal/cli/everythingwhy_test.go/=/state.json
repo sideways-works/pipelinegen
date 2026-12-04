@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/everythingwhy_test.go",
+  "state": "passed",
+  "updated": "2026-12-04T16:05:45.748778817Z",
+  "seconds": 0.541156176,
+  "recorded": true,
+  "cpu_seconds": 0.580520000000007,
+  "cpu_wall": 0.541156176,
+  "cpu_stall": 0.05834399999999995,
+  "peak_mb": 329
+}
