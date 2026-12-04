@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/claim_test.go",
+  "state": "passed",
+  "updated": "2026-12-04T16:01:46.403841523Z",
+  "seconds": 4.94,
+  "recorded": true,
+  "cpu_seconds": 5.412132000000042,
+  "cpu_wall": 5.359413865,
+  "cpu_stall": 0.19054300000000168,
+  "peak_mb": 327
+}
