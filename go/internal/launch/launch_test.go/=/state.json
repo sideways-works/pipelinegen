@@ -1,0 +1,11 @@
+{
+  "label": "internal/launch/launch_test.go",
+  "state": "passed",
+  "updated": "2026-12-04T03:18:36.58112784Z",
+  "seconds": 0.27,
+  "recorded": true,
+  "cpu_seconds": 1.2347899999999754,
+  "cpu_wall": 0.691316295,
+  "cpu_stall": 0.009482999999988806,
+  "peak_mb": 513
+}

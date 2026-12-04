@@ -1,0 +1,11 @@
+{
+  "label": "internal/runs/handoff_test.go",
+  "state": "passed",
+  "updated": "2026-12-04T03:16:08.158298131Z",
+  "seconds": 0.154299202,
+  "recorded": true,
+  "cpu_seconds": 0.301082999999835,
+  "cpu_wall": 0.154299202,
+  "cpu_stall": 0.003558999999995649,
+  "peak_mb": 566
+}

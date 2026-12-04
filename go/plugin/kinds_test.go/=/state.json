@@ -1,0 +1,11 @@
+{
+  "label": "plugin/kinds_test.go",
+  "state": "passed",
+  "updated": "2026-12-04T02:56:38.003725356Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.37095499999986714,
+  "cpu_wall": 0.292297662,
+  "cpu_stall": 0.03483700000001022,
+  "peak_mb": 828
+}
