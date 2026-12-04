@@ -1458,14 +1458,15 @@ func say(w io.Writer, format string, args ...any) error {
 // skips its work without failing.
 func runTree(ctx context.Context, args []string, stdout io.Writer) (err error) {
 	var (
-		b         buildFlags
-		out, gate string
+		b                  buildFlags
+		out, gate, batches string
 	)
 
 	fs := flag.NewFlagSet("tree", flag.ContinueOnError)
 	b.register(fs)
 	pathVar(fs, &out, "out", "source", "where the tree under test goes", writes)
 	pathVar(fs, &gate, "gate", "gate", "where the gates go", writes)
+	pathVar(fs, &batches, "batches", "", "the batches directory the suite's end reads: given it, a build runs nothing while another build of the suite of this head holds it, and says so there", writes)
 
 	if err := parse(ctx, fs, args); err != nil {
 		return err
@@ -1508,6 +1509,12 @@ func runTree(ctx context.Context, args []string, stdout io.Writer) (err error) {
 
 	run := runsHere(sp, inPlan)
 
+	if run {
+		if held, err := treeClaim(ctx, cfg, store, ch, treeDirs{suite: s, plan: sp, out: out, gate: gate, batches: batches}, b.suite, stdout); err != nil || held {
+			return err
+		}
+	}
+
 	if err := writeGates(gate, s, sp, run); err != nil {
 		return err
 	}
@@ -1522,10 +1529,6 @@ func runTree(ctx context.Context, args []string, stdout io.Writer) (err error) {
 
 	// a suite job with nothing to run ends at once; one that runs waits before its checkout
 	defer buildMemory(cfg, ch, store, "tree", b.suite).during(ctx, os.Stderr)()
-
-	if err := recordBegan(ctx, store, reportID(ch), b.suite, stdout); err != nil {
-		return err
-	}
 
 	return checkoutTested(ctx, cfg, ch, plan, b, out, stdout)
 }

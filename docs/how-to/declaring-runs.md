@@ -88,7 +88,12 @@ and was then lost with no hook of the CI system run after it (a lost
 worker usually still runs the job's error hook, which reports the suite
 as errored) leaves its suite pending: nothing hands the head on again,
 just as for a build lost after its first batch. Rerun that suite build by
-hand; it runs. To run a pull request's suites again, rerun the suite build: a
+hand; it runs once the lost build's hold on the suite has lapsed (with a
+runner that gives `tree` its `--batches`), which is after twice the suite's
+time limit with nothing written, and says until when before that. A second
+build of a suite that starts while the first still runs it, such as one a
+second version of the head's hand-off started, runs nothing and names the
+build that holds the suite. To run a pull request's suites again, rerun the suite build: a
 rerun takes the selected slices that have no pass for this head, a failed
 slice among them. Or push a commit, which is a new head and a new round.
 Triggering the planning job again no longer runs a head's suites a second

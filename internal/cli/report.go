@@ -474,7 +474,9 @@ func runReport(ctx context.Context, args []string, stdout io.Writer) error {
 		{"flush", "write the ends of a piperun session's confirmed slices from its journal, once or every period: --confirmed <file> [--every <period>]", func(ctx context.Context, a []string) error {
 			return reportFlush(ctx, a, stdout)
 		}},
-		{"suite", "mark the suite's end and set its status and the run's", reportSuite},
+		{"suite", "mark the suite's end and set its status and the run's", func(ctx context.Context, a []string) error {
+			return reportSuite(ctx, a, stdout)
+		}},
 		{"finish", "show the run's final state", reportFinish},
 		{"collect", "write what every slice of the suite recorded into a directory", reportCollect},
 		{"files", "write what a kept run's failed slices left to show why into a directory", func(ctx context.Context, a []string) error {
@@ -867,7 +869,7 @@ func unwritten(batch string, evs []report.SliceEvent, err error) error {
 		batch, passed, len(evs), report.ErrUnrecorded, err)
 }
 
-func reportSuite(ctx context.Context, args []string) (err error) {
+func reportSuite(ctx context.Context, args []string, stdout io.Writer) (err error) {
 	var (
 		s       step
 		batches string
@@ -876,6 +878,17 @@ func reportSuite(ctx context.Context, args []string) (err error) {
 	err = s.open(ctx, "report suite", args, func(fs *flag.FlagSet) {
 		pathVar(fs, &batches, "batches", "", "the directory of the suite's batches, where the start step stamped when the suite's work began", reads)
 	})
+
+	// a build that ran nothing because another build held the suite ends nothing of that build's
+	held, elsewhere := heldBy(batches)
+	if elsewhere {
+		if err == nil {
+			defer closeStore(s.reporter.Store, &err)
+		}
+
+		return say(stdout, "pipelinegen report suite: this build ends nothing: %s\n", held)
+	}
+
 	if errors.Is(err, config.ErrUnreadable) {
 		// its tree step closed the gate: nothing ran, and with no config
 		// there is nowhere to report to.
