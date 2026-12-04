@@ -1,12 +1,10 @@
 {
   "label": "internal/gitssh/gitssh_test.go",
-  "state": "not run",
-  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/nightly-go-whole",
-  "updated": "2026-12-04T03:04:56.914404648Z",
-  "failures": [
-    {
-      "test": "(memory)",
-      "tail": "not run: the worker's broker found no room for its CPU: 49877 MB free less 0 MB granted lately, pressure 0.6%, for 208 MB asked; 22.9 of 24.0 cores granted lately, CPU pressure 49.4%, for 4.8 cores asked, 4.0 kept for \"everything  e2e batch 9\", waiting 59m51s, after waiting 1h0m0s"
-    }
-  ]
+  "state": "passed",
+  "updated": "2026-12-04T04:00:19.095106806Z",
+  "seconds": 0.09000000000000001,
+  "cpu_seconds": 0.264647999999994,
+  "cpu_wall": 0.096939665,
+  "cpu_stall": 0.01438000000000006,
+  "peak_mb": 161
 }
