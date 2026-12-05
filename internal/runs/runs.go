@@ -48,6 +48,10 @@ type Change struct {
 // a train's candidate or a doubted commit. Such a change never writes what a trusted plan reads.
 func (c Change) Proposed() bool { return c.PR != 0 || c.Forge != "" || c.Train != 0 || c.Doubt != "" }
 
+// HandedOn tells a change a sweep hands on by its branch on the code's remote, as a run.json: a forge's
+// change or a train's candidate. Its steps check it out from there, and it plans in two steps.
+func (c Change) HandedOn() bool { return c.Forge != "" || c.Train != 0 }
+
 var ErrTrigger = errors.New("trigger")
 
 // ErrMoved is a trigger the config reads as something it isn't: a proposed change whose config says

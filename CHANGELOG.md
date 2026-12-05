@@ -16,6 +16,7 @@ minor version may change the config or the protocol.
 
 ### Fixed
 
+- A train's planning step and its suites' steps take the train's hand-off: they refused it, as only a forge's change was taken (`the hand-off is for run "train", forge ""`), so no candidate was planned. A train's candidate is checked out from its branch, planned in two steps and found superseded once that branch moves, as a forge's change is
 - A train merges each pull request with `git merge-tree --write-tree` alone, as a pull request's run makes the commit it tests, without `--merge-base`, which git before 2.40 doesn't take: a CI image with an older git refused it, and the train took every pull request as one that doesn't apply ("rebase it"). The merge also fetches the files both sides changed with the read token, which a blob-less repository needs. Only a real conflict leaves a pull request out, saying "merge the branch into it"; a merge git can't make at all fails the step
 
 ### Changed

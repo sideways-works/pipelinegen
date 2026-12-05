@@ -15,7 +15,7 @@ var ErrSuperseded = errors.New("superseded, not run")
 
 var errBadBranch = errors.New("not a branch name")
 
-// IsHandOff tells whether a trigger is a forge's hand-off: a run.json
+// IsHandOff tells whether a trigger is a hand-off, a forge's change or a train's candidate: a run.json
 // and no checkout.
 func IsHandOff(dir string) bool { return triggerForm(dir) == formHandOff }
 

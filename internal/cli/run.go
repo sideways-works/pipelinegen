@@ -416,9 +416,9 @@ func planOneStep(ctx context.Context, cfg *config.Config, ch runs.Change, store 
 }
 
 func planAfter(ctx context.Context, cfg *config.Config, ch runs.Change, store *gitstore.Store, trigger, cache, bdPath string, stdout io.Writer, prior *roundDecision) (err error) {
-	// a forge's change runs its code while planning: never in a step
-	// that also writes.
-	if ch.Forge != "" {
+	// a forge's change or a train's candidate runs its code while planning: never in a step that also
+	// writes.
+	if ch.HandedOn() {
 		return fmt.Errorf("%w: %s %s is a proposed change: plan it in two steps, --out then --from", errUsage, ch.Run, ch.ID)
 	}
 

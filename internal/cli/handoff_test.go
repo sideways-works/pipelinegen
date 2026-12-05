@@ -149,3 +149,46 @@ func TestASupersededChangeRunsNothing(t *testing.T) {
 		t.Fatalf("a superseded change wrote to the store: %d refs, then %d", len(before), len(after))
 	}
 }
+
+// A train's candidate is handed on as a forge's change is, by its branch on the code's remote and with
+// no forge: its planning step checks it out aside, the one-step plan refuses it, and a branch that
+// moved since is superseded.
+func TestATrainsHandOffIsCheckedOutAside(t *testing.T) {
+	root, _, s := runEnv(t)
+	gitForgeConfig(t, root, s.Remote)
+
+	const branch = "pipelinegen/train-2-1-abc123"
+
+	head := pushChange(t, root, s.Remote, branch, "candidate")
+	ch := runs.Change{
+		Run: "pr", ID: "train-2", Commit: head, Branch: branch, Base: "main", BaseCommit: head,
+		Remote: s.Remote, Train: 2, Handed: "2026-12-06T00:00:00Z",
+	}
+	handOff := handOffFor(t, ch)
+
+	t.Setenv("TMPDIR", t.TempDir())
+
+	dir, err := handOffCheckout(t.Context(), "pr", handOff, true)
+	if err != nil {
+		t.Fatalf("a train's hand-off: %v", err)
+	}
+
+	if gitOut(t, dir, "rev-parse", "HEAD") != head {
+		t.Fatalf("checkout %s", dir)
+	}
+
+	closeScratch()
+
+	t.Setenv(envRun, "pr")
+
+	if _, stderr, code := run(t, "plan", "-run", "pr", "-trigger", handOff, "-cache", t.TempDir()); code != 2 || !strings.Contains(stderr, "plan it in two steps") {
+		t.Errorf("a one-step plan of a train's candidate: %d %s", code, stderr)
+	}
+
+	pushChange(t, root, s.Remote, branch, "moved")
+
+	if stdout, stderr, code := run(t, "plan", "-run", "pr", "-trigger", handOff, "-out", t.TempDir(), "-cache", t.TempDir()); code != 0 ||
+		!strings.Contains(stdout, "superseded, not run: "+branch+" is at ") {
+		t.Errorf("a train's candidate whose branch moved: %d %s %s", code, stdout, stderr)
+	}
+}

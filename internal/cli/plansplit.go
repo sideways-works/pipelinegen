@@ -88,7 +88,7 @@ func planOut(ctx context.Context, cfg *config.Config, ch runs.Change, store *git
 }
 
 func admitted(ctx context.Context, cfg *config.Config, ch runs.Change, store *gitstore.Store, stdout io.Writer) (bool, error) {
-	if ch.Forge != "" {
+	if ch.HandedOn() {
 		return stillTheHead(ctx, cfg, ch, stdout)
 	}
 
