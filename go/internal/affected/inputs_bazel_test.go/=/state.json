@@ -1,0 +1,11 @@
+{
+  "label": "internal/affected/inputs_bazel_test.go",
+  "state": "passed",
+  "updated": "2026-12-05T00:40:35.987274628Z",
+  "seconds": 0.191701018,
+  "recorded": true,
+  "cpu_seconds": 0.35325799999999985,
+  "cpu_wall": 0.191701018,
+  "cpu_stall": 0.001584000000000002,
+  "peak_mb": 226
+}
