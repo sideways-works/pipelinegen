@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/untoldmsg_test.go",
+  "state": "passed",
+  "updated": "2026-12-05T00:37:20.004419537Z",
+  "seconds": 0.14,
+  "recorded": true,
+  "cpu_seconds": 0.493891000000076,
+  "cpu_wall": 0.31968427,
+  "cpu_stall": 0.003677999999993631,
+  "peak_mb": 492
+}

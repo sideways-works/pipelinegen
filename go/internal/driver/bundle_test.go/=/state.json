@@ -1,0 +1,11 @@
+{
+  "label": "internal/driver/bundle_test.go",
+  "state": "passed",
+  "updated": "2026-12-05T00:37:20.00127131Z",
+  "seconds": 0.8400000000000001,
+  "recorded": true,
+  "cpu_seconds": 0.3991169999999329,
+  "cpu_wall": 1.006886479,
+  "cpu_stall": 0.004489000000006627,
+  "peak_mb": 430
+}
