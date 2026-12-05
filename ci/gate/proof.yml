@@ -6,7 +6,7 @@
 platform: linux
 image_resource:
   type: registry-image
-  source: {repository: golang, tag: 1.27.1}
+  source: {repository: golang, tag: 1.27.1-bookworm}
 inputs:
   - name: source
   - name: tools

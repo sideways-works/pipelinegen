@@ -5,9 +5,11 @@
 #   fly -t <target> execute --include-ignored -c ci/gate/gate.yml -i source=. -i tools=<dir with bazelisk> \
 #     -i plugins=<dir with go-sbom and go-correlator> [-i modproxy=<module proxy dir>]
 platform: linux
+# Debian 12's git (2.39) is older than 2.40, as the git in many CI images
+# is: every test runs against a git without what 2.40 brought
 image_resource:
   type: registry-image
-  source: {repository: golang, tag: 1.27.1}
+  source: {repository: golang, tag: 1.27.1-bookworm}
 inputs:
   - name: source
   - name: tools

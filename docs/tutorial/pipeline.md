@@ -6,6 +6,10 @@ today ([what works today](../introduction/what-works-today.md)).
 
 ## What you need
 
+- git 2.38 or later in the images your pipeline's steps run in (the
+  planner's image and the suites'): pipelinegen merges with `git
+  merge-tree --write-tree`, which came with 2.38. Debian 12's git (2.39)
+  and Alpine 3.17's (2.38) are enough.
 - A Concourse you can set pipelines on, and the `fly` command logged in to
   it (`fly -t ci login -c https://concourse.example.com`). Concourse's own
   [docs](https://concourse-ci.org/docs.html) explain both.

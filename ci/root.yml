@@ -8,7 +8,7 @@ resources:
     type: registry-image
     icon: language-go
     tags: [cloud]
-    source: {repository: golang, tag: 1.27.1}
+    source: {repository: golang, tag: 1.27.1-bookworm}
   - name: busybox
     type: registry-image
     icon: console
