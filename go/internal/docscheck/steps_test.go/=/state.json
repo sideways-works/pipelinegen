@@ -1,0 +1,11 @@
+{
+  "label": "internal/docscheck/steps_test.go",
+  "state": "passed",
+  "updated": "2026-12-05T22:57:18.240726507Z",
+  "seconds": 23.993954739,
+  "recorded": true,
+  "cpu_seconds": 156.295631,
+  "cpu_wall": 23.993954739,
+  "cpu_stall": 4.469154,
+  "peak_mb": 787
+}
