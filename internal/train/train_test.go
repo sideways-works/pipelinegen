@@ -831,6 +831,10 @@ func TestAPullRequestTouchingAFileTheBranchChangedGoesInAsAMerge(t *testing.T) {
 	tr := w.trainer()
 	tr.Remote, tr.Read, tr.Land = remote, auth, auth
 
+	// the step runs in CI images whose git may be as old as 2.38: merge-tree there knows --write-tree
+	// and not --merge-base (2.40), and refuses it with exit 129
+	oldGit(t, "--merge-base")
+
 	if err := tr.Step(t.Context()); err != nil {
 		t.Fatalf("step: %v\n%s", err, w.stdout.String())
 	}
@@ -850,4 +854,33 @@ func TestAPullRequestTouchingAFileTheBranchChangedGoesInAsAMerge(t *testing.T) {
 	if got := w.git(w.work, "show", c.Members[0].Commit+":a.txt"); got != "ONE\ntwo\nthree\nfour\nFIVE" {
 		t.Errorf("the candidate's a.txt: %q", got)
 	}
+}
+
+// oldGit puts a git first on PATH that refuses the merge-tree options an older git doesn't know, as that
+// git does, and runs the real one otherwise.
+func oldGit(t *testing.T, refused ...string) {
+	t.Helper()
+
+	git, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var script strings.Builder
+
+	script.WriteString("#!/bin/sh\nif [ \"$1\" = merge-tree ]; then\n  for a in \"$@\"; do\n    case \"$a\" in\n")
+
+	for _, o := range refused {
+		fmt.Fprintf(&script, "      %s|%s=*) echo \"error: unknown option \\`%s'\" >&2; exit 129 ;;\n", o, o, strings.TrimPrefix(o, "--"))
+	}
+
+	fmt.Fprintf(&script, "    esac\n  done\nfi\nexec %s \"$@\"\n", git)
+
+	dir := t.TempDir()
+
+	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script.String()), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 }

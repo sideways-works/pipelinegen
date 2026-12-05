@@ -103,9 +103,11 @@ func (r *repo) build(ctx context.Context, base string, prs []Member, size int, e
 // no trailer, and its author. why says why it doesn't go in: it conflicts with what is before it, or
 // changes nothing there.
 func (r *repo) squash(ctx context.Context, onto string, m Member) (commit, why string, err error) { //nolint:nonamedreturns // the commit, or why not
-	// a three-way merge, as the pull request's run tested it; a file both sides changed is fetched
-	// then, the repository having none of the files, so git asks the remote with the read token
-	tree, err := r.git(ctx, runs.AuthEnv(r.read), "merge-tree", "--write-tree", "--merge-base", mergeBase(ctx, r, onto, m.Head), onto, m.Head)
+	// a three-way merge from the merge bases git finds itself, made as the pull request's run made the
+	// commit it tested; a file both sides changed is fetched then, the repository having none of the
+	// files, so git asks the remote with the read token. No --merge-base: git 2.38's merge-tree, which
+	// CI images carry, doesn't take it
+	tree, err := r.git(ctx, runs.AuthEnv(r.read), "merge-tree", "--write-tree", onto, m.Head)
 
 	var exit *exec.ExitError
 
@@ -131,17 +133,6 @@ func (r *repo) squash(ctx context.Context, onto string, m Member) (commit, why s
 	}
 
 	return commit, "", nil
-}
-
-// mergeBase is where the pull request's head left the branch: the squash is the head's change from
-// there, applied onto the candidate so far.
-func mergeBase(ctx context.Context, r *repo, onto, head string) string {
-	base, err := r.git(ctx, nil, "merge-base", onto, head)
-	if err != nil {
-		return onto
-	}
-
-	return base
 }
 
 func firstLine(s string) string {

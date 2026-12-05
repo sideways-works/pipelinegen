@@ -16,7 +16,7 @@ minor version may change the config or the protocol.
 
 ### Fixed
 
-- A train took a pull request that changes a file its branch changed too since, without a conflict, as one that doesn't apply ("rebase it"), and left it out: the step's repository holds no files, and the merge fetched both copies from the remote without the read token. The merge now has it. Only a real conflict leaves a pull request out, saying "merge the branch into it"; a merge git can't make at all fails the step
+- A train merges each pull request with `git merge-tree --write-tree` alone, as a pull request's run makes the commit it tests, without `--merge-base`, which git before 2.40 doesn't take: a CI image with an older git refused it, and the train took every pull request as one that doesn't apply ("rebase it"). The merge also fetches the files both sides changed with the read token, which a blob-less repository needs. Only a real conflict leaves a pull request out, saying "merge the branch into it"; a merge git can't make at all fails the step
 
 ### Changed
 
