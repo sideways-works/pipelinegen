@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/anchor_equiv_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T21:00:25.234996777Z",
+  "seconds": 0.569472343,
+  "recorded": true,
+  "cpu_seconds": 0.6169030000000006,
+  "cpu_wall": 0.569472343,
+  "cpu_stall": 0.04874400000000012,
+  "peak_mb": 265
+}

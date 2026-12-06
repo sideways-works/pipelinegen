@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/vars_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T21:00:25.254599565Z",
+  "seconds": 0.339340228,
+  "recorded": true,
+  "cpu_seconds": 0.4928620000000592,
+  "cpu_wall": 0.339340228,
+  "cpu_stall": 0.013179999999998415,
+  "peak_mb": 364
+}
