@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/rounds_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T21:01:39.430621476Z",
+  "seconds": 23.54,
+  "recorded": true,
+  "cpu_seconds": 19.317685999999867,
+  "cpu_wall": 23.935445607,
+  "cpu_stall": 0.43647299999999234,
+  "peak_mb": 353
+}

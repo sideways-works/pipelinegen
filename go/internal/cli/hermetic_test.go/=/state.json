@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/hermetic_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T21:01:39.426644416Z",
+  "seconds": 0.382281058,
+  "recorded": true,
+  "cpu_seconds": 0.5107629999997698,
+  "cpu_wall": 0.382281058,
+  "cpu_stall": 0.012966000000005806,
+  "peak_mb": 346
+}

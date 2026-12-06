@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/limit_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T21:00:25.241665705Z",
+  "seconds": 0.02,
+  "recorded": true,
+  "cpu_seconds": 0.48358500000000504,
+  "cpu_wall": 0.337285832,
+  "cpu_stall": 0.004940999999998752,
+  "peak_mb": 360
+}

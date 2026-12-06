@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/driverfiles_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T21:00:25.238101152Z",
+  "seconds": 0.497925501,
+  "recorded": true,
+  "cpu_seconds": 0.5642220000000009,
+  "cpu_wall": 0.497925501,
+  "cpu_stall": 0.04175400000000007,
+  "peak_mb": 359
+}
