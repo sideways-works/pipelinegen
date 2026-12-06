@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/reportfiles_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T20:46:36.719847363Z",
+  "seconds": 1.49,
+  "recorded": true,
+  "cpu_seconds": 1.9325810000000274,
+  "cpu_wall": 1.818355544,
+  "cpu_stall": 0.05081599999999753,
+  "peak_mb": 342
+}

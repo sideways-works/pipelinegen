@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/metered_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T20:46:36.715857192Z",
+  "seconds": 0.380202807,
+  "recorded": true,
+  "cpu_seconds": 0.5179439999999431,
+  "cpu_wall": 0.380202807,
+  "cpu_stall": 0.013835999999997739,
+  "peak_mb": 340
+}
