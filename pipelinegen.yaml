@@ -33,11 +33,11 @@ concourse:
     username: x-access-token
     password: ((github_token))
   planner:
-    image: {repository: golang, tag: 1.27.1}
+    image: {repository: golang, tag: 1.27.1-bookworm}
     # go-sbom and go-correlator type-check the module: its dependencies
     # must be in the planning job's module cache
     prepare: go mod download
-    digest: sha256:162be5298a40ed317005c8339c6de4d10d3eef336d66dc8e9259b03ab9d3a6d2
+    digest: sha256:8d48e12ec56735e9358640898b9d9b9fcca110612ed8a5567438c0a1baa24e66
     bootstrap:
       release: {version: v0.12.0, sha256: 404d99d5012144717f8b5358b681cd02bf26a138afc161b828e188507049bf76}
       bazelisk: {version: v1.30.0, sha256: a248ae2b2b62b5baebb748f6fba7203bff1a27e5d01b55399a8406744cb539e8}
