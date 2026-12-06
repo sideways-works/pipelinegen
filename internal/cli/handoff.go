@@ -58,8 +58,14 @@ func handOffCheckout(ctx context.Context, run, trigger string, needsTree bool) (
 	}
 
 	// The read token, by its purpose's own variable (the change's config isn't read yet), goes to the
-	// hand-off's remote alone, in git's environment for each fetch.
-	auth := runs.Auth{Scope: httpsScope(ch.Remote), Token: os.Getenv(toolcalls.PurposeEnv(plugin.PurposeRead))}
+	// hand-off's remote alone, in git's environment for each fetch. A config with one token for every
+	// purpose has the pipeline give it as GITHUB_TOKEN alone, and then that one reads.
+	token := os.Getenv(toolcalls.PurposeEnv(plugin.PurposeRead))
+	if token == "" {
+		token = os.Getenv(envToken)
+	}
+
+	auth := runs.Auth{Scope: httpsScope(ch.Remote), Token: token}
 
 	if gitssh.IsSSH(ch.Remote) {
 		env, err := handOffSSH()

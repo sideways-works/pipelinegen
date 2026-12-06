@@ -1162,7 +1162,7 @@ func (w *trainThrough) noRefusals() {
 }
 
 func TestATrainLandsThroughThePipelinesCalls(t *testing.T) {
-	for _, split := range []bool{true} {
+	for _, split := range []bool{true, false} {
 		t.Run(map[bool]string{true: "a token per purpose", false: "one token"}[split], func(t *testing.T) {
 			trainLandsThroughCalls(t, split)
 		})

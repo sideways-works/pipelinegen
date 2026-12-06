@@ -9,6 +9,8 @@ import (
 
 	"github.com/sideways-works/pipelinegen/internal/runs"
 	"github.com/sideways-works/pipelinegen/internal/secret"
+	"github.com/sideways-works/pipelinegen/internal/toolcalls"
+	"github.com/sideways-works/pipelinegen/plugin"
 )
 
 func pushChange(t *testing.T, root, remote, branch, content string) string {
@@ -190,5 +192,40 @@ func TestATrainsHandOffIsCheckedOutAside(t *testing.T) {
 	if stdout, stderr, code := run(t, "plan", "-run", "pr", "-trigger", handOff, "-out", t.TempDir(), "-cache", t.TempDir()); code != 0 ||
 		!strings.Contains(stdout, "superseded, not run: "+branch+" is at ") {
 		t.Errorf("a train's candidate whose branch moved: %d %s %s", code, stdout, stderr)
+	}
+}
+
+// A config with one token for every purpose has the pipeline give it as GITHUB_TOKEN alone: a train's
+// candidate on a private remote is fetched with it.
+func TestAHandOffIsFetchedWithTheOneToken(t *testing.T) {
+	git := newPrivateRemote(t, filepath.Join(t.TempDir(), "git"), map[string]bool{"one-secret": true}, nil)
+
+	home := t.TempDir()
+	writeFile(t, filepath.Join(home, ".gitconfig"), "[http]\n\tsslCAInfo = "+git.caFile+"\n")
+	t.Setenv("HOME", home)
+
+	const branch = "pipelinegen/train-1-1-abc123"
+
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "pipelinegen.yaml"), "pipeline: shop\n")
+
+	head := pushChange(t, root, git.bare, branch, "candidate")
+	handOff := handOffFor(t, runs.Change{
+		Run: "train", ID: "train-1", Commit: head, Branch: branch, Base: "main", BaseCommit: head,
+		Remote: git.remote(), Train: 1, Handed: "2026-12-06T00:00:00Z",
+	})
+
+	t.Setenv("TMPDIR", t.TempDir())
+	t.Setenv(toolcalls.PurposeEnv(plugin.PurposeRead), "")
+	t.Setenv(envToken, "one-secret")
+	t.Cleanup(closeScratch)
+
+	dir, err := handOffCheckout(t.Context(), "train", handOff, true)
+	if err != nil {
+		t.Fatalf("a hand-off with the one token: %v (refused: %v)", err, git.refusals())
+	}
+
+	if gitOut(t, dir, "rev-parse", "HEAD") != head {
+		t.Fatalf("checkout %s", dir)
 	}
 }
