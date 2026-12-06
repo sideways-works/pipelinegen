@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/cachesize_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T00:56:41.228550048Z",
+  "seconds": 0.7,
+  "recorded": true,
+  "cpu_seconds": 1.1577720000000227,
+  "cpu_wall": 0.882575999,
+  "cpu_stall": 0.00865500000000452,
+  "peak_mb": 538
+}

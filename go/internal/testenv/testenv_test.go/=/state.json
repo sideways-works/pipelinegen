@@ -1,0 +1,11 @@
+{
+  "label": "internal/testenv/testenv_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T01:05:48.237822757Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.8212859999998727,
+  "cpu_wall": 0.551055212,
+  "cpu_stall": 0.012117000000003486,
+  "peak_mb": 681
+}

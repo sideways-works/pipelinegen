@@ -1,0 +1,11 @@
+{
+  "label": "internal/forgeplugin/admit_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T00:56:41.225271755Z",
+  "seconds": 0.327316808,
+  "recorded": true,
+  "cpu_seconds": 0.7576030000000173,
+  "cpu_wall": 0.327316808,
+  "cpu_stall": 0.04061899999999241,
+  "peak_mb": 468
+}

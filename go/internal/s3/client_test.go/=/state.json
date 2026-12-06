@@ -1,0 +1,11 @@
+{
+  "label": "internal/s3/client_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T01:05:48.237426057Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 2.1570879999999306,
+  "cpu_wall": 0.947862505,
+  "cpu_stall": 0.009574000000000638,
+  "peak_mb": 687
+}
