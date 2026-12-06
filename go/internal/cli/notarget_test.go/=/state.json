@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/notarget_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T16:47:37.090138467Z",
+  "seconds": 16.97,
+  "recorded": true,
+  "cpu_seconds": 57.9626589999998,
+  "cpu_wall": 17.908915778,
+  "cpu_stall": 0.9690119999999922,
+  "peak_mb": 1046
+}
