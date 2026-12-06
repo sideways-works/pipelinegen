@@ -1,0 +1,10 @@
+{
+  "label": "example/words/count_smoke.sh",
+  "state": "passed",
+  "updated": "2026-12-06T00:21:05.350246081Z",
+  "seconds": 0.018716599,
+  "cpu_seconds": 0.023247999999999935,
+  "cpu_wall": 0.026030694,
+  "cpu_stall": 0.0007310000000000007,
+  "peak_mb": 35
+}
