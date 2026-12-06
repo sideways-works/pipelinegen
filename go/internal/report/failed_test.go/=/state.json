@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/failed_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T16:48:44.917362835Z",
+  "seconds": 0.05,
+  "recorded": true,
+  "cpu_seconds": 0.48527400000011767,
+  "cpu_wall": 0.474994985,
+  "cpu_stall": 0.053575000000009254,
+  "peak_mb": 250
+}

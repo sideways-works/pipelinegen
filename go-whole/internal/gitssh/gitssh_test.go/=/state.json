@@ -1,0 +1,10 @@
+{
+  "label": "internal/gitssh/gitssh_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T16:32:30.878349399Z",
+  "seconds": 0.04,
+  "cpu_seconds": 0.09023100000000017,
+  "cpu_wall": 0.023577016,
+  "cpu_stall": 0.0038439999999999933,
+  "peak_mb": 118
+}
