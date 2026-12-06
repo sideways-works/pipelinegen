@@ -1,0 +1,11 @@
+{
+  "label": "internal/graph/walk_budget_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T01:16:12.871929115Z",
+  "seconds": 5.24,
+  "recorded": true,
+  "cpu_seconds": 7.388013000000001,
+  "cpu_wall": 5.467560692,
+  "cpu_stall": 0.04364100000000093,
+  "peak_mb": 999
+}
