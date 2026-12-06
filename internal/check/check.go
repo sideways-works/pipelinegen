@@ -423,7 +423,7 @@ func leftoverSetup(tree Tree) []Finding {
 		out = append(out, Finding{
 			Kind:    KindSetup,
 			Path:    moduleFile,
-			Problem: "declares the " + DepsRepo + " repository, which planning no longer writes or reads; the next release refuses it",
+			Problem: "declares the " + DepsRepo + " repository, which planning no longer writes or reads; a later release, announced ahead, refuses it",
 			Fix:     `remove local_repository(name = "` + DepsRepo + `", ...), and the local_repository = use_repo_rule(...) line if nothing else uses it`,
 			Warning: true,
 		})
@@ -434,7 +434,7 @@ func leftoverSetup(tree Tree) []Finding {
 			out = append(out, Finding{
 				Kind:    KindSetup,
 				Path:    file,
-				Problem: "lists " + HiddenDir + ", which pipelinegen no longer writes into the repository; the next release refuses the line",
+				Problem: "lists " + HiddenDir + ", which pipelinegen no longer writes into the repository; a later release, announced ahead, refuses the line",
 				Fix:     "remove the " + HiddenDir + " line",
 				Warning: true,
 			})

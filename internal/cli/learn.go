@@ -76,7 +76,7 @@ func runLearn(ctx context.Context, args []string, stdout io.Writer) error {
 
 const learnStubWarning = "warning: planning no longer reads the deps repository: remove the " + check.DepsRepo +
 	" local_repository lines from MODULE.bazel, the " + check.HiddenDir + " lines from .bazelignore and .gitignore," +
-	" and this step from the checkout's setup; the next release refuses them"
+	" and this step from the checkout's setup; a later release, announced ahead, refuses them"
 
 func hasDepsRepo(workspace string) bool {
 	data, err := os.ReadFile(filepath.Join(workspace, "MODULE.bazel")) //nolint:gosec // the workspace's own module file

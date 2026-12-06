@@ -202,7 +202,7 @@ func TestLeftoverSetupWarns(t *testing.T) {
 	expect(t, got, "setup .bazelignore", "setup .gitignore", "setup MODULE.bazel")
 
 	for _, f := range got {
-		if !f.Warning || !strings.HasPrefix(f.String(), "warning: "+f.Path+": ") || !strings.Contains(f.Problem, "the next release refuses") {
+		if !f.Warning || !strings.HasPrefix(f.String(), "warning: "+f.Path+": ") || !strings.Contains(f.Problem, "a later release, announced ahead, refuses") {
 			t.Fatalf("not a warning: %s", f)
 		}
 	}

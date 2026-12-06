@@ -19,7 +19,7 @@ import (
 var errWritingCredential = errors.New("a step that runs a proposed change's code holds a credential that writes")
 
 const singleTokenText = "this pipeline gives a pull request's code a token that can write: use tokens by purpose " +
-	"(github.tokens, the read token for planning a pull request); the next release refuses it"
+	"(github.tokens, the read token for planning a pull request); a later release, announced ahead, refuses it"
 
 func splitCredentials(cfg *config.Config) bool {
 	keys := cfg.Git.SSHKey
@@ -130,13 +130,13 @@ func sayFirst(plan *affected.Plan, lines []string) {
 	plan.Warnings = append(slices.Clone(lines), plan.Warnings...)
 }
 
-const refusedNext = "; the next release refuses it"
+const refusedLater = "; a later release, announced ahead, refuses it"
 
 // With tokens by purpose the config is refused for such tasks, so these lines come only with one token.
 func writingSecretLines(cfg *config.Config, run string) []string {
 	lines := cfg.WritingSecrets(run)
 	for i := range lines {
-		lines[i] += refusedNext
+		lines[i] += refusedLater
 	}
 
 	return lines
@@ -152,7 +152,7 @@ func writingSecretFindings(cfg *config.Config) []check.Finding {
 
 	for _, line := range lines {
 		out = append(out, check.Finding{
-			Kind: check.KindBadConfig, Path: config.FileName, Warning: true, Problem: line + refusedNext,
+			Kind: check.KindBadConfig, Path: config.FileName, Warning: true, Problem: line + refusedLater,
 			Fix: "split the token by purpose (github.tokens) and give the task the read token under the same variable",
 		})
 	}

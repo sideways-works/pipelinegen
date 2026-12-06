@@ -113,7 +113,7 @@ func TestAPullRequestsPlanSaysFirstThatATaskHoldsAWritingToken(t *testing.T) {
 		"  main:\n    trigger: {branch: main}\n    compare: last_passed\n    select: affected\n    suites: {e2e: {}}\n")
 
 	const first = "task e2e/prepare is given gh, a token that can write, in a run that executes a change's own scripts: " +
-		"give it a token that only reads (github.tokens.read); the next release refuses it"
+		"give it a token that only reads (github.tokens.read); a later release, announced ahead, refuses it"
 
 	if got := firstWarnings(cfg, "pr", []string{singleTokenText}); len(got) != 2 || got[0] != first || got[1] != singleTokenText {
 		t.Fatalf("the pull request run's first warnings: %q", got)

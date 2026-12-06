@@ -35,7 +35,7 @@ func TestLearnStubWarnsWhileWalking(t *testing.T) {
 		}
 
 		warned := len(lines) == 2 && lines[1] == learnStubWarning
-		if warned != walking || walking && !strings.Contains(lines[1], "the next release refuses them") {
+		if warned != walking || walking && !strings.Contains(lines[1], "a later release, announced ahead, refuses them") {
 			t.Fatalf("walking %v: %q", walking, out.String())
 		}
 	}

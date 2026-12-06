@@ -23,6 +23,7 @@ minor version may change the config or the protocol.
 
 ### Changed
 
+- The warnings about a writing token for a pull request's code, a `pipelinegen_deps` repository, `.pipelinegen` in `.bazelignore` or `.gitignore` and the `learn` step say a later release, announced ahead, refuses them, not the next one
 - pipelinegen needs git 2.38 or later where its steps run, and says so in the tutorial; its own gate, proof and CI run on Debian 12's git (2.39), so a git feature from 2.40 or later fails its tests first
 - A sweep says a head an earlier sweep is still planning is being planned ("its planning began ... ago: left to its build"), not "taken up 1 times ...: waits"
 - A pull request run's head with no plan waits `unplanned_after` (10m, or `missed_after` when that is shorter) from its pull request's last change before the sweep plans it, not `missed_after`: the planning job never takes a head whose commit is older than one it took, and `missed_after`, set long to outlast suite builds' waits for workers, kept such a head unplanned for an hour
