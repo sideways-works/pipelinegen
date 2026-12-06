@@ -485,6 +485,9 @@ type trainThrough struct {
 	// inPipeline marks the steps as a pipeline's, as the runner does: then git reads no global config,
 	// so the steps reach the remote only where the system's trust store holds its certificate.
 	inPipeline bool
+	// dying are the slices whose batch task dies once they start, leaving no result; ran are the
+	// slices the batches started.
+	dying, ran []string
 }
 
 // The tokens' values, by purpose; one token serves every purpose when the config doesn't split them.
@@ -1040,7 +1043,7 @@ func (w *trainThrough) suite(run, suite string, trigger func(*trainThrough, stri
 	log.WriteString(out)
 
 	// the end exits 1 for a suite that didn't pass; any other failure would leave its round open
-	if code != 0 && (code != 1 || len(failing) == 0) {
+	if code != 0 && (code != 1 || len(failing)+len(w.dying) == 0) {
 		w.t.Fatalf("the suite's end: exit %d\n%s\nremote refused: %v\nGitHub refused: %v", code, log.String(), w.git.refusals(), w.gh.refusals())
 	}
 
@@ -1076,6 +1079,12 @@ func (w *trainThrough) batch(run, n, start string, jobURL map[string]string, fai
 			w.t.Fatalf("slice start %s: exit %d\n%s", s.Name, code, out)
 		}
 
+		w.ran = append(w.ran, s.Name)
+
+		if slices.Contains(w.dying, s.Name) {
+			break
+		}
+
 		writeFile(w.t, filepath.Join(task, "result", s.Name+".json"), fmt.Sprintf(`{"passed": %v}`, !slices.Contains(failing, s.Name)))
 
 		out, _ = w.call(task, env, "slice", "end", s.Name, "--root", "source")
@@ -1092,7 +1101,7 @@ func (w *trainThrough) batch(run, n, start string, jobURL map[string]string, fai
 	out, code := w.call(end, endEnv, "report", "batch-end", "--batch", n, "--result", "result", "--root", "bookkeeping")
 	log.WriteString(out)
 
-	if code != 0 && (code != 1 || len(failing) == 0) {
+	if code != 0 && (code != 1 || len(failing)+len(w.dying) == 0) {
 		w.t.Fatalf("batch %s's end: exit %d\n%s\nremote refused: %v\nGitHub refused: %v", n, code, log.String(), w.git.refusals(), w.gh.refusals())
 	}
 
@@ -1402,6 +1411,54 @@ func TestATrainLeavesAConflictThroughThePipelinesCalls(t *testing.T) {
 	// a later step leaves it until it is pushed again
 	if log, more := w.sweep(); len(more) != 0 || w.state().Train != nil {
 		t.Errorf("the left pull request was taken again: %v\n%s", more, log)
+	}
+
+	w.noRefusals()
+}
+
+// A batch whose task died leaves its slice without a result: the candidate's run errored and no test
+// failed, so the train hands it to its suites again, whose second build runs only what didn't pass,
+// and it lands.
+func TestATrainHandsAnErroredRunOnAgainThroughThePipelinesCalls(t *testing.T) {
+	w := newTrainThrough(t, true)
+	base := w.tip("main")
+	w.mainRan()
+
+	head := w.commitOn("feature-1", base, map[string]string{"app/shared.txt": sharedText(map[int]string{2: "cart total"})}, "cart")
+	w.pr(1, "feat(cart): show the total", "alice", head)
+
+	_, versions := w.sweep()
+	c := w.state().Train
+
+	w.dying = []string{"e2e/orders.spec.ts"}
+	log := w.candidateRuns(versions)
+	w.dying = nil
+
+	if s := w.gh.status(c.Commit, "pipelinegen/train"); s.State != "error" {
+		t.Fatalf("a batch that died leaves the run errored: %+v\n%s", s, log)
+	}
+
+	log, again := w.sweep()
+
+	st := w.state().Train
+	if st == nil || st.Try != 1 || st.Times != 2 || st.Commit != c.Commit || len(again) != 1 || !strings.Contains(log, "handed on again") {
+		t.Fatalf("an errored candidate is handed on again: %+v %v\n%s", st, again, log)
+	}
+
+	w.ran = nil
+	log = w.candidateRuns(again)
+
+	if !slices.Equal(w.ran, []string{"e2e/orders.spec.ts"}) {
+		t.Errorf("the second build ran %v, not only the slice without a result\n%s", w.ran, log)
+	}
+
+	if s := w.gh.status(c.Commit, "pipelinegen/train"); s.State != "success" {
+		t.Fatalf("the second build passed the run: %+v\n%s", s, log)
+	}
+
+	log, _ = w.sweep()
+	if w.tip("main") != c.Commit || !w.gh.pullOf(1).Closed {
+		t.Fatalf("the candidate didn't land:\n%s", log)
 	}
 
 	w.noRefusals()
