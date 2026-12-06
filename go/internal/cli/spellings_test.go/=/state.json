@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/spellings_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T05:48:07.555860016Z",
+  "seconds": 0.317993815,
+  "recorded": true,
+  "cpu_seconds": 0.5214210000001458,
+  "cpu_wall": 0.317993815,
+  "cpu_stall": 0.001794000000003848,
+  "peak_mb": 406
+}

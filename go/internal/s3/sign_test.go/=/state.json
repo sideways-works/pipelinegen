@@ -1,0 +1,11 @@
+{
+  "label": "internal/s3/sign_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T05:48:07.572281015Z",
+  "seconds": 0.884520197,
+  "recorded": true,
+  "cpu_seconds": 1.9881199999999808,
+  "cpu_wall": 0.884520197,
+  "cpu_stall": 0.015608000000000288,
+  "peak_mb": 546
+}

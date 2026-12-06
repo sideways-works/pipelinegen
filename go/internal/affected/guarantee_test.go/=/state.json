@@ -1,0 +1,11 @@
+{
+  "label": "internal/affected/guarantee_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T05:48:07.54170028Z",
+  "seconds": 24.1,
+  "recorded": true,
+  "cpu_seconds": 70.97920699999997,
+  "cpu_wall": 25.053012469,
+  "cpu_stall": 1.6382219999999998,
+  "peak_mb": 1112
+}
