@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/inputs_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T00:56:41.210308881Z",
+  "seconds": 0.51172963,
+  "recorded": true,
+  "cpu_seconds": 0.5931070000000318,
+  "cpu_wall": 0.51172963,
+  "cpu_stall": 0.07612800000000419,
+  "peak_mb": 405
+}

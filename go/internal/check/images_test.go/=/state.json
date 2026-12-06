@@ -1,0 +1,11 @@
+{
+  "label": "internal/check/images_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T00:56:41.204340762Z",
+  "seconds": 0.660078889,
+  "recorded": true,
+  "cpu_seconds": 1.298536999999996,
+  "cpu_wall": 0.660078889,
+  "cpu_stall": 0.006504000000000065,
+  "peak_mb": 360
+}
