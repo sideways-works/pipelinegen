@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitstore/plainserver_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T05:41:18.921306277Z",
+  "seconds": 0.27,
+  "recorded": true,
+  "cpu_seconds": 0.921621999999843,
+  "cpu_wall": 0.665838206,
+  "cpu_stall": 0.0036580000000014934,
+  "peak_mb": 448
+}

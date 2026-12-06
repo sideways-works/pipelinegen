@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/slice_plugins_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T05:41:18.918957427Z",
+  "seconds": 42.02,
+  "recorded": true,
+  "cpu_seconds": 36.69492799999989,
+  "cpu_wall": 7.127916213,
+  "cpu_stall": 0.7129599999999954,
+  "peak_mb": 478
+}

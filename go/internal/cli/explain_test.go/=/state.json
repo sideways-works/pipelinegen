@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/explain_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T05:41:18.914501493Z",
+  "seconds": 21.87,
+  "recorded": true,
+  "cpu_seconds": 63.070564000000104,
+  "cpu_wall": 22.708003793,
+  "cpu_stall": 1.1995260000000059,
+  "peak_mb": 1198
+}

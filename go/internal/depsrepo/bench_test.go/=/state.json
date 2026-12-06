@@ -1,0 +1,11 @@
+{
+  "label": "internal/depsrepo/bench_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T05:30:02.857753962Z",
+  "seconds": 1.496464062,
+  "recorded": true,
+  "cpu_seconds": 3.1329960000000483,
+  "cpu_wall": 1.496464062,
+  "cpu_stall": 0.09675000000000011,
+  "peak_mb": 471
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/changeenv_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T05:48:07.544121218Z",
+  "seconds": 0.33,
+  "recorded": true,
+  "cpu_seconds": 0.8889889999999809,
+  "cpu_wall": 0.705654209,
+  "cpu_stall": 0.019010999999999,
+  "peak_mb": 338
+}
