@@ -582,6 +582,7 @@ func newTrainThrough(t *testing.T, split bool) *trainThrough {
 func (w *trainThrough) systemTrusts() bool {
 	cmd := exec.CommandContext(w.t.Context(), "git", "-c", "http.extraHeader=Authorization: Basic "+
 		base64.StdEncoding.EncodeToString([]byte("x-access-token:"+w.tokens[plugin.PurposeRead])), "ls-remote", w.git.remote())
+	cmd.Dir = w.dir
 
 	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0", "GIT_ALLOW_PROTOCOL=https")
 
