@@ -368,7 +368,17 @@ func (t *Trainer) rebuild(ctx context.Context, r *repo, st State, tip string, me
 		return err
 	}
 
-	return t.say("train %d try %d (%s): %s at %s on %s, handed to its run", c.N, c.Try, why, numbers(c.Members), short(c.Commit), short(tip))
+	if err := t.say("train %d try %d (%s): %s at %s on %s, handed to its run", c.N, c.Try, why, numbers(c.Members), short(c.Commit), short(tip)); err != nil {
+		return err
+	}
+
+	for _, m := range b.later {
+		if err := t.say("#%d %s waits for a later train: %s", m.Number, short(m.Head), b.laterWhy[m.Change]); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func numbers(ms []Member) string {
@@ -477,7 +487,7 @@ func (t *Trainer) advance(ctx context.Context, r *repo, st State, tip string, op
 		return t.again(ctx, r, st, "its run errored: "+description)
 	}
 
-	return t.waits(ctx, r, st, state)
+	return t.waits(ctx, r, st, state, waiting(st, open))
 }
 
 // holds tells whether the branch's tip is the candidate or grows from it: an earlier step landed it.
@@ -532,8 +542,39 @@ func (t *Trainer) red(ctx context.Context, r *repo, st State, tip, description s
 	return t.leaveAll(ctx, st, dropped)
 }
 
+// waiting names the labelled pull requests outside the train in flight that no train left or refused:
+// the next train takes those that are green once this one ends.
+func waiting(st State, open map[string]plugin.Change) string {
+	in := map[string]bool{}
+	for _, m := range st.Train.Members {
+		in[m.Change] = true
+	}
+
+	var names []string
+
+	for _, c := range byNumber(open) {
+		_, left := st.Left[leftKey(c.ID, c.Head)]
+		_, refused := st.Titles[leftKey(c.ID, c.Head)]
+
+		if !in[c.ID] && !left && !refused {
+			names = append(names, "#"+strconv.Itoa(c.Number))
+		}
+	}
+
+	if len(names) == 0 {
+		return ""
+	}
+
+	verb := " wait"
+	if len(names) == 1 {
+		verb = " waits"
+	}
+
+	return "; " + strings.Join(names, " ") + verb + " for it to end"
+}
+
 // waits leaves a candidate its run is on to it, and hands one whose run never began to it again.
-func (t *Trainer) waits(ctx context.Context, r *repo, st State, state string) error {
+func (t *Trainer) waits(ctx context.Context, r *repo, st State, state, waiting string) error {
 	c := st.Train
 	since := t.Now().Sub(c.Handed)
 
@@ -543,7 +584,7 @@ func (t *Trainer) waits(ctx context.Context, r *repo, st State, state string) er
 	}
 
 	if began || since < t.train().Missed() {
-		return t.say("train %d try %d at %s: %s, handed %s ago", c.N, c.Try, short(c.Commit), orPlanning(state, began), since.Round(time.Second))
+		return t.say("train %d try %d at %s: %s, handed %s ago%s", c.N, c.Try, short(c.Commit), orPlanning(state, began), since.Round(time.Second), waiting)
 	}
 
 	return t.again(ctx, r, st, fmt.Sprintf("nothing began in %s", since.Round(time.Second)))

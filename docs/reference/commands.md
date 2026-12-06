@@ -740,12 +740,18 @@ the run's train one step and exits:
     can't make at all, such as one whose files it can't fetch, fails the
     step instead of leaving the pull request out.
   - One that only meets a pull request before it waits for a later train.
-  - One that changes an `everything_on` file goes in a train of its own.
+  - One that changes an `everything_on` file goes in a train of its own:
+    first when it is the oldest ready, with the rest waiting for the next
+    train, else in a later train.
+  - Each that waits for a later train is said with why
+    (`#7 <head> waits for a later train: ...`): the train is full, it
+    meets one before it, or one goes alone.
   - One whose title `train.titles` refuses waits, with a failed status of
     the train run saying why, once per title. Renamed, it joins the next
     train, and its status turns pending until then.
 - With a candidate in flight, it waits while the candidate's run is
-  planned and runs. When none of its suites began after `missed_after`, or
+  planned and runs, naming the labelled pull requests outside it that
+  wait for it to end; there is one train in flight at a time. When none of its suites began after `missed_after`, or
   its run errored (slices not run for want of memory or a worker), it
   hands the candidate on again, to `<out>/plan` with no plan, else to
   `<out>/handoff`. After three hand-offs it leaves its pull requests.

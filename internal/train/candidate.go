@@ -20,16 +20,25 @@ type Everything func(ctx context.Context, dir, base, head string) (string, error
 type built struct {
 	commit  string
 	members []Member
-	// later are left for a later train; left are left at their head.
-	later []Member
-	left  map[string]string
+	// later are left for a later train, each with why by change; left are left at their head.
+	later    []Member
+	laterWhy map[string]string
+	left     map[string]string
+}
+
+// wait leaves ms for a later train, saying why.
+func (b *built) wait(why string, ms ...Member) {
+	for _, m := range ms {
+		b.later = append(b.later, m)
+		b.laterWhy[m.Change] = why
+	}
 }
 
 // build squashes each pull request onto base in order, each its own commit with its title and its
 // author, up to size of them. One that doesn't apply is left at its head; one that makes the run select
 // everything goes alone: first, or in a later train.
 func (r *repo) build(ctx context.Context, base string, prs []Member, size int, everything Everything) (built, error) {
-	b := built{commit: base, left: map[string]string{}}
+	b := built{commit: base, left: map[string]string{}, laterWhy: map[string]string{}}
 
 	heads := make([]string, 0, len(prs)+1)
 	for _, m := range prs {
@@ -42,7 +51,7 @@ func (r *repo) build(ctx context.Context, base string, prs []Member, size int, e
 
 	for i, m := range prs {
 		if len(b.members) == size {
-			b.later = append(b.later, prs[i:]...)
+			b.wait(fmt.Sprintf("the train holds %d already, its size", size), prs[i:]...)
 
 			return b, nil
 		}
@@ -56,7 +65,7 @@ func (r *repo) build(ctx context.Context, base string, prs []Member, size int, e
 			// it may only meet a pull request before it, which a red train may drop: it waits for a
 			// later train unless it doesn't apply onto the branch either
 			if _, alone, err := r.squash(ctx, base, m); err != nil || alone == "" {
-				b.later = append(b.later, m)
+				b.wait("it conflicts with a pull request before it in this train", m)
 
 				if err != nil {
 					return built{}, err
@@ -79,7 +88,8 @@ func (r *repo) build(ctx context.Context, base string, prs []Member, size int, e
 
 		if all != "" && len(b.members) > 0 {
 			// it goes alone, in a later train, and the rest after it
-			b.later = append(b.later, prs[i:]...)
+			b.wait(fmt.Sprintf("it selects every slice (%s), so it goes alone", all), m)
+			b.wait(fmt.Sprintf("#%d before it selects every slice and goes alone first", m.Number), prs[i+1:]...)
 
 			return b, nil
 		}
@@ -90,7 +100,7 @@ func (r *repo) build(ctx context.Context, base string, prs []Member, size int, e
 
 		if all != "" {
 			// alone: the rest wait for a later train
-			b.later = append(b.later, prs[i+1:]...)
+			b.wait(fmt.Sprintf("#%d selects every slice (%s) and goes alone", m.Number, all), prs[i+1:]...)
 
 			return b, nil
 		}

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -332,6 +333,10 @@ func TestATrainLandsItsPullRequestsAsCommitsOfTheirOwn(t *testing.T) {
 		t.Fatalf("a train of the two oldest: %+v\n%s", c, w.stdout.String())
 	}
 
+	if !strings.Contains(w.stdout.String(), "waits for a later train: the train holds 2 already, its size\n") {
+		t.Errorf("no word on why pr-3 waits:\n%s", w.stdout.String())
+	}
+
 	ch := w.handedOff(PlanDir, c)
 	if ch.Run != "train" || ch.ID != "train-1" || ch.Commit != c.Commit || ch.BaseCommit != base || ch.Train != 1 || !ch.Proposed() || ch.Branch != c.Branch {
 		t.Errorf("the hand-off: %+v", ch)
@@ -476,6 +481,17 @@ func TestATrainLeavesWhatDoesntApplyAndRunsEverythingAlone(t *testing.T) {
 		t.Fatalf("one that runs everything goes alone: %+v", c)
 	}
 
+	if !regexp.MustCompile(`train: #3 [0-9a-f]{12} waits for a later train: #2 selects every slice \(.+\) and goes alone\n`).MatchString(w.stdout.String()) {
+		t.Errorf("no word on why pr-3 waits:\n%s", w.stdout.String())
+	}
+
+	// while the train is in flight, each step names who waits for it
+	w.step()
+
+	if !strings.Contains(w.stdout.String(), "; #3 waits for it to end\n") {
+		t.Errorf("the train in flight doesn't name pr-3:\n%s", w.stdout.String())
+	}
+
 	w.ran(st.Train.ID("train"), true)
 	w.step()
 
@@ -576,6 +592,10 @@ func TestAnErroredRunGoesAgainAndAPullRequestThatMeetsAnotherWaits(t *testing.T)
 	c := w.state().Train
 	if c == nil || len(c.Members) != 2 || c.Members[0].Number != 1 || c.Members[1].Number != 3 {
 		t.Fatalf("pr-2 meets pr-1 alone, and waits: %+v\n%s", c, w.stdout.String())
+	}
+
+	if !strings.Contains(w.stdout.String(), "waits for a later train: it conflicts with a pull request before it in this train\n") {
+		t.Errorf("no word on why pr-2 waits:\n%s", w.stdout.String())
 	}
 
 	if left := w.state().Left; len(left) != 0 {
