@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/builtplugins_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T05:59:08.793052578Z",
+  "seconds": 0.36,
+  "recorded": true,
+  "cpu_seconds": 0.9972910000000184,
+  "cpu_wall": 0.743207827,
+  "cpu_stall": 0.0026239999999999597,
+  "peak_mb": 331
+}
