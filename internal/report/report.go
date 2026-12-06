@@ -200,6 +200,9 @@ type Suite struct {
 	Removed   []string   `json:"removed,omitempty"`
 	Narrowed  []Narrowed `json:"narrowed,omitempty"`
 	Causes    []Cause    `json:"causes,omitempty"`
+	// RanIn is the run the suite's slices ran in, when another run's stands for this one's, such as
+	// "train train-3".
+	RanIn string `json:"ran_in,omitempty"`
 }
 
 type Run struct {
@@ -598,6 +601,10 @@ func (s Suite) status() (state, description string) {
 	}
 
 	description += narrowed.String()
+
+	if s.RanIn != "" {
+		description = "ran in " + s.RanIn + ": " + description
+	}
 
 	// a test file that ran nothing is a finding, in every run's status
 	if n := s.noTests(); n > 0 {

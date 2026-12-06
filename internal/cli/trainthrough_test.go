@@ -1293,6 +1293,29 @@ func trainLandsThroughCalls(t *testing.T, split bool) {
 		t.Errorf("main's status on the landed commit, promoted from the train: %+v\n%s", s, log2)
 	}
 
+	// the push starts main's build of each landed commit: the one below the tip runs nothing and posts
+	// nothing, as the train tested it with the tip
+	below := c.Members[0].Commit
+	if below == c.Commit || w.bareGit("rev-parse", "main~1") != below {
+		t.Fatalf("the commit below the tip: %s, main~1 %s", below, w.bareGit("rev-parse", "main~1"))
+	}
+
+	src := filepath.Join(w.dir, "main-below")
+	w.checkout(src)
+	w.gitIn(src, "checkout", "-q", "--detach", below)
+
+	planBelow := w.task("plan-main-below", map[string]string{"trigger": src}, "handoff")
+	out := w.must(planBelow, w.stepEnv("main", trustedPurposes, map[string]string{"PIPELINEGEN_TRIGGER": "trigger"}),
+		"plan", "--run", "main", "--trigger", "trigger", "--root", "trigger", "--cache", "plan-cache", "--gate", "handoff")
+
+	if !strings.Contains(out, "landed in train 1 with "+c.Commit[:12]+": not run") || readText(t, filepath.Join(planBelow, "handoff", "gate.json")) != "[]\n" {
+		t.Errorf("main's build of the commit below the tip:\n%s", out)
+	}
+
+	if s := w.gh.status(below, "pipelinegen/main"); s.State != "" {
+		t.Errorf("main's status on the commit below the tip: %+v", s)
+	}
+
 	// the next step finds nothing to land
 	if log3, more := w.sweep(); len(more) != 0 || !strings.Contains(log3, "no pull request is ready to land") {
 		t.Errorf("an idle train: %v\n%s", more, log3)

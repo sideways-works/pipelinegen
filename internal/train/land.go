@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
+	"github.com/sideways-works/pipelinegen/internal/gitstore"
 	"github.com/sideways-works/pipelinegen/internal/report"
 )
 
@@ -26,6 +28,10 @@ func (t *Trainer) land(ctx context.Context, r *repo, st State) error {
 	}
 
 	if err := t.promote(ctx, c); err != nil {
+		return err
+	}
+
+	if err := t.covered(ctx, c); err != nil {
 		return err
 	}
 
@@ -165,4 +171,38 @@ func (t *Trainer) statuses(ctx context.Context, c *Candidate, target string, all
 	}
 
 	return nil
+}
+
+// covered records, before the push, that the branch run's round of each commit the candidate lands
+// below its tip runs nothing: the train tested them together, and the tip's run covers them. The push
+// starts a build of each commit, and one of a commit below the tip would test it again on its own.
+func (t *Trainer) covered(ctx context.Context, c *Candidate) error {
+	target := t.train().Run
+	change := t.Config.Runs[target].Trigger.Branch
+
+	var ups []gitstore.Update
+
+	for _, m := range c.Members {
+		if m.Commit == "" || m.Commit == c.Commit {
+			continue
+		}
+
+		up, err := report.SupersededUpdate(target, report.Superseded{
+			Change: change, Commit: m.Commit, Tip: c.Commit, At: t.Now().UTC().Truncate(time.Second),
+			Why: fmt.Sprintf("landed in train %d with %s: not run, %s's run covers it", c.N, short(c.Commit), short(c.Commit)),
+		})
+		if err != nil {
+			return err
+		}
+
+		ups = append(ups, up)
+	}
+
+	if len(ups) == 0 {
+		return nil
+	}
+
+	_, err := t.Store.Write(ctx, fmt.Sprintf("train %d: %d commits below its tip", c.N, len(ups)), ups...)
+
+	return err
 }

@@ -19,11 +19,6 @@ import (
 
 // A continuous run runs its rounds back to back, each of the branch's newest commit. The deciding
 // build reads whether a round is in progress from the run's own records; it never takes or holds anything.
-const (
-	supersededPrefix = "refs/pipelinegen/superseded/"
-	supersededFile   = "superseded.json"
-)
-
 var (
 	roundPoll = 15 * time.Second
 	roundUnit = time.Minute
@@ -48,18 +43,6 @@ func isContinuous(cfg *config.Config, run string) bool {
 	r, ok := cfg.Runs[run]
 
 	return ok && r.Trigger.Continuous
-}
-
-func supersededRef(run, commit string) string {
-	return supersededPrefix + run + "/" + short12(commit)
-}
-
-type superseded struct {
-	Change string    `json:"change"`
-	Commit string    `json:"commit"`
-	Tip    string    `json:"tip"`
-	At     time.Time `json:"at"`
-	JobURL string    `json:"job_url,omitempty"`
 }
 
 var errRoundGoesOn = errors.New("the round in progress didn't end")
@@ -415,7 +398,7 @@ func (d *decider) unplanned(ctx context.Context, newestPlan time.Time) (busy, er
 		return busy{}, err
 	}
 
-	gone, err := d.store.List(ctx, supersededPrefix+d.ch.Run+"/")
+	gone, err := d.store.List(ctx, report.SupersededPrefix+d.ch.Run+"/")
 	if err != nil {
 		return busy{}, err
 	}
@@ -428,7 +411,7 @@ func (d *decider) unplanned(ctx context.Context, newestPlan time.Time) (busy, er
 			continue
 		}
 
-		if _, superseded := gone[supersededRef(d.ch.Run, commit)]; superseded {
+		if _, superseded := gone[report.SupersededRef(d.ch.Run, commit)]; superseded {
 			continue
 		}
 
@@ -518,23 +501,24 @@ func ranAlready(ctx context.Context, cfg *config.Config, ch runs.Change, store *
 }
 
 func supersede(ctx context.Context, ch runs.Change, store *gitstore.Store, tip string, stdout io.Writer) error {
-	data, err := json.Marshal(superseded{Change: ch.ID, Commit: ch.Commit, Tip: tip, At: time.Now().UTC().Truncate(time.Second), JobURL: os.Getenv(envJobURL)})
-	if err != nil {
-		return fmt.Errorf("superseded: %w", err)
-	}
+	s := report.Superseded{Change: ch.ID, Commit: ch.Commit, Tip: tip, At: time.Now().UTC().Truncate(time.Second), JobURL: os.Getenv(envJobURL)}
 
-	if _, err := store.Write(ctx, "superseded "+ch.Run+" "+short12(ch.Commit),
-		gitstore.Update{Ref: supersededRef(ch.Run, ch.Commit), Any: true, Files: map[string][]byte{supersededFile: append(data, '\n')}}); err != nil {
+	up, err := report.SupersededUpdate(ch.Run, s)
+	if err != nil {
 		return err
 	}
 
-	return say(stdout, "%s %s: superseded by %s: not run, the newer commit's run covers it\n", ch.Run, short12(ch.Commit), short12(tip))
+	if _, err := store.Write(ctx, "superseded "+ch.Run+" "+short12(ch.Commit), up); err != nil {
+		return err
+	}
+
+	return say(stdout, "%s %s: %s\n", ch.Run, short12(ch.Commit), s.Said())
 }
 
 const supersededKeep = 14 * 24 * time.Hour
 
 func sweepSuperseded(ctx context.Context, store *gitstore.Store, now time.Time) error {
-	refs, err := store.List(ctx, supersededPrefix, report.AllRounds)
+	refs, err := store.List(ctx, report.SupersededPrefix, report.AllRounds)
 	if err != nil {
 		return err
 	}
@@ -556,21 +540,6 @@ func sweepSuperseded(ctx context.Context, store *gitstore.Store, now time.Time) 
 	return err
 }
 
-func supersededOf(ctx context.Context, store *gitstore.Store, run, commit string) (superseded, bool, error) {
-	ref, ok, err := store.First(ctx, []string{supersededRef(run, commit)})
-	if err != nil || !ok {
-		return superseded{}, false, err
-	}
-
-	data, ok, err := store.File(ctx, ref.Commit, supersededFile)
-	if err != nil || !ok {
-		return superseded{}, false, err
-	}
-
-	var s superseded
-	if err := json.Unmarshal(data, &s); err != nil {
-		return superseded{}, false, fmt.Errorf("%s: %w", ref.Name, err)
-	}
-
-	return s, true, nil
+func supersededOf(ctx context.Context, store *gitstore.Store, run, commit string) (report.Superseded, bool, error) {
+	return report.ReadSuperseded(ctx, store, run, commit)
 }

@@ -764,11 +764,19 @@ the run's train one step and exits:
      they are, but no plan and not the run's own status. The branch run's
      build of the commit plans it, takes those suites' plans from the train
      as they ran ("e2e ran in train train-1"), and deals and runs only the
-     rest. The commit passes once those pass too, and the next commit's
-     build waits for that round as for any other.
-  2. The candidate is pushed as the branch's tip. The push only moves the
+     rest. Those suites' statuses say so: "ran in train train-1: 21 of 893
+     slices ran, all passed". The commit passes once the rest pass too, and
+     the next commit's build waits for that round as for any other.
+  2. Each commit the candidate holds below its tip, one per pull request
+     but the last, is recorded as covered by the tip
+     (`refs/pipelinegen/superseded/<branch run>/<commit>`): the branch
+     run's build of that commit, which the push starts as it does the
+     tip's, runs nothing, says "landed in train 3 with 1f5c0e777321: not
+     run, 1f5c0e777321's run covers it" and posts no status, and
+     `pipelinegen status` shows that line for the commit.
+  3. The candidate is pushed as the branch's tip. The push only moves the
      branch forward, so a branch that moved meanwhile refuses it.
-  3. Each pull request is closed with a comment naming its commit, and its
+  4. Each pull request is closed with a comment naming its commit, and its
      branch is deleted.
 
   Only the candidate is tested, not the commits between it and the old tip,

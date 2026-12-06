@@ -266,6 +266,8 @@ type planSuite struct {
 	Removed    []string            `json:"removed"`
 	Narrowed   []Narrowed          `json:"narrowed"`
 	Causes     []Cause             `json:"causes"`
+	// Promoted names the run whose suite stands for this one: "<run> <change>".
+	Promoted string `json:"promoted,omitempty"`
 }
 
 var ErrNoPlan = errors.New("no plan")
@@ -523,7 +525,7 @@ func buildRun(id ID, snap snapshot, groups map[string]*regexp.Regexp) Run {
 	}
 
 	for _, sp := range snap.plan.Suites {
-		s := Suite{Name: sp.Suite, Untouched: sp.Untouched, Removed: sp.Removed, Narrowed: sp.Narrowed, Causes: sp.Causes}
+		s := Suite{Name: sp.Suite, Untouched: sp.Untouched, Removed: sp.Removed, Narrowed: sp.Narrowed, Causes: sp.Causes, RanIn: sp.Promoted}
 		if sp.All {
 			s.Reason = sp.Reason
 		}

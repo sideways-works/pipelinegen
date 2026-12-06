@@ -428,6 +428,18 @@ func planAfter(ctx context.Context, cfg *config.Config, ch runs.Change, store *g
 		return err
 	}
 
+	// a commit a later commit's run covers, such as one a train landed below its candidate's tip, runs
+	// nothing and posts nothing
+	if !ch.Proposed() {
+		if s, covered, err := supersededOf(ctx, store, ch.Run, ch.Commit); err != nil || covered {
+			if err != nil {
+				return err
+			}
+
+			return say(stdout, "%s %s: %s\n", ch.Run, short12(ch.Commit), s.Said())
+		}
+	}
+
 	id := reportID(ch)
 
 	if isContinuous(cfg, ch.Run) {

@@ -142,7 +142,7 @@ func statusLines(ctx context.Context, store *gitstore.Store, cfg *config.Config,
 const stateSuperseded = "superseded"
 
 func supersededLines(ctx context.Context, store *gitstore.Store, commit, run string, planned []StatusLine) ([]StatusLine, error) {
-	refs, err := store.List(ctx, supersededPrefix)
+	refs, err := store.List(ctx, report.SupersededPrefix)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +150,7 @@ func supersededLines(ctx context.Context, store *gitstore.Store, commit, run str
 	var out []StatusLine
 
 	for name := range refs {
-		r, short, ok := strings.Cut(strings.TrimPrefix(name, supersededPrefix), "/")
+		r, short, ok := strings.Cut(strings.TrimPrefix(name, report.SupersededPrefix), "/")
 		if !ok || (run != "" && r != run) || !strings.HasPrefix(commit, short) ||
 			slices.ContainsFunc(planned, func(l StatusLine) bool { return l.Run == r }) {
 			continue
@@ -161,7 +161,7 @@ func supersededLines(ctx context.Context, store *gitstore.Store, commit, run str
 			return nil, err
 		}
 
-		out = append(out, StatusLine{Run: r, Change: s.Change, Commit: commit, State: stateSuperseded, Description: "superseded by " + short12(s.Tip) + ": not run, the newer commit's run covers it"})
+		out = append(out, StatusLine{Run: r, Change: s.Change, Commit: commit, State: stateSuperseded, Description: s.Said()})
 	}
 
 	return out, nil
