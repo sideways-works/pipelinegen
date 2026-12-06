@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/steppeaks_test.go",
+  "state": "passed",
+  "updated": "2026-12-06T17:03:43.440145023Z",
+  "seconds": 1.6,
+  "recorded": true,
+  "cpu_seconds": 2.94720099999995,
+  "cpu_wall": 2.5782520939999998,
+  "cpu_stall": 0.030628000000007205,
+  "peak_mb": 274
+}
