@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -27,7 +28,7 @@ func TestABatchsEndSaysWhyItsSlicesErrored(t *testing.T) {
 		"  errored, 2 slices: e2e/cart.spec.ts, e2e/pay.spec.ts\n",
 		"    (recording)\n",
 		"the fake was told to fail",
-		"  the full text of each: its state.json in the store, refs/pipelinegen/runs/",
+		"  the full text of each: pipelinegen why --local --run local --change ",
 	} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("no %q in:\n%s", want, stderr)
@@ -36,6 +37,19 @@ func TestABatchsEndSaysWhyItsSlicesErrored(t *testing.T) {
 
 	if n := strings.Count(stderr, "    (recording)\n"); n != 1 {
 		t.Errorf("the same failure said %d times:\n%s", n, stderr)
+	}
+
+	_, pointed, ok := strings.Cut(stderr, "the full text of each: pipelinegen ")
+	if !ok {
+		t.Fatalf("no command for the full text in:\n%s", stderr)
+	}
+
+	pointed, _, _ = strings.Cut(pointed, "\n")
+	args := append(strings.Fields(strings.ReplaceAll(pointed, "<slice>", "e2e/cart.spec.ts")), "--root", f.root)
+
+	stdout, stderr, code = runIn(t, f.root, f.env, args...)
+	if code != 0 || !strings.Contains(stdout, "  errored:\n    (recording)\n") || !strings.Contains(stdout, "the fake was told to fail") {
+		t.Errorf("%s: %d\n%s\n%s", pointed, code, stdout, stderr)
 	}
 }
 
@@ -54,7 +68,8 @@ func TestASuitesEndSaysWhyItDidNotPass(t *testing.T) {
 		{"name": "e2e/a.spec.ts", "label": "@pipelinegen_deps//slices:e2e/a.spec.ts"},
 		{"name": "e2e/b.spec.ts", "label": "@pipelinegen_deps//slices:e2e/b.spec.ts"},
 		{"name": "e2e/c.spec.ts", "label": "@pipelinegen_deps//slices:e2e/c.spec.ts"},
-		{"name": "e2e/d.spec.ts", "label": "@pipelinegen_deps//slices:e2e/d.spec.ts"}]}]}`
+		{"name": "e2e/d.spec.ts", "label": "@pipelinegen_deps//slices:e2e/d.spec.ts"},
+		{"name": "e2e/e.spec.ts", "label": "@pipelinegen_deps//slices:e2e/e.spec.ts"}]}]}`
 
 	if err := report.WritePlan(t.Context(), store, id, []byte(plan)); err != nil {
 		t.Fatal(err)
@@ -74,6 +89,18 @@ func TestASuitesEndSaysWhyItDidNotPass(t *testing.T) {
 	state("e2e/c.spec.ts", `{"state": "errored", "failures": [{"test": "(recording)", "tail": "observe: plugin failed"}]}`)
 	state("e2e/d.spec.ts", `{"state": "passed"}`)
 
+	var long []string
+	for i := range whyTailLines + 5 {
+		long = append(long, fmt.Sprintf("line %d", i))
+	}
+
+	tail, err := json.Marshal(strings.Join(long, "\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	state("e2e/e.spec.ts", `{"state": "failed", "failures": [{"test": "refund", "tail": `+string(tail)+`}]}`)
+
 	_, stderr, code := run(t, "report", "suite", "--root", root)
 	if code == 0 {
 		t.Fatalf("the suite passed: %s", stderr)
@@ -91,6 +118,29 @@ func TestASuitesEndSaysWhyItDidNotPass(t *testing.T) {
 
 	if strings.Contains(stderr, "e2e/d.spec.ts") {
 		t.Errorf("a passed slice is named:\n%s", stderr)
+	}
+
+	if strings.Contains(stderr, "      line 0\n") {
+		t.Errorf("a long tail is said whole at the suite's end:\n%s", stderr)
+	}
+
+	pointer := "cut short here; the full text of each: pipelinegen why --run main --change main --commit " + c[1][:12] + " --suite e2e --slice <slice>\n"
+	if !strings.Contains(stderr, pointer) {
+		t.Fatalf("no %q in:\n%s", pointer, stderr)
+	}
+
+	stdout, stderr, code := run(t, "why", "--run", "main", "--change", "main", "--commit", c[1][:12], "--suite", "e2e", "--slice", "e2e/e.spec.ts", "--root", root)
+	if code != 0 {
+		t.Fatalf("why: %d\n%s", code, stderr)
+	}
+
+	if want := "  failed:\n    refund\n      " + strings.Join(long, "\n      ") + "\n"; !strings.Contains(stdout, want) {
+		t.Errorf("no whole tail %q in:\n%s", want, stdout)
+	}
+
+	stdout, _, _ = run(t, "why", "--run", "main", "--change", "main", "--commit", c[1][:12], "--suite", "e2e", "--slice", "e2e/d.spec.ts", "--root", root)
+	if strings.Contains(stdout, "passed:") || strings.Contains(stdout, "failed:") {
+		t.Errorf("a passed slice says how it ended:\n%s", stdout)
 	}
 }
 

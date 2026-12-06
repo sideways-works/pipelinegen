@@ -634,6 +634,23 @@ func FilesCommand(run, change, commit, slice string) string {
 	return strings.Join(append(parts, "--out", "failure-files"), " ")
 }
 
+// WhyCommand is the command that says why a slice of a kept run was
+// selected and how it ended, with every failure in full; local reads the
+// store `pipelinegen record` writes.
+func WhyCommand(run, change, commit, suite, slice string, local bool) string {
+	parts := []string{"pipelinegen why"}
+	if local {
+		parts = append(parts, "--local")
+	}
+
+	parts = append(parts, "--run", shellWord(run), "--change", shellWord(change), "--commit", shellWord(short(commit)), "--suite", shellWord(suite))
+	if slice != "" {
+		parts = append(parts, "--slice", shellWord(slice))
+	}
+
+	return strings.Join(parts, " ")
+}
+
 func shellWord(s string) string {
 	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./:=+,@") == "" {
 		return s

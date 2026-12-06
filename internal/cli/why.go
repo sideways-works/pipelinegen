@@ -67,9 +67,19 @@ type Answer struct {
 	Reasons    []WhyReason     `json:"reasons"`
 	Plugins    *report.Plugins `json:"plugins,omitempty"`
 	ObservedBy []string        `json:"observed_by,omitempty"`
+	// Ended, for a kept run's slice that did not pass, is how it ended,
+	// with each failure in full.
+	Ended *Ended `json:"ended,omitempty"`
 	// Files, for a kept run's slice that failed, say what it kept to show
 	// why and how to fetch it.
 	Files *FilesNote `json:"failure_files,omitempty"`
+}
+
+// Ended is a kept run's slice that did not pass: its state and each
+// failure's whole tail.
+type Ended struct {
+	State    report.State     `json:"state"`
+	Failures []report.Failure `json:"failures"`
 }
 
 // FilesNote is how many failure files a slice kept or dropped in a run,
@@ -242,7 +252,7 @@ func (w *whyFlags) write(ctx context.Context, stdout io.Writer, store *gitstore.
 		return writeCosts(stdout, costs(plan, w.suite), title, w.asJSON, plan.Warnings)
 	}
 
-	answers := failureFiles(ctx, store, id, explain(plan, w.suite, w.slice))
+	answers := failureFiles(ctx, store, id, endings(ctx, store, id, explain(plan, w.suite, w.slice)))
 	if len(answers) == 0 {
 		return fmt.Errorf("%w: %s is in no suite of %s", errNoSlice, w.slice, title)
 	}
@@ -282,6 +292,8 @@ func writeAnswers(stdout io.Writer, answers []Answer, title string, asJSON bool,
 			fmt.Fprintf(&b, "  observed by: %s\n", strings.Join(a.ObservedBy, ", "))
 		}
 
+		endedLines(&b, a.Ended)
+
 		if f := a.Files; f != nil {
 			fmt.Fprintf(&b, "  failure files: %d kept, %d dropped; %s writes them out and says why any were dropped\n", f.Kept, f.Dropped, f.Command)
 		}
@@ -294,6 +306,29 @@ func writeAnswers(stdout io.Writer, answers []Answer, title string, asJSON bool,
 	}
 
 	return emit(stdout, &b)
+}
+
+// endedLines writes every failure of a slice that did not pass, each tail whole.
+func endedLines(b *bytes.Buffer, e *Ended) {
+	if e == nil {
+		return
+	}
+
+	if len(e.Failures) == 0 {
+		fmt.Fprintf(b, "  %s: no failure recorded: the slice never said how it ended\n", e.State)
+
+		return
+	}
+
+	fmt.Fprintf(b, "  %s:\n", e.State)
+
+	for _, f := range e.Failures {
+		fmt.Fprintf(b, "    %s\n", f.Test)
+
+		for line := range strings.SplitSeq(strings.TrimRight(f.Tail, "\n"), "\n") {
+			fmt.Fprintf(b, "      %s\n", line)
+		}
+	}
 }
 
 func pluginLines(b *bytes.Buffer, p *report.Plugins) {
@@ -346,6 +381,38 @@ func (w *whyFlags) keptPlan(ctx context.Context, store *gitstore.Store) (*whyPla
 	}
 
 	return &p, fmt.Sprintf("in %s %s at %s", w.run, w.change, short12(id.Commit)), id, nil
+}
+
+// endings says, for each answer whose slice ran in a kept run and did not pass, how it ended; a plan made
+// again, a swept run or a store that can't say notes nothing.
+func endings(ctx context.Context, store *gitstore.Store, id report.ID, answers []Answer) []Answer {
+	if id.Run == "" || store == nil {
+		return answers
+	}
+
+	states := map[string]map[string]report.StateFile{}
+
+	for i, a := range answers {
+		if !a.Ran {
+			continue
+		}
+
+		files, read := states[a.Suite]
+		if !read {
+			var err error
+			if files, err = report.StateFiles(ctx, store, id, a.Suite); err != nil {
+				files = nil
+			}
+
+			states[a.Suite] = files
+		}
+
+		if sf, ok := files[a.Slice]; ok && slices.Contains([]report.State{report.Failed, report.Errored, report.NotRun}, sf.State) {
+			answers[i].Ended = &Ended{State: sf.State, Failures: sf.Failures}
+		}
+	}
+
+	return answers
 }
 
 // failureFiles notes, for each answer whose slice kept failure files in a kept run, how many and how to

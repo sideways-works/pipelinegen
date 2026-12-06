@@ -205,7 +205,7 @@ generated pipeline's steps call it; its subcommands:
 | `report start` | Sets every suite's status and the run's, and makes the comment. Selected slices show as pending. | a write fails |
 | `report slice` | Reports one slice or whole-suite check from its own step: `--state running` at its start, its end from `--result` (a directory holding `result.json`) and, in a recording run, `--coverage`. | the slice did not pass |
 | `report whole` | Reports a whole-suite check once its task has ended, from `--result` (a directory holding `result.json`; none makes the check errored). The check is shown as `whole.<name>`, beside the suite's slices. The pipeline runs it in the ensure of each check's task. | the check did not pass |
-| `report batch-end` | Closes the slices of batch `--batch` still without a final state once its task ended, from `--result` (one `<name>.json` per slice) and `--coverage`, reading the batch from `--batches`. A batch none of whose slices started is `not run`, said once for the batch. When the slices' records can't be written it says how many of them passed by their results and exits 4. A batch with a slice that did not pass says why below its one line: each failure's name and tail as the statuses show it, slices that failed alike once with their count and names, capped, and where the full text is (each slice's `state.json` in the store). With `--confirmed` or `--requeued` it is a piperun session's end instead, needing no `--batches`: it writes the end the journal holds of each confirmed slice, closes a confirmed slice the journal holds no end of as errored (piperun ended it), leaves a requeued slice that isn't confirmed open for the session that takes it next, and touches no other slice, which is another session's now. A slice confirmed `stopped` (a person stopped the build) is errored, saying so, whatever the session wrote, and is never `not run`, so nothing hands it on or runs it again. A session with nothing confirmed exits 0. | a slice of the batch did not pass |
+| `report batch-end` | Closes the slices of batch `--batch` still without a final state once its task ended, from `--result` (one `<name>.json` per slice) and `--coverage`, reading the batch from `--batches`. A batch none of whose slices started is `not run`, said once for the batch. When the slices' records can't be written it says how many of them passed by their results and exits 4. A batch with a slice that did not pass says why below its one line: each failure's name and tail as the statuses show it, slices that failed alike once with their count and names, capped, and the `pipelinegen why` command that prints each in full. With `--confirmed` or `--requeued` it is a piperun session's end instead, needing no `--batches`: it writes the end the journal holds of each confirmed slice, closes a confirmed slice the journal holds no end of as errored (piperun ended it), leaves a requeued slice that isn't confirmed open for the session that takes it next, and touches no other slice, which is another session's now. A slice confirmed `stopped` (a person stopped the build) is errored, saying so, whatever the session wrote, and is never `not run`, so nothing hands it on or runs it again. A session with nothing confirmed exits 0. | a slice of the batch did not pass |
 | `report flush` | A piperun session's sidecar: writes the ends of the slices listed in `--confirmed` (`$PIPERUN_CONFIRMED`, the items whose end piperun recorded) from the session's journal in `--result`, which it only reads, and closes nothing. With `--every <period>` it writes what was confirmed since, every period until it is stopped (SIGTERM), at the lowest priority; a slice whose end is unchanged is not written again, and a flush written twice writes the same states. A last line of the list without its newline is still being written and waits for the next round. A slice confirmed `stopped` is left to the session's end. In a recording run a slice waits for the session's end unless the session kept what its correlators observed. | a write fails (once; with `--every` a round that fails only warns) |
 | `report suite` | Marks the suite's end (its slices that never reported become errored, each saying why when `--batches` tells it) and sets its status and the run's. A build whose `tree` ran nothing because another build held the suite (`held.json` in `--batches`) ends nothing and says so. A suite that did not pass says why, as `report batch-end` does, for all its slices. When that makes a branch's recording run pass as a whole, it attaches the run's recordings to the run's commit, as `lists attach` does; when it ends the last suite of such a run that failed, it attaches the recordings of the slices that passed, and an attach that fails there is a warning. When the end mark can't be written it sets the suite's status and the run's to error ("the suite's end could not be recorded: rerun the build"), says what it could not do (the run's lists among it when this was the run's last suite to end) and exits 4. | a slice of the suite did not pass, or the attach failed |
 | `report finish` | Shows the run's final state. | a selected slice did not pass |
@@ -1719,9 +1719,22 @@ backend: 717 of 862 selected for main at 9c1e4a2b7f30
 It counts the reasons the plan kept for each slice (`--json` prints `[{"suite", "selected", "of", "changed", "through"}]`,
 each entry `{"what", "slices", "alone"}`).
 
-Read from a kept run, a slice that ran there and failed or errored with
-failure files says how many it kept and dropped, and the command that
-writes them out:
+Read from a kept run, a slice that ran there and failed, errored or was
+not run says so, with each failure's test and its whole tail, which a
+suite's end and a batch's end cut short (`--json` puts it in `ended`:
+`{"state", "failures": [{"test", "tail"}]}`):
+
+```
+e2e e2e/checkout.spec.ts was selected in pr pr-12 at 7a2d41c09e5f:
+  ...
+  failed:
+    checkout pays
+      expected 200
+      got 500
+```
+
+A slice that failed or errored with failure files also says how many it
+kept and dropped, and the command that writes them out:
 
 ```
   failure files: 2 kept, 1 dropped; pipelinegen report files --run pr --change pr-12 --commit 7a2d41c09e5f --slice e2e/checkout.spec.ts --out failure-files writes them out and says why any were dropped

@@ -44,7 +44,7 @@ func whyNotPassed(ctx context.Context, store *gitstore.Store, id report.ID, suit
 		return text
 	}
 
-	where := "the full text of each: its state.json in the store, " + id.Prefix() + suite + "/<slice>/="
+	where := "the full text of each: " + report.WhyCommand(id.Run, id.Change, id.Commit, suite, "", id.Run == localRun) + " --slice <slice>"
 	if cut {
 		where = "cut short here; " + where
 	}
