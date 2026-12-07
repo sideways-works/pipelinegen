@@ -69,6 +69,8 @@ func TestParseRejects(t *testing.T) {
 		"whole suite":    "pipeline: x\nsuites: {a: {tag: t, run_slice: r, whole_suite: [{name: n}]}}",
 		"text no paths":  "pipeline: x\nsuites: {a: {tests: [x], run_slice: r, text_inputs: [{tests: [x]}]}}",
 		"text pattern":   "pipeline: x\nsuites: {a: {tests: [x], run_slice: r, text_inputs: [{paths: ['src/[']}]}}",
+		"declared graph": "pipeline: x\nsuites: {a: {tests: [x], run_slice: r, declared_data: ['a/testdata/**']}}",
+		"declared bad":   "pipeline: x\nsuites: {a: {tests: [x], run_slice: r, bind: recorded, declared_data: ['a/[']}}",
 	}
 	for name, text := range cases {
 		if _, err := Parse([]byte(text)); err == nil {

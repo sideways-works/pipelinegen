@@ -569,13 +569,16 @@ type Suite struct {
 	// TextInputs are files some test files read as text: a change to their comments or layout
 	// is one those tests can observe, so no narrowing drops it.
 	TextInputs []TextInputs `yaml:"text_inputs"`
-	Durations  string       `yaml:"durations"`
-	Group      string       `yaml:"group"`
-	Prepare    string       `yaml:"prepare"`
-	RunSlice   string       `yaml:"run_slice"`
-	Steps      []Step       `yaml:"steps,omitempty"`
-	RunOn      RunOn        `yaml:"run_on"`
-	Image      string       `yaml:"image,omitempty"`
+	// DeclaredData are patterns of a recorded suite's owners' data files that bind only the test
+	// files declaring them (extra_deps, pipelinegen:data), not every test file an owner holds.
+	DeclaredData []string `yaml:"declared_data"`
+	Durations    string   `yaml:"durations"`
+	Group        string   `yaml:"group"`
+	Prepare      string   `yaml:"prepare"`
+	RunSlice     string   `yaml:"run_slice"`
+	Steps        []Step   `yaml:"steps,omitempty"`
+	RunOn        RunOn    `yaml:"run_on"`
+	Image        string   `yaml:"image,omitempty"`
 	// Packages are what the suite's steps need besides the top level's.
 	Packages Packages `yaml:"packages,omitempty"`
 	// Params go to the suite's prepare, batch and whole-suite tasks: plain
@@ -1397,6 +1400,16 @@ func validateSuiteSettings(name string, s Suite, bad func(string, ...any)) {
 	}
 
 	validateTextInputs(name, s.TextInputs, bad)
+
+	if len(s.DeclaredData) > 0 && s.Bind != BindRecorded {
+		bad("suite %s: declared_data needs bind: recorded; a suite bound by the graph takes its owner whole", name)
+	}
+
+	for _, p := range s.DeclaredData {
+		if err := checkGlob(p); err != nil {
+			bad("suite %s: declared_data %q: %v", name, p, err)
+		}
+	}
 
 	if (s.Follow != "" && !validFollow(s.Follow)) || s.FollowDepth < 0 {
 		bad("suite %s: follow must be executed or dependents, follow_depth 0 or more", name)

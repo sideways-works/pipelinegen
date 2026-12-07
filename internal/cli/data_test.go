@@ -106,6 +106,46 @@ func TestSliceDataFromEverySource(t *testing.T) {
 	expectData(t, got, map[string][]string{"gotests/access_test.go": {"//api/money:money"}})
 }
 
+// A package's testdata that only some of its tests read binds those that declare it, not every test
+// file of the target that takes it as data.
+func TestDeclaredDataBindsOnlyItsDeclarers(t *testing.T) {
+	testrepo.Parallel(t)
+
+	r := dataRepo(t)
+	r.Write("store/BUILD.bazel", `load("//rules:defs.bzl", "fake_test")
+
+fake_test(name = "store_test", srcs = ["read_test.go", "write_test.go"], data = glob(["testdata/**"]) + ["golden.txt"])
+`)
+	r.Write("store/testdata/routes.txt", "/a\n")
+	r.Write("store/testdata/rows.json", "[]\n")
+	r.Write("store/golden.txt", "ok\n")
+	r.Write("store/read_test.go", "// pipelinegen:data //store:testdata/routes.txt\npackage store\n\nfunc TestRead(t *testing.T) {}\n")
+	r.Write("store/write_test.go", "package store\n\nfunc TestWrite(t *testing.T) {}\n")
+	r.Commit("store")
+
+	bz := testrepo.Bazel(t, r.Dir)
+	files := []string{"store/read_test.go", "store/write_test.go"}
+
+	got, err := sliceData(t.Context(), bz, r.Dir, "s", config.Suite{Bind: config.BindRecorded}, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// without it, every file of the target's data binds both
+	all := []string{"//store:golden.txt", "//store:testdata/routes.txt", "//store:testdata/rows.json"}
+	expectData(t, got, map[string][]string{"store/read_test.go": all, "store/write_test.go": all})
+
+	got, err = sliceData(t.Context(), bz, r.Dir, "s", config.Suite{Bind: config.BindRecorded, DeclaredData: []string{"store/testdata/**"}}, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expectData(t, got, map[string][]string{
+		"store/read_test.go":  {"//store:golden.txt", "//store:testdata/routes.txt"},
+		"store/write_test.go": {"//store:golden.txt"},
+	})
+}
+
 func expectData(t *testing.T, got, want map[string][]string) {
 	t.Helper()
 

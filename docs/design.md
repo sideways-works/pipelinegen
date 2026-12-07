@@ -470,7 +470,9 @@ say: its owner's `data` (by the owner template, else every test rule that
 takes the file as a source), `extra_deps`, and `pipelinegen:data` lines in
 the file's first 30 lines. A test that reads Go sources as text keeps them
 this way. Data on a target binds every test file the target owns, so a read
-only some files make belongs in those files' comments.
+only some files make belongs in those files' comments; in a recorded suite,
+`declared_data` names the data files that bind only the test files declaring
+them, so a target can take a whole `testdata` directory for the sandbox.
 
 A dependency on a whole file that an sbom describes in parts (the embedded
 migrations, an API contract) becomes, while that sbom's narrowing is on, a

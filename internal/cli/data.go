@@ -73,7 +73,7 @@ func sliceData(ctx context.Context, bz *bazel.Client, tree, name string, s confi
 		return nil, err
 	}
 
-	if err := ownerData(ctx, bz, owners, unowned, s.Bind == config.BindRecorded, out); err != nil {
+	if err := ownerData(ctx, bz, owners, unowned, s.Bind == config.BindRecorded, s.DeclaredData, out); err != nil {
 		return nil, err
 	}
 
@@ -118,7 +118,9 @@ func inSomeTarget(ctx context.Context, bz *bazel.Client, paths []string) ([]stri
 	return slices.DeleteFunc(slices.Clone(paths), func(p string) bool { return !known[p] }), nil
 }
 
-func ownerData(ctx context.Context, bz *bazel.Client, owners map[string][]string, unowned []string, recorded bool, out map[string][]string) error {
+// ownerData gives each test file its owner's edges; in a recorded suite the owner's data files but those
+// declared matches, which bind only the test files that declare them.
+func ownerData(ctx context.Context, bz *bazel.Client, owners map[string][]string, unowned []string, recorded bool, declared []string, out map[string][]string) error {
 	var parts []string
 
 	if len(owners) > 0 {
@@ -146,7 +148,11 @@ func ownerData(ctx context.Context, bz *bazel.Client, owners map[string][]string
 	for _, r := range rules {
 		// A graph-bound suite takes its owner whole; a recorded one only the owner's data, its code coming
 		// from the recording.
-		edges := r.Data
+		edges := slices.DeleteFunc(slices.Clone(r.Data), func(l string) bool {
+			p, ok := bazel.LabelPath(l)
+
+			return ok && matchesAny(declared, p)
+		})
 		if !recorded {
 			edges = []string{r.Label}
 		}
