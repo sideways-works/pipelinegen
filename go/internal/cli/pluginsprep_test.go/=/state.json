@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/pluginsprep_test.go",
+  "state": "passed",
+  "updated": "2026-12-07T02:11:58.05896342Z",
+  "seconds": 23.93,
+  "recorded": true,
+  "cpu_seconds": 45.233521999999994,
+  "cpu_wall": 12.522433118,
+  "cpu_stall": 0.3665889999999976,
+  "peak_mb": 1092
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/memgate_test.go",
+  "state": "passed",
+  "updated": "2026-12-07T02:41:09.430490587Z",
+  "seconds": 34.129999999999995,
+  "recorded": true,
+  "cpu_seconds": 2.8780460000000403,
+  "cpu_wall": 34.506891622,
+  "cpu_stall": 0.1324840000000016,
+  "peak_mb": 353
+}

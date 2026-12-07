@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/listless_test.go",
+  "state": "passed",
+  "updated": "2026-12-07T02:22:09.415064517Z",
+  "seconds": 26.61,
+  "recorded": true,
+  "cpu_seconds": 83.77463999999998,
+  "cpu_wall": 27.600366814,
+  "cpu_stall": 0.8948339999999995,
+  "peak_mb": 1229
+}
