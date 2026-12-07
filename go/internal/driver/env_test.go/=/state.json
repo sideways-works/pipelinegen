@@ -1,0 +1,11 @@
+{
+  "label": "internal/driver/env_test.go",
+  "state": "passed",
+  "updated": "2026-12-07T00:25:32.71029173Z",
+  "seconds": 1.355778929,
+  "recorded": true,
+  "cpu_seconds": 4.117738000000145,
+  "cpu_wall": 1.355778929,
+  "cpu_stall": 0.06126000000000431,
+  "peak_mb": 385
+}

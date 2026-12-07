@@ -1,0 +1,11 @@
+{
+  "label": "internal/launch/gate_test.go",
+  "state": "passed",
+  "updated": "2026-12-07T00:25:32.711805557Z",
+  "seconds": 7.200000000000001,
+  "recorded": true,
+  "cpu_seconds": 20.10167599999977,
+  "cpu_wall": 7.814982756,
+  "cpu_stall": 0.08459799999999973,
+  "peak_mb": 407
+}
