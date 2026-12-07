@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/planonce_test.go",
+  "state": "passed",
+  "updated": "2026-12-07T00:47:43.961368293Z",
+  "seconds": 0.58,
+  "recorded": true,
+  "cpu_seconds": 2.377640000000156,
+  "cpu_wall": 1.2947886849999999,
+  "cpu_stall": 0.01775699999998892,
+  "peak_mb": 367
+}

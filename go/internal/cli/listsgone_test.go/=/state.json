@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/listsgone_test.go",
+  "state": "passed",
+  "updated": "2026-12-07T00:26:00.30978635Z",
+  "seconds": 41.11,
+  "recorded": true,
+  "cpu_seconds": 130.05099900000005,
+  "cpu_wall": 42.088586828,
+  "cpu_stall": 2.33247200000001,
+  "peak_mb": 1612
+}

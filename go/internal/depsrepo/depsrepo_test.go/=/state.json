@@ -1,0 +1,11 @@
+{
+  "label": "internal/depsrepo/depsrepo_test.go",
+  "state": "passed",
+  "updated": "2026-12-07T00:26:00.316630104Z",
+  "seconds": 0.37,
+  "recorded": true,
+  "cpu_seconds": 3.01162099999965,
+  "cpu_wall": 1.362189438,
+  "cpu_stall": 0.011601000000013073,
+  "peak_mb": 342
+}

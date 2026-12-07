@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitstore/oldgit_test.go",
+  "state": "passed",
+  "updated": "2026-12-07T00:21:53.060573863Z",
+  "seconds": 0.04,
+  "recorded": true,
+  "cpu_seconds": 2.5206889999999476,
+  "cpu_wall": 5.590054202,
+  "cpu_stall": 0.06356499999999699,
+  "peak_mb": 294
+}

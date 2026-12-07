@@ -1,0 +1,11 @@
+{
+  "label": "internal/bazel/bazel_test.go",
+  "state": "passed",
+  "updated": "2026-12-07T00:21:53.052560519Z",
+  "seconds": 14.85,
+  "recorded": true,
+  "cpu_seconds": 28.145612999999997,
+  "cpu_wall": 16.022018149,
+  "cpu_stall": 1.8245760000000004,
+  "peak_mb": 540
+}
