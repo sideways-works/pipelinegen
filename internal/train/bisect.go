@@ -48,7 +48,8 @@ func (t *Trainer) blamed(ctx context.Context, r *repo, c *Candidate) (map[string
 
 			for _, m := range c.Members {
 				if touches(changed[m.Change], sp.Reasons[sl.Label]) {
-					out[m.Change] = append(out[m.Change], sp.Suite+"/"+name)
+					// the suite, then the slice: a slice's name often starts with its suite's
+					out[m.Change] = append(out[m.Change], sp.Suite+" "+name)
 				}
 			}
 		}

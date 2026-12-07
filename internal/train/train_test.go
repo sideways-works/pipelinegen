@@ -698,11 +698,11 @@ func TestARedTrainLeavesThePullRequestItsFailuresPointAt(t *testing.T) {
 		t.Fatalf("the rest go again: %+v\n%s", st.Train, w.stdout.String())
 	}
 
-	if why := st.Left[leftKey("pr-2", head2)]; !strings.Contains(why, "failed in train 1: unit/b.unit") {
+	if why := st.Left[leftKey("pr-2", head2)]; !strings.Contains(why, "failed in train 1: unit b.unit") {
 		t.Errorf("the pull request whose change the failed slice was selected for is left: %q", why)
 	}
 
-	if s := w.host.status(head2, "pipelinegen/train"); s.State != "failure" || !strings.Contains(s.Description, "unit/b.unit") {
+	if s := w.host.status(head2, "pipelinegen/train"); s.State != "failure" || !strings.Contains(s.Description, "unit b.unit") {
 		t.Errorf("its status: %+v", s)
 	}
 }

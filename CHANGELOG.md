@@ -25,6 +25,7 @@ minor version may change the config or the protocol.
 
 ### Changed
 
+- A train names a failed slice it blames a pull request for by its suite and its name (`e2e e2e/layout.spec.ts`), not joined by a slash into a path that looked doubled (`e2e/e2e/layout.spec.ts`)
 - A train says why each labelled pull request it builds without waits for a later train (the train is full, it meets one before it, or one that selects every slice goes alone), and while a train is in flight each step names the pull requests that wait for it to end; such a pull request was left out without a word
 - The warnings about a writing token for a pull request's code, a `pipelinegen_deps` repository, `.pipelinegen` in `.bazelignore` or `.gitignore` and the `learn` step say a later release, announced ahead, refuses them, not the next one
 - pipelinegen needs git 2.38 or later where its steps run, and says so in the tutorial; its own gate, proof and CI run on Debian 12's git (2.39), so a git feature from 2.40 or later fails its tests first
