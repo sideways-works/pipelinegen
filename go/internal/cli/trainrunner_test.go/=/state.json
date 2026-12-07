@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/trainrunner_test.go",
+  "state": "passed",
+  "updated": "2026-12-07T02:26:43.765362091Z",
+  "seconds": 0.365107075,
+  "recorded": true,
+  "cpu_seconds": 0.5081289999998262,
+  "cpu_wall": 0.365107075,
+  "cpu_stall": 0.010688999999999282,
+  "peak_mb": 348
+}
