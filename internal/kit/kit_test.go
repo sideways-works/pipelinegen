@@ -960,6 +960,33 @@ func TestAnAnchorIsAUnit(t *testing.T) {
 	}
 }
 
+func TestADigestFromAFileNeedsTheFile(t *testing.T) {
+	tree := t.TempDir()
+	if err := os.WriteFile(filepath.Join(tree, "gen.yaml"), []byte("output: one\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	k := &kit{Harness: &pkit.Harness{}, o: Options{Tree: tree}, desc: plugin.Description{Kind: plugin.KindSBOM, Namespaces: []string{"go"}}}
+	k.checkUnits(plugin.UnitsAnswer{Units: []plugin.Unit{
+		{ID: "go:gen", DigestFrom: []string{"file:gen.yaml"}},
+		{ID: "go:other", DigestFrom: []string{"file:gone.yaml"}},
+		{ID: "go:outside", DigestFrom: []string{"file:../gen.yaml"}},
+	}})
+
+	var problem string
+
+	for _, r := range k.Results() {
+		if r.Check == "units are well formed" {
+			problem = r.Problem
+		}
+	}
+
+	if strings.Contains(problem, "go:gen ") || !strings.Contains(problem, "go:other takes its digest from file:gone.yaml, which isn't there") ||
+		!strings.Contains(problem, "go:outside takes its digest from file:../gen.yaml") {
+		t.Errorf("%q", problem)
+	}
+}
+
 func TestAPlacementMovesStepsAndNothingElse(t *testing.T) {
 	for kind, want := range map[string]string{
 		"runner":         "",

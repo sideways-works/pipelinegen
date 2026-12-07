@@ -877,7 +877,7 @@ func (k *kit) checkUnits(a plugin.UnitsAnswer) {
 
 	for _, u := range units {
 		for _, from := range u.DigestFrom {
-			if !ids[from] {
+			if !ids[from] && !k.fixtureHas(from) {
 				problems = append(problems, "unit "+u.ID+" takes its digest from "+from+", which isn't there")
 			}
 		}
@@ -887,6 +887,19 @@ func (k *kit) checkUnits(a plugin.UnitsAnswer) {
 
 	k.Check("units are well formed", strings.Join(firstFew(problems), "; "))
 	k.Check("units describe something in the fixture", ifNot(len(units) > 0, "no units"))
+}
+
+// fixtureHas says whether id is file:<path> of a file in the fixture: the core takes such a
+// source's digest from the file's content.
+func (k *kit) fixtureHas(id string) bool {
+	p, ok := strings.CutPrefix(id, "file:")
+	if !ok || p == "" || k.o.Tree == "" || !filepath.IsLocal(p) {
+		return false
+	}
+
+	info, err := os.Stat(filepath.Join(k.o.Tree, filepath.FromSlash(p)))
+
+	return err == nil && info.Mode().IsRegular()
 }
 
 func (k *kit) linkProblems(links []plugin.Link, ids map[string]bool) []string {

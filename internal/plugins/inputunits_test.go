@@ -33,6 +33,31 @@ func TestWhatAnInputUnitIsKeyedOn(t *testing.T) {
 	}
 }
 
+func TestAnInputUnitDigestingAFileIsKeyedOnItsContent(t *testing.T) {
+	g := &gather{
+		units:      map[string]plugin.Unit{"go:gen": {ID: "go:gen", File: "gen.go"}},
+		digestFrom: map[string][]string{"go:gen": {"file:gen.yaml"}},
+		digestBy:   map[string]string{"go:gen": "gosbom"},
+	}
+
+	key := func(files map[string]string) (string, bool) {
+		return (&Set{}).unitDigests(g, files).of("go:gen")
+	}
+
+	one, ok := key(map[string]string{"gen.yaml": "blob1"})
+	if !ok || one == "" {
+		t.Fatalf("with the file: %q %v", one, ok)
+	}
+
+	if two, ok := key(map[string]string{"gen.yaml": "blob2"}); !ok || two == one {
+		t.Errorf("the file changed, the key stays %q (%v)", two, ok)
+	}
+
+	if d, ok := key(map[string]string{}); ok {
+		t.Errorf("without the file: keyed on %q", d)
+	}
+}
+
 // importer is a links correlator with a set per text: b.txt's names FAKE_UNIT (a.txt's api unit)
 // as an input unit instead of a.txt, as a Go package names what its imports declare.
 func importer() map[string]plugin.Handler {

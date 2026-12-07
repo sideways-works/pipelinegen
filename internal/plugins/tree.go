@@ -51,7 +51,7 @@ func (s *Set) Tree(ctx context.Context, root, commit string, level int) (*deps.T
 	}
 
 	s.correlatorDigests(g, level)
-	resolveDigests(g, t)
+	resolveDigests(g, t, files)
 
 	maps.Copy(t.Providers, g.by)
 
@@ -224,7 +224,7 @@ func (u unitDigests) of(id string) (string, bool) {
 
 func (s *Set) unitDigests(g *gather, files map[string]string) unitDigests {
 	scratch := &deps.Tree{Units: map[string]deps.Unit{}, CannotTell: map[string]string{}, CannotTellBy: map[string]string{}}
-	resolveDigests(g, scratch)
+	resolveDigests(g, scratch, files)
 
 	u := unitDigests{digest: make(map[string]string, len(scratch.Units)), files: files, covered: map[string]bool{}}
 	for id, unit := range scratch.Units {
@@ -632,7 +632,9 @@ func splitTyped(links []plugin.Link) (plain, typed []plugin.Link) { //nolint:non
 	return plain, typed
 }
 
-func resolveDigests(g *gather, t *deps.Tree) {
+// A digest_from source may be file:<path>, the content of a file no unit describes (a
+// generator's config, say); a path files doesn't hold is missing.
+func resolveDigests(g *gather, t *deps.Tree, files map[string]string) {
 	done := map[string]string{}
 	busy := map[string]bool{}
 
@@ -641,6 +643,12 @@ func resolveDigests(g *gather, t *deps.Tree) {
 	resolve = func(id string) (string, bool) {
 		if d, ok := done[id]; ok {
 			return d, d != ""
+		}
+
+		if p, ok := strings.CutPrefix(id, "file:"); ok {
+			blob, ok := files[p]
+
+			return blob, ok && blob != ""
 		}
 
 		u, ok := g.units[id]

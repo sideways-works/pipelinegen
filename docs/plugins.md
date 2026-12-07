@@ -660,7 +660,8 @@ fixture tree of its own. It checks:
 - for an sbom: `detect` claims only what it was asked about, each in a
   role, and claims something; `units` answers the same every time, each
   unit once, inside the declared namespaces, with a digest or a
-  `digest_from` that resolves; links have both ends, a valid `while`, a
+  `digest_from` that resolves (to units of the answer, or to files of the
+  fixture); links have both ends, a valid `while`, a
   kind that doesn't misspell a known one, and one that holds while a
   narrowing is on names it; and an answer for some paths agrees unit by unit with the whole
   tree's, which is what makes caching by content safe;
@@ -864,7 +865,10 @@ A **unit** is something a change can touch and a slice can depend on:
   table or the view of that name, `pg:function:public.f` over all
   overloads), and one domain's unit can take its digest from another's (a
   Go variable that embeds an API contract changes exactly when the
-  contract's operations do).
+  contract's operations do). A source may also be a file, `file:<path>`,
+  standing for the file's content: generated code takes its digest from
+  the generator's config that way. A source the tree doesn't hold, unit or
+  file, is missing, and the unit binds wide.
 - A unit of kind `toolchain` (the Go version, Node, a bundler) reaches
   everything compiled with it. Not in a release yet: the core treating
   that kind apart, so that a change to one samples every suite that
@@ -1001,7 +1005,9 @@ generator writes declarations covering every operation of a contract) says
 so in the same answer: `"digest_from": [{"unit", "from": [ids],
 "narrowing"}]`. The core then takes that unit's digest from the sources,
 as for an sbom's own `digest_from`, so adding one operation changes only
-what uses that operation. It belongs to a narrowing (off from 5), since a
+what uses that operation. A source may be a file there too: the
+generator's config (`file:api/codegen.yaml`) changes the digest of every
+unit it shapes. It belongs to a narrowing (off from 5), since a
 hand edit to generated code is no longer seen while it is on. A set may
 carry its own `digest_from` the same way, for the units of its files; it is
 then cached with the set. One in the answer itself can't be tied to a

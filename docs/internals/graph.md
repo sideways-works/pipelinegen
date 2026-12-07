@@ -259,7 +259,10 @@ about what the commit changed:
    per-set answer by its inputs' blobs. A changed, added or removed file
    goes back to its sbom; its units are replaced, and a removed file's
    units are gone (absent is a value).
-2. Digests resolved, with the sboms' own `digest_from` only.
+2. Digests resolved, with the sboms' own `digest_from` only. A
+   `file:<path>` source resolves to the file's blob; a source the tree
+   doesn't hold, unit or file, leaves the unit without a digest, and it
+   binds wide.
 3. The correlators, keyed on their sets' inputs: the input files' blobs,
    and the digests of the set's `input_units`. A set may name units it
    depends on instead of files: the Go correlator names one API unit per
