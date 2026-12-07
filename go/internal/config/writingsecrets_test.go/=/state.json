@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/writingsecrets_test.go",
+  "state": "passed",
+  "updated": "2026-12-07T02:41:09.436687397Z",
+  "seconds": 0.15387384,
+  "recorded": true,
+  "cpu_seconds": 0.31502100000011524,
+  "cpu_wall": 0.15387384,
+  "cpu_stall": 0.0019389999999930296,
+  "peak_mb": 341
+}
