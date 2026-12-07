@@ -115,8 +115,17 @@ func (t *Trainer) promote(ctx context.Context, c *Candidate) error {
 		return err
 	}
 
-	if base != stateSuccess {
-		return t.say("train %d: run %s didn't pass at %s, so it plans %s itself", c.N, target, short(c.Base), short(c.Commit))
+	switch base {
+	case stateSuccess:
+	case "":
+		return t.say("train %d: run %s never ran at %s, so it plans %s itself", c.N, target, short(c.Base), short(c.Commit))
+	case statePending:
+		// the train compared from the base only: a base that fails after would leave its failures behind
+		// a tip that passed.
+		return t.say("train %d: run %s is still running at %s, so it plans %s itself, from where it last passed",
+			c.N, target, short(c.Base), short(c.Commit))
+	default:
+		return t.say("train %d: run %s didn't pass at %s (%s), so it plans %s itself", c.N, target, short(c.Base), base, short(c.Commit))
 	}
 
 	to := report.ID{Run: target, Change: change, Commit: c.Commit}
@@ -143,7 +152,10 @@ func (t *Trainer) promote(ctx context.Context, c *Candidate) error {
 	return t.say("train %d: run %s at %s is the train's run (%d records)", c.N, target, short(c.Commit), n)
 }
 
-const stateSuccess = "success"
+const (
+	stateSuccess = "success"
+	statePending = "pending"
+)
 
 // statuses posts the train run's statuses of the landed commit as the branch run's: the run's own only
 // when the train ran all of the branch run's suites, as the branch run's other suites are still to run.

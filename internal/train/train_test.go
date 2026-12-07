@@ -544,6 +544,58 @@ func TestATrainBuildsAgainWhenItsPullRequestsOrTheBranchMove(t *testing.T) {
 	if state, err := report.RunState(t.Context(), storetest.Open(t, w.store), w.cfg, report.ID{Run: "main", Change: "main", Commit: again.Commit}); err != nil || state != "" {
 		t.Errorf("run main didn't pass at the base, so it plans the landed commit itself: %q %v", state, err)
 	}
+
+	if want := fmt.Sprintf("train 1: run main never ran at %s, so it plans %s itself\n", short(tip), short(again.Commit)); !strings.Contains(w.stdout.String(), want) {
+		t.Errorf("want %q:\n%s", want, w.stdout.String())
+	}
+}
+
+// mainStarted plans run main at a commit and starts its round, which runs on.
+func (w *world) mainStarted(commit string) {
+	w.t.Helper()
+
+	ctx := w.t.Context()
+	id := report.ID{Run: "main", Change: "main", Commit: commit}
+	r := &report.Reporter{Config: w.cfg, ID: id, Store: storetest.Open(w.t, w.store), GitHub: report.Nowhere{}, Throttle: -1}
+
+	plan := `{"base": "` + strings.Repeat("0", 40) + `", "head": "` + commit + `", "suites": [{"suite": "unit", "selected": [{"label": "//a:unit"}], "untouched": [], "whole_suite": []}]}`
+	if err := report.WritePlan(ctx, r.Store, id, []byte(plan)); err != nil {
+		w.t.Fatal(err)
+	}
+
+	if err := r.Start(ctx); err != nil {
+		w.t.Fatal(err)
+	}
+}
+
+func TestATrainOnABaseStillRunningSaysSoAndPromotesNothing(t *testing.T) {
+	w := newWorld(t)
+	base := w.tip("main")
+	w.mainStarted(base)
+
+	w.pr(1, map[string]string{"a.txt": "a1\n"})
+	w.step()
+
+	c := w.state().Train
+	if c == nil || c.Base != base {
+		t.Fatalf("a train on the tip whose run is still going: %+v\n%s", c, w.stdout.String())
+	}
+
+	w.ran(c.ID("train"), true)
+	w.step()
+
+	if w.tip("main") != c.Commit {
+		t.Fatalf("landed: %s\n%s", w.tip("main"), w.stdout.String())
+	}
+
+	want := fmt.Sprintf("train 1: run main is still running at %s, so it plans %s itself, from where it last passed\n", short(base), short(c.Commit))
+	if !strings.Contains(w.stdout.String(), want) {
+		t.Errorf("no word that the base still runs, want %q:\n%s", want, w.stdout.String())
+	}
+
+	if state, err := report.RunState(t.Context(), storetest.Open(t, w.store), w.cfg, report.ID{Run: "main", Change: "main", Commit: c.Commit}); err != nil || state != "" {
+		t.Errorf("a base still running promotes nothing: %q %v", state, err)
+	}
 }
 
 func TestTwoStepsAtOnceMoveTheTrainOnce(t *testing.T) {

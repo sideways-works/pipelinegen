@@ -25,6 +25,7 @@ minor version may change the config or the protocol.
 
 ### Changed
 
+- A train that lands on a commit whose branch run is still running says so ("run main is still running at <base>, so it plans <tip> itself, from where it last passed"), and one whose branch run never ran there says that, where both said the run "didn't pass"
 - A train names a failed slice it blames a pull request for by its suite and its name (`e2e e2e/layout.spec.ts`), not joined by a slash into a path that looked doubled (`e2e/e2e/layout.spec.ts`)
 - A train says why each labelled pull request it builds without waits for a later train (the train is full, it meets one before it, or one that selects every slice goes alone), and while a train is in flight each step names the pull requests that wait for it to end; such a pull request was left out without a word
 - The warnings about a writing token for a pull request's code, a `pipelinegen_deps` repository, `.pipelinegen` in `.bazelignore` or `.gitignore` and the `learn` step say a later release, announced ahead, refuses them, not the next one
