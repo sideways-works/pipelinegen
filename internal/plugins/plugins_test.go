@@ -385,8 +385,14 @@ func fakes(kind string) map[string]plugin.Handler {
 				return a, nil
 			},
 		}
-	case "setdigest":
-		// a correlator that says, in a.txt's set, that a's content derives from b's
+	case "setdigest", "filedigest":
+		// a correlator that says, in doc.txt's set, that doc's content derives from b's, or from
+		// gen/config.yaml's as a generator's output derives from its config
+		from := "t:b.txt"
+		if kind == "filedigest" {
+			from = "file:gen/config.yaml"
+		}
+
 		return map[string]plugin.Handler{
 			plugin.CallDescribe: describe(plugin.Description{
 				Kind: plugin.KindCorrelator, Name: "uses",
@@ -408,7 +414,7 @@ func fakes(kind string) map[string]plugin.Handler {
 
 					set := plugin.Set{Group: c.Path, Inputs: []string{c.Path}}
 					if c.Path == "texts/doc.txt" {
-						set.DigestFrom = []plugin.DigestFrom{{Unit: "t:doc.txt", From: []string{"t:b.txt"}}}
+						set.DigestFrom = []plugin.DigestFrom{{Unit: "t:doc.txt", From: []string{from}}}
 					}
 
 					a.Sets = append(a.Sets, set)
@@ -673,6 +679,67 @@ func TestASetsDigestFromIsCached(t *testing.T) {
 		if c.Plugin == "uses" && c.Call == plugin.CallLinks && c.Asked != 0 {
 			t.Errorf("links asked again: %+v", c)
 		}
+	}
+}
+
+func TestADigestFromAFileTakesItsContent(t *testing.T) {
+	s := newSetup(t, "filedigest")
+	s.r.Write("gen/config.yaml", "output: one\n")
+	s.r.Commit("a generator's config")
+
+	plan := func(commit string) (*deps.Tree, CallCount) {
+		t.Helper()
+
+		set := s.set(t)
+
+		tree, err := set.Tree(t.Context(), s.r.Dir, commit, 3)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, c := range set.Report().Calls {
+			if c.Plugin == "uses" && c.Call == plugin.CallLinks {
+				return tree, c
+			}
+		}
+
+		return tree, CallCount{}
+	}
+
+	fromBlob := func(t *testing.T) string {
+		t.Helper()
+
+		blob := s.r.Git("rev-parse", "HEAD:gen/config.yaml")
+		sum := sha256.Sum256([]byte("file:gen/config.yaml=" + blob + "\n"))
+
+		return hex.EncodeToString(sum[:])
+	}
+
+	first, _ := plan("c1")
+	if got, want := first.Units["t:doc.txt"].Digest, fromBlob(t); got != want || first.CannotTell["t:doc.txt"] != "" {
+		t.Fatalf("doc's digest %q, want %q (from the config's blob); cannot tell %q", got, want, first.CannotTell["t:doc.txt"])
+	}
+
+	s.r.Write("gen/config.yaml", "output: two\n")
+	s.r.Commit("the config changes")
+
+	// doc's set is served from the cache: the correlator claims the whole tree, so it is asked
+	// about the changed config alone
+	second, c := plan("c2")
+	if c.Asked != 1 {
+		t.Errorf("links asked about more than the config: %+v", c)
+	}
+
+	if got, want := second.Units["t:doc.txt"].Digest, fromBlob(t); got != want || got == first.Units["t:doc.txt"].Digest {
+		t.Fatalf("after the config changed, doc's digest %q, want %q, not the first %q", got, want, first.Units["t:doc.txt"].Digest)
+	}
+
+	s.r.Git("rm", "-q", "gen/config.yaml")
+	s.r.Commit("the config goes")
+
+	third, _ := plan("c3")
+	if third.Units["t:doc.txt"].Digest != "" || third.CannotTell["t:doc.txt"] != "takes its digest from file:gen/config.yaml, which is missing" {
+		t.Fatalf("without the config, doc's digest %q, cannot tell %q", third.Units["t:doc.txt"].Digest, third.CannotTell["t:doc.txt"])
 	}
 }
 
