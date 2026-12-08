@@ -1,0 +1,11 @@
+{
+  "label": "internal/driver/command_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T00:18:17.618670615Z",
+  "seconds": 0.35,
+  "recorded": true,
+  "cpu_seconds": 4.188671999999997,
+  "cpu_wall": 1.778648441,
+  "cpu_stall": 0.1745300000000043,
+  "peak_mb": 526
+}

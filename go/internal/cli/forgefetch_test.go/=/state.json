@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/forgefetch_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T00:18:17.607508611Z",
+  "seconds": 1.38,
+  "recorded": true,
+  "cpu_seconds": 1.0854360000000156,
+  "cpu_wall": 1.727461295,
+  "cpu_stall": 0.008587999999999596,
+  "peak_mb": 395
+}

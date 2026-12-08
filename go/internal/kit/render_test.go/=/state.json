@@ -1,0 +1,11 @@
+{
+  "label": "internal/kit/render_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T00:18:17.620139695Z",
+  "seconds": 1.42,
+  "recorded": true,
+  "cpu_seconds": 1.8613359999999375,
+  "cpu_wall": 1.633578132,
+  "cpu_stall": 0.008467000000010216,
+  "peak_mb": 471
+}
