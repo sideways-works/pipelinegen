@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitstore/seed_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T00:22:35.745768947Z",
+  "seconds": 1.9100000000000001,
+  "recorded": true,
+  "cpu_seconds": 8.284088999999994,
+  "cpu_wall": 6.337899787,
+  "cpu_stall": 0.030896999999995955,
+  "peak_mb": 438
+}

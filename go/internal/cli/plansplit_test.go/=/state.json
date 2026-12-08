@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/plansplit_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T00:22:35.737781486Z",
+  "seconds": 2.54,
+  "recorded": true,
+  "cpu_seconds": 2.9850430000001325,
+  "cpu_wall": 3.283544744,
+  "cpu_stall": 0.1763949999999994,
+  "peak_mb": 407
+}
