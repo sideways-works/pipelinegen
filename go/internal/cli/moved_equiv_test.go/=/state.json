@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/moved_equiv_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T23:06:53.053504509Z",
+  "seconds": 1.24,
+  "recorded": true,
+  "cpu_seconds": 2.1482270000001336,
+  "cpu_wall": 1.6197745559999999,
+  "cpu_stall": 0.03805100000001005,
+  "peak_mb": 230
+}

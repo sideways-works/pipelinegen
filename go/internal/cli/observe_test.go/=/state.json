@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/observe_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T23:06:53.054569097Z",
+  "seconds": 6.710000000000001,
+  "recorded": true,
+  "cpu_seconds": 7.402689000000009,
+  "cpu_wall": 7.180567488,
+  "cpu_stall": 0.25542900000000657,
+  "peak_mb": 247
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/trusted_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T22:56:24.818433787Z",
+  "seconds": 0.12,
+  "recorded": true,
+  "cpu_seconds": 0.7004990000000362,
+  "cpu_wall": 0.641306787,
+  "cpu_stall": 0.07037699999999347,
+  "peak_mb": 265
+}
