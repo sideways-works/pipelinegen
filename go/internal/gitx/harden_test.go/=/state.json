@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitx/harden_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T00:33:43.4211731Z",
+  "seconds": 0.06,
+  "recorded": true,
+  "cpu_seconds": 0.8791330000003654,
+  "cpu_wall": 0.485238816,
+  "cpu_stall": 0.0024009999999989873,
+  "peak_mb": 426
+}

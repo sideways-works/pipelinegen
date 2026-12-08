@@ -1,0 +1,11 @@
+{
+  "label": "plugin/observe_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T00:33:43.425041781Z",
+  "seconds": 0.163834419,
+  "recorded": true,
+  "cpu_seconds": 0.3196490000000267,
+  "cpu_wall": 0.163834419,
+  "cpu_stall": 0.0012030000000038399,
+  "peak_mb": 556
+}

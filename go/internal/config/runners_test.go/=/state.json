@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/runners_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T00:33:43.420590842Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.3797270000000026,
+  "cpu_wall": 0.177523212,
+  "cpu_stall": 0.0014260000000021478,
+  "peak_mb": 388
+}
