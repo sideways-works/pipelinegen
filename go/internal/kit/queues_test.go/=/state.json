@@ -1,0 +1,11 @@
+{
+  "label": "internal/kit/queues_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T23:07:14.957070844Z",
+  "seconds": 0.194028532,
+  "recorded": true,
+  "cpu_seconds": 0.36789999999996326,
+  "cpu_wall": 0.194028532,
+  "cpu_stall": 0.0020230000000012183,
+  "peak_mb": 226
+}

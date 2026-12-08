@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/mixed_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T23:07:14.953330923Z",
+  "seconds": 111.03999999999999,
+  "recorded": true,
+  "cpu_seconds": 264.58504600000003,
+  "cpu_wall": 48.514015382,
+  "cpu_stall": 7.357275999999995,
+  "peak_mb": 2800
+}

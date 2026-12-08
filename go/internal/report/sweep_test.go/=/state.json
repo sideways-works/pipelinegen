@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/sweep_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T23:07:14.957739482Z",
+  "seconds": 2.9400000000000004,
+  "recorded": true,
+  "cpu_seconds": 12.53859199999988,
+  "cpu_wall": 11.667002791,
+  "cpu_stall": 0.0804289999999952,
+  "peak_mb": 265
+}
