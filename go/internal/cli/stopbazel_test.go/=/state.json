@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/stopbazel_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T23:07:30.513383051Z",
+  "seconds": 17.92,
+  "recorded": true,
+  "cpu_seconds": 59.47941999999989,
+  "cpu_wall": 18.306075583,
+  "cpu_stall": 0.7108640000000008,
+  "peak_mb": 1071
+}
