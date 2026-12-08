@@ -1,0 +1,11 @@
+{
+  "label": "internal/gotests/gotests_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T00:18:17.619262198Z",
+  "seconds": 0.226611137,
+  "recorded": true,
+  "cpu_seconds": 0.44460400000002664,
+  "cpu_wall": 0.226611137,
+  "cpu_stall": 0.030939000000003603,
+  "peak_mb": 437
+}
