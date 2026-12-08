@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/sideways-works/pipelinegen/internal/recording"
 
@@ -162,7 +163,7 @@ func TestAFailedAttachIsNeverGreen(t *testing.T) {
 	}
 
 	st, ok := gh.status(r.ID.Commit, "pipelinegen/nightly")
-	if !ok || st.State != "error" || !strings.HasPrefix(st.Description, "passed, but its lists weren't attached: ") || len(st.Description) > maxDescription {
+	if !ok || st.State != "error" || !strings.HasPrefix(st.Description, "passed, but its lists weren't attached: ") || utf8.RuneCountInString(st.Description) > maxDescription {
 		t.Fatalf("run status %+v", st)
 	}
 }

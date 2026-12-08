@@ -3,6 +3,7 @@ package report
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/sideways-works/pipelinegen/internal/config"
 )
@@ -22,7 +23,7 @@ func TestARebuildThatDiffersFailsTheRun(t *testing.T) {
 	r := rebuildRun(config.RebuildError)
 
 	state, desc := r.RunStatus()
-	if state != statusFailure || !strings.Contains(desc, "the cold rebuild differs from the cache in 1 answer (uses)") || len(desc) > maxDescription {
+	if state != statusFailure || !strings.Contains(desc, "the cold rebuild differs from the cache in 1 answer (uses)") || utf8.RuneCountInString(desc) > maxDescription {
 		t.Fatalf("%s: %s", state, desc)
 	}
 

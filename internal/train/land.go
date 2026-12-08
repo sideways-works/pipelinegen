@@ -167,6 +167,11 @@ func (t *Trainer) statuses(ctx context.Context, c *Candidate, target string, all
 		return err
 	}
 
+	posted := map[string]report.CommitStatus{}
+	for _, s := range have {
+		posted[s.Context] = s
+	}
+
 	for _, s := range have {
 		rest, ok := strings.CutPrefix(s.Context, from)
 		if !ok || rest != "" && !strings.HasPrefix(rest, "/") || rest == "" && !all {
@@ -174,8 +179,14 @@ func (t *Trainer) statuses(ctx context.Context, c *Candidate, target string, all
 		}
 
 		s.Context = to + rest
-		s.Description = fmt.Sprintf("train %d: %s", c.N, s.Description)
+		s.Description = report.FitDescription(fmt.Sprintf("train %d: %s", c.N, s.Description))
 		s.UpdatedAt = nil
+
+		// a step that stopped after posting some posts them again: a forge keeps every post and
+		// caps how many a commit may hold per context
+		if old, ok := posted[s.Context]; ok && old.State == s.State && old.Description == s.Description && old.TargetURL == s.TargetURL {
+			continue
+		}
 
 		if err := t.Host.SetStatus(ctx, c.Commit, s); err != nil {
 			return err

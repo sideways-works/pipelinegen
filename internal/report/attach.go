@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"unicode/utf8"
 
 	"github.com/sideways-works/pipelinegen/internal/config"
 	"github.com/sideways-works/pipelinegen/internal/gitstore"
@@ -48,19 +47,6 @@ func (r *Reporter) attach(ctx context.Context, end Ending) error {
 	}
 
 	return nil
-}
-
-func statusText(s string) string {
-	if len(s) <= maxDescription {
-		return s
-	}
-
-	cut := s[:maxDescription-3]
-	for len(cut) > 0 && !utf8.ValidString(cut) {
-		cut = cut[:len(cut)-1]
-	}
-
-	return cut + "..."
 }
 
 func endingOf(run Run, all bool) Ending {

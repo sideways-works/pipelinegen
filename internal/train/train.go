@@ -261,11 +261,14 @@ func (t *Trainer) sayTitles(ctx context.Context, ts []titled) error {
 			status.State, status.Description = plugin.StatePending, "its title may land: waiting for a train"
 		}
 
+		said := status.Description
+		status.Description = report.FitDescription(said)
+
 		if err := t.Host.SetStatus(ctx, ti.change.Head, status); err != nil {
 			return err
 		}
 
-		if err := t.say("%s %s: %s", ti.change.ID, short(ti.change.Head), status.Description); err != nil {
+		if err := t.say("%s %s: %s", ti.change.ID, short(ti.change.Head), said); err != nil {
 			return err
 		}
 	}
@@ -419,7 +422,7 @@ func (t *Trainer) leaveAll(ctx context.Context, st State, ms []Member) error {
 	for _, m := range ms {
 		why := st.Left[leftKey(m.Change, m.Head)]
 
-		status := report.CommitStatus{State: plugin.StateFailure, Context: report.RunContext(t.Config, t.Run), Description: why}
+		status := report.CommitStatus{State: plugin.StateFailure, Context: report.RunContext(t.Config, t.Run), Description: report.FitDescription(why)}
 		if err := t.Host.SetStatus(ctx, m.Head, status); err != nil {
 			return err
 		}

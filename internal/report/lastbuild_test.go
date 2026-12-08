@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/sideways-works/pipelinegen/internal/gitstore"
 )
@@ -189,7 +190,7 @@ func TestCarriedSlicesAreCountedWithTheirBuild(t *testing.T) {
 		t.Fatalf("carried %d from %s", n, c)
 	}
 
-	if _, desc := r.RunStatus(); !strings.Contains(desc, "984 carried over from "+from[:12]) || len(desc) > maxDescription {
+	if _, desc := r.RunStatus(); !strings.Contains(desc, "984 carried over from "+from[:12]) || utf8.RuneCountInString(desc) > maxDescription {
 		t.Fatalf("the run's status %q", desc)
 	}
 

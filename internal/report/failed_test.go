@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/sideways-works/pipelinegen/internal/affected"
 	"github.com/sideways-works/pipelinegen/internal/secret"
@@ -34,7 +35,7 @@ func TestAFailedPlanLeavesNoStatusPending(t *testing.T) {
 	for _, c := range contexts {
 		st, ok := gh.status(commit, c)
 		if !ok || st.State != statusError || !strings.HasPrefix(st.Description, "planning failed: plan: the work tree changed underneath the plan") ||
-			strings.Contains(st.Description, token[:12]) || len(st.Description) > maxDescription {
+			strings.Contains(st.Description, token[:12]) || utf8.RuneCountInString(st.Description) > maxDescription {
 			t.Errorf("%s: %+v", c, st)
 		}
 	}

@@ -851,7 +851,7 @@ func (r *Reporter) statuses(run Run, sc scope) []CommitStatus {
 	if sc.run {
 		state, desc := run.RunStatus()
 		if r.attachErr != nil {
-			state, desc = "error", statusText("passed, but its lists weren't attached: "+r.attachErr.Error())
+			state, desc = "error", FitDescription("passed, but its lists weren't attached: "+r.attachErr.Error())
 		}
 
 		out = append(out, CommitStatus{State: state, Context: RunContext(r.Config, r.ID.Run), Description: desc, TargetURL: r.URL})
@@ -933,6 +933,9 @@ func (r *Reporter) setStatuses(ctx context.Context, sc scope, statuses []CommitS
 	}
 
 	for _, st := range statuses {
+		// the forge keeps the fitted text, so only the fitted text compares with it
+		st.Description = FitDescription(st.Description)
+
 		old, ok := have[st.Context]
 		if ok && old.UpdatedAt != nil && old.UpdatedAt.After(last) {
 			last = *old.UpdatedAt

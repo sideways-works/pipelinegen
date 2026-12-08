@@ -3,6 +3,7 @@ package train
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/sideways-works/pipelinegen/internal/config"
 	"github.com/sideways-works/pipelinegen/internal/gitstore/storetest"
@@ -50,6 +52,8 @@ type fakeHost struct {
 	changes  map[string]plugin.Change
 	statuses map[string]map[string]report.CommitStatus
 	closed   map[string]string
+	// posts counts the statuses set, by commit and context
+	posts map[string]int
 }
 
 func (f *fakeHost) Changes(_ context.Context, a plugin.ChangesArgs) ([]plugin.Change, error) {
@@ -79,9 +83,22 @@ func (f *fakeHost) Statuses(_ context.Context, commit string) ([]report.CommitSt
 	return out, nil
 }
 
+// errTooLong is GitHub's refusal of a description over 140 characters.
+var errTooLong = errors.New("422: description is too long (maximum is 140 characters)")
+
 func (f *fakeHost) SetStatus(_ context.Context, commit string, st report.CommitStatus) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+
+	if utf8.RuneCountInString(st.Description) > 140 {
+		return fmt.Errorf("%w: %q", errTooLong, st.Description)
+	}
+
+	if f.posts == nil {
+		f.posts = map[string]int{}
+	}
+
+	f.posts[commit+" "+st.Context]++
 
 	if f.statuses[commit] == nil {
 		f.statuses[commit] = map[string]report.CommitStatus{}
@@ -955,4 +972,49 @@ func oldGit(t *testing.T, refused ...string) {
 	}
 
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+}
+
+// A landing train copies its run's statuses to the branch run's with its number in front, which a
+// description already at the limit has no room for: the copy is shortened to fit. A step that runs
+// the copy again posts nothing that is already there.
+func TestATrainCopiesAStatusAtTheLimitShortenedAndOnlyOnce(t *testing.T) {
+	w := newWorld(t)
+	base := w.tip("main")
+	w.mainRan(base)
+	w.pr(1, map[string]string{"a.txt": "a1\n"})
+
+	w.step()
+
+	c := w.state().Train
+	if c == nil {
+		t.Fatalf("no train:\n%s", w.stdout.String())
+	}
+
+	w.ran(c.ID("train"), true)
+
+	long := strings.Repeat("slices left out ", 9)[:140]
+	if err := w.host.SetStatus(t.Context(), c.Commit, report.CommitStatus{State: "success", Context: "pipelinegen/train/unit", Description: long}); err != nil {
+		t.Fatal(err)
+	}
+
+	w.step()
+
+	if got := w.tip("main"); got != c.Commit {
+		t.Fatalf("main is at %s, not the candidate %s\n%s", got, c.Commit, w.stdout.String())
+	}
+
+	s := w.host.status(c.Commit, "pipelinegen/main/unit")
+	if n := utf8.RuneCountInString(s.Description); s.State != "success" || n > 140 || !strings.HasPrefix(s.Description, "train 1: slices left out") || !strings.HasSuffix(s.Description, "…") {
+		t.Errorf("main's unit status, %d characters: %+v", n, s)
+	}
+
+	before := maps.Clone(w.host.posts)
+
+	if err := w.trainer().statuses(t.Context(), c, "main", true); err != nil {
+		t.Fatal(err)
+	}
+
+	if !maps.Equal(before, w.host.posts) {
+		t.Errorf("posted again what the commit already has:\nbefore %v\nafter  %v", before, w.host.posts)
+	}
 }

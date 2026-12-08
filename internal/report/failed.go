@@ -20,7 +20,7 @@ func (r *Reporter) PlanFailed(ctx context.Context, cause error) error {
 	}
 
 	why := oneLine(secret.Redact(cause.Error()))
-	desc := statusText("planning failed: " + why)
+	desc := FitDescription("planning failed: " + why)
 
 	var statuses []CommitStatus
 

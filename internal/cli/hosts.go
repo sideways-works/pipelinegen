@@ -107,7 +107,7 @@ func (g *gitHubHost) SetStatus(ctx context.Context, sha string, st report.Commit
 		return err
 	}
 
-	return h.Status(ctx, plugin.StatusArgs{Commit: sha, Context: st.Context, State: st.State, Text: st.Description, URL: st.TargetURL})
+	return h.Status(ctx, plugin.StatusArgs{Commit: sha, Context: st.Context, State: st.State, Text: report.FitDescription(st.Description), URL: st.TargetURL})
 }
 
 func (g *gitHubHost) Statuses(ctx context.Context, sha string) ([]report.CommitStatus, error) {

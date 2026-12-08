@@ -540,14 +540,16 @@ func (s Suite) noneTold() (string, bool) {
 // Status is a suite's GitHub state and description of at most 140 characters; what a test or
 // plugin wrote is masked before it is cut, so no cut leaves part of a secret behind.
 func (s Suite) Status() (state, description string) {
+	state, description = s.FullStatus()
+
+	return state, FitDescription(description)
+}
+
+// FullStatus is Status's state and its description uncut, for where the whole text fits.
+func (s Suite) FullStatus() (state, description string) {
 	state, description = s.status()
-	description = secret.Redact(description)
 
-	if len(description) > maxDescription {
-		description = description[:maxDescription]
-	}
-
-	return state, description
+	return state, secret.Redact(description)
 }
 
 func (s Suite) status() (state, description string) {
@@ -671,7 +673,7 @@ func (r Run) RunStatus() (state, description string) {
 		description += fmt.Sprintf(", plugins: %d of %d files from the cache", cached, asked+cached)
 	}
 
-	return state, statusText(secret.Redact(description))
+	return state, FitDescription(secret.Redact(description))
 }
 
 // Carried counts the slices a pull request's run carried over as passed from its last build, and

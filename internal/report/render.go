@@ -110,7 +110,7 @@ func heading(r Run) string {
 	net(&b, r)
 
 	for _, s := range r.Suites {
-		_, desc := s.Status()
+		_, desc := s.FullStatus()
 		fmt.Fprintf(&b, "- **%s**: %s\n", s.Name, desc)
 	}
 
