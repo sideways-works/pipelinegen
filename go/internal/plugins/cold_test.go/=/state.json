@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/cold_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T00:20:24.568214474Z",
+  "seconds": 1.93,
+  "recorded": true,
+  "cpu_seconds": 2.4309109999999237,
+  "cpu_wall": 2.276231202,
+  "cpu_stall": 0.0706079999999929,
+  "peak_mb": 473
+}

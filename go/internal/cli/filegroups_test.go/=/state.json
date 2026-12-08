@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/filegroups_test.go",
+  "state": "passed",
+  "updated": "2026-12-08T00:20:24.557016746Z",
+  "seconds": 312.87,
+  "recorded": true,
+  "cpu_seconds": 619.7075380000001,
+  "cpu_wall": 105.49214335,
+  "cpu_stall": 19.684580999999994,
+  "peak_mb": 3945
+}
