@@ -40,6 +40,7 @@ runs:
 type githubAPI struct {
 	mu       sync.Mutex
 	statuses map[string]string // context: state description
+	shas     map[string]bool   // every commit a status was posted to
 	comments map[int]map[int64]string
 	next     int64
 }
@@ -68,6 +69,12 @@ func (g *githubAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == http.MethodPost && strings.Contains(r.URL.Path, "/statuses/"):
 		g.statuses[body.Context] = body.State + " " + body.Description
+
+		if g.shas == nil {
+			g.shas = map[string]bool{}
+		}
+
+		g.shas[r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]] = true
 	case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/status"):
 		out := []map[string]string{}
 

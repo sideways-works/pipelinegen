@@ -78,9 +78,14 @@ func runEnd(ctx context.Context, args []string, stdout io.Writer) (err error) {
 		return endUnplanned(ctx, store, id, stdout)
 	}
 
-	// statuses go to the full commit, which the plan names.
-	if strings.HasPrefix(plan.Head, commit) {
-		id.Commit = plan.Head
+	// statuses go to the full commit, which the plan names: a proposed change's own (merged), whose
+	// head is a merge GitHub never saw
+	for _, full := range []string{plan.Merged, plan.Head} {
+		if full != "" && strings.HasPrefix(full, commit) {
+			id.Commit = full
+
+			break
+		}
 	}
 
 	ends, err := report.Ends(ctx, store, cfg, id)
