@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/bookkeeping_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T19:19:33.779630106Z",
+  "seconds": 0.11,
+  "recorded": true,
+  "cpu_seconds": 4.203965000000011,
+  "cpu_wall": 2.376799053,
+  "cpu_stall": 0.17454900000000073,
+  "peak_mb": 354
+}

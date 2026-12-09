@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/fill_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T20:18:05.986480766Z",
+  "seconds": 0.11000000000000001,
+  "recorded": true,
+  "cpu_seconds": 0.48543700000027457,
+  "cpu_wall": 0.300957606,
+  "cpu_stall": 0.004818999999997686,
+  "peak_mb": 532
+}

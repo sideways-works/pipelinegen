@@ -1,0 +1,11 @@
+{
+  "label": "internal/affected/schema_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T20:48:21.379151781Z",
+  "seconds": 0.238046478,
+  "recorded": true,
+  "cpu_seconds": 0.38093799999998623,
+  "cpu_wall": 0.238046478,
+  "cpu_stall": 0.012747000000000952,
+  "peak_mb": 1297
+}
