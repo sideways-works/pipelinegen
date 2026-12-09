@@ -1,0 +1,12 @@
+{
+  "label": "internal/gitstore/storetest/daemon_test.go",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-go-whole",
+  "updated": "2026-12-09T15:51:09.237633933Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 34314 MB free less 26221 MB granted lately, pressure 0.1%, for 193 MB asked; 24.0 of 24.0 cores granted lately, CPU pressure 36.5%, for 9.8 cores asked, 4.0 kept for \"pr  e2e batch 1\", waiting 26m10s, after waiting 1h0m0s"
+    }
+  ]
+}
