@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/stopped_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T11:31:43.510970096Z",
+  "seconds": 12.7,
+  "recorded": true,
+  "cpu_seconds": 7.3361500000000035,
+  "cpu_wall": 13.541667794,
+  "cpu_stall": 1.6983339999999991,
+  "peak_mb": 419
+}
