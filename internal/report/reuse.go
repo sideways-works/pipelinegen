@@ -147,6 +147,10 @@ func Reuse(ctx context.Context, store *gitstore.Store, id ID, suite string, from
 			return nil, err
 		}
 
+		if len(taking) == 0 {
+			continue
+		}
+
 		ups = append(ups, taking...)
 		took[by] += len(taking)
 
