@@ -23,6 +23,7 @@ minor version may change the config or the protocol.
 
 ### Fixed
 
+- A slice bound to everything because a correlator couldn't tell its last recording says which correlators those were, instead of "it has no recording yet", which sent readers looking for a new test
 - `end` of a proposed change's run posts its statuses to the change's own commit: it posted them to the commit as typed, 12 characters, which GitHub refuses (422)
 - `replan` forgets a head whose planning build left its round's mark: it deleted the run's records and that mark in one write, which the store refuses, so it failed for every head a planning build had started
 - `runs.<name>.reuse` takes a pass only from a run that ran the suite with the same params, and only for a slice that run tested whole or with every test this run selects: a pass of some of a slice's tests stood for the whole slice, and a run with other params for this one's

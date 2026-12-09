@@ -911,6 +911,7 @@ func readLists(plan *affected.Plan) []string {
 
 func setLists(plan *affected.Plan, source *lists.Source) {
 	plan.Lists = source
+	affected.NameUntold(plan)
 
 	if source != nil && source.Gone {
 		plan.Warnings = append(plan.Warnings, lists.GoneText(*source))
