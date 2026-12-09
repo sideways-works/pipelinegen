@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/ssh_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T17:46:53.294958995Z",
+  "seconds": 0.02,
+  "recorded": true,
+  "cpu_seconds": 0.32981500000005326,
+  "cpu_wall": 0.222410591,
+  "cpu_stall": 0.024754000000001497,
+  "peak_mb": 133
+}
