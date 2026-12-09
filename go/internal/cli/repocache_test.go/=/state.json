@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/repocache_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T16:09:54.246523647Z",
+  "seconds": 0.12,
+  "recorded": true,
+  "cpu_seconds": 0.7255989999998746,
+  "cpu_wall": 0.658689946,
+  "cpu_stall": 0.0828029999999842,
+  "peak_mb": 308
+}

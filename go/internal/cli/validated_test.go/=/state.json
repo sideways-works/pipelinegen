@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/validated_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T16:09:54.247716971Z",
+  "seconds": 0.37,
+  "recorded": true,
+  "cpu_seconds": 0.9409670000000006,
+  "cpu_wall": 0.845482997,
+  "cpu_stall": 0.05229399999998918,
+  "peak_mb": 331
+}
