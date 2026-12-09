@@ -17,6 +17,7 @@ import (
 	"github.com/sideways-works/pipelinegen/internal/membroker"
 	"github.com/sideways-works/pipelinegen/internal/memory"
 	"github.com/sideways-works/pipelinegen/internal/report"
+	"github.com/sideways-works/pipelinegen/internal/runs"
 	"github.com/sideways-works/pipelinegen/internal/secret"
 )
 
@@ -308,6 +309,27 @@ func TestABookkeepingStepIsBookedAtOnceAndAPlanWaits(t *testing.T) {
 
 	if waited := time.Since(began); waited < 500*time.Millisecond || !strings.Contains(log.String(), "anyway after") {
 		t.Fatalf("the plan waited %s:\n%s", waited, log.String())
+	}
+}
+
+// A pull request's plan waits for its memory alone: it asks the broker for no cores and waits for no CPU
+// or I/O pressure. A branch's plan waits for all three as before.
+func TestAPullRequestsPlanWaitsForMemoryAlone(t *testing.T) {
+	on := true
+	cfg := &config.Config{CPU: config.TopCPU{CPU: config.CPU{Wait: &on}}, IO: config.IO{Wait: &on}}
+
+	pr := planMemory(cfg, runs.Change{Run: "pr", ID: "pr-7", PR: 7, Commit: strings.Repeat("a", 40)}, nil)
+	if pr.waitsForCPU() || pr.waitsForIO() {
+		t.Errorf("a pull request's plan waits for CPU %v, I/O %v", pr.waitsForCPU(), pr.waitsForIO())
+	}
+
+	if req := pr.ask(pr.need(nil, time.Now(), time.Time{}), time.Minute); req.CPU || req.IO || req.Cores != 0 || req.MB == 0 {
+		t.Errorf("a pull request's plan asks %+v", req)
+	}
+
+	branch := planMemory(cfg, runs.Change{Run: "main", ID: "main", Commit: strings.Repeat("b", 40)}, nil)
+	if !branch.waitsForCPU() || !branch.waitsForIO() {
+		t.Errorf("a branch's plan waits for CPU %v, I/O %v", branch.waitsForCPU(), branch.waitsForIO())
 	}
 }
 

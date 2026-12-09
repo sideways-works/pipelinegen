@@ -33,6 +33,7 @@ minor version may change the config or the protocol.
 
 ### Changed
 
+- A proposed change's plan (a pull request's, a train's candidate's) waits for its memory alone: it asks the broker for no cores and waits for neither CPU nor I/O pressure. It waited about five minutes a plan behind the pressure of the batches, while its author waited for the first build
 - A bookkeeping step (a suite job's tree, batches and bookkeeping files, a batch's or a suite's end) no longer waits in the broker's queue: the broker books its memory and cores at once, so the asks after it still count them. Queued behind the batches that wait on it, it held each suite up for several minutes per step on a busy worker. A planning step still waits its while
 - A train that lands while the branch run is still running at its base promotes its run all the same, so the branch run doesn't run the landed commit a second time. Before, it planned and ran it in full whenever the base's run hadn't ended, which on a branch whose run takes hours was nearly every landing. The landed commit counts as passed for `last_passed` only once its base's run has passed: while that runs the commit counts as running, and a base that fails sends the next plan back past both, so none of its failures is left behind
 - A train that lands on a commit whose branch run is still running says so ("run main is still running at <base>, so it plans <tip> itself, from where it last passed"), and one whose branch run never ran there says that, where both said the run "didn't pass"

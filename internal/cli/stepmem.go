@@ -76,6 +76,9 @@ type stepMemory struct {
 	// minutes is how long a job's task says it runs: its cores are leased that long and half again, in
 	// place of its kind's lease. 0 keeps the kind's.
 	minutes float64
+	// memoryOnly waits for memory alone, never for the worker's CPU or I/O: a proposed change's plan,
+	// whose author waits on it, starts as soon as the worker has room for it, its cores uncounted.
+	memoryOnly bool
 }
 
 // stepWait is how long a step may wait for its memory: a share of what its deadline leaves, at most
@@ -237,7 +240,7 @@ func (s stepMemory) uses(ctx context.Context, log io.Writer) map[string]report.S
 // reading. Waited out or unreadable, the step starts anyway, and says so. It returns whether the broker
 // granted the step cores, which its end releases.
 func (s stepMemory) admit(ctx context.Context, log io.Writer) bool {
-	waitsForMemory, waitsForCPU, waitsForIO := s.cfg.WaitsForMemory(s.suite), s.waitsForCPU(), s.cfg.WaitsForIO(s.suite)
+	waitsForMemory, waitsForCPU, waitsForIO := s.cfg.WaitsForMemory(s.suite), s.waitsForCPU(), s.waitsForIO()
 	if !s.taskWait() && !secret.InPipeline() || !waitsForMemory && !waitsForCPU && !waitsForIO {
 		return false
 	}
@@ -291,7 +294,12 @@ func (s stepMemory) admit(ctx context.Context, log io.Writer) bool {
 
 // waitsForCPU is the top level's cpu.wait, or a prepare's or a check's suite's.
 func (s stepMemory) waitsForCPU() bool {
-	return s.cfg.WaitsForCPU(s.suite)
+	return !s.memoryOnly && s.cfg.WaitsForCPU(s.suite)
+}
+
+// waitsForIO is the top level's io.wait, or a prepare's or a check's suite's.
+func (s stepMemory) waitsForIO() bool {
+	return !s.memoryOnly && s.cfg.WaitsForIO(s.suite)
 }
 
 // cpuPressure is the worker's CPU pressure for a step that waits for it, -1 for one that doesn't.
@@ -305,7 +313,7 @@ func (s stepMemory) cpuPressure() float64 {
 
 // ioPressure is the worker's I/O pressure for a step that waits for it, -1 for one that doesn't.
 func (s stepMemory) ioPressure() float64 {
-	if !s.cfg.WaitsForIO(s.suite) {
+	if !s.waitsForIO() {
 		return -1
 	}
 
@@ -325,7 +333,7 @@ func (s stepMemory) who() string {
 // cores for its lease. It is a step's, which goes ahead of a batch first in line when the worker has room,
 // and is granted anyway when its wait ends, since the step then starts anyway.
 func (s stepMemory) ask(n stepNeed, limit time.Duration) membroker.Request {
-	req := membroker.Request{MB: n.mb, WaitSeconds: limit.Seconds(), Who: s.who(), Step: true, Anyway: true, IO: s.cfg.WaitsForIO(s.suite)}
+	req := membroker.Request{MB: n.mb, WaitSeconds: limit.Seconds(), Who: s.who(), Step: true, Anyway: true, IO: s.waitsForIO()}
 	if s.waitsForCPU() {
 		req.CPU, req.Cores, req.LeaseSeconds = true, n.cores, n.lease.Seconds()
 	}
@@ -524,7 +532,10 @@ func (s *step) memory(command, suite string) stepMemory {
 // planMemory is the wait and record of a plan that does a plan's work: not a decision, a beginning or the
 // write of a plan another step made.
 func planMemory(cfg *config.Config, ch runs.Change, store *gitstore.Store) stepMemory {
-	return stepMemory{cfg: cfg, store: store, kind: config.StepPlanning, step: "plan " + ch.Run, commit: ch.Commit, record: !ch.Proposed()}
+	return stepMemory{
+		cfg: cfg, store: store, kind: config.StepPlanning, step: "plan " + ch.Run, commit: ch.Commit, record: !ch.Proposed(),
+		memoryOnly: ch.Proposed(),
+	}
 }
 
 // buildMemory is the wait and record of a suite job's bookkeeping step that opens the store itself,

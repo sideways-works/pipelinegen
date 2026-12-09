@@ -165,7 +165,10 @@ and says so, since a plan or a report that failed for memory would stop
 the run it is for. A bookkeeping step doesn't wait at all: it takes a
 minute or so and little memory, and its suite's batches wait on it, so
 queued behind them it held each suite up for minutes. The broker books
-it at once instead ("booked 1024 MB and 0.5 cores for 5m0s at once"). The broker books such a step all the same: a step's
+it at once instead ("booked 1024 MB and 0.5 cores for 5m0s at once").
+A proposed change's plan (a pull request's, a train's candidate's) waits
+for its memory alone: its author waits on it, so it asks for no cores and
+waits for neither CPU nor I/O pressure, only for the room its plan needs. The broker books such a step all the same: a step's
 ask whose wait ends is granted anyway, its memory and cores counted and
 leased as a batch's, so the asks after it see the work that started under
 pressure. A step's ask also goes ahead of a batch first in line
