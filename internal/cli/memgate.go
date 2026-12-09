@@ -235,6 +235,8 @@ type gate struct {
 	// io waits for the worker's I/O too (io.wait): its pressure below ioPressure.
 	io         bool
 	ioPressure float64
+	// spare asks the broker for the worker's spare room alone: its run's spare.
+	spare bool
 }
 
 // batchGate is the wait of a batch of suite by the config.
@@ -243,7 +245,7 @@ func batchGate(cfg *config.Config, run, suite, batches, batch, result string) ga
 		batches: batches, batch: batch, suite: suite, result: result, minutes: cfg.SuiteMinutes(run, suite),
 		block: cfg.WaitsForMemory(suite) || cfg.WaitsForCPU(suite) || cfg.WaitsForIO(suite), broker: cfg.MemoryBroker(suite),
 		cpu: cfg.WaitsForCPU(suite), cpuPressure: cfg.CPUPressure(suite), cores: cfg.CPUCores(suite),
-		io: cfg.WaitsForIO(suite), ioPressure: cfg.IOPressure(suite),
+		io: cfg.WaitsForIO(suite), ioPressure: cfg.IOPressure(suite), spare: cfg.Runs[run].Spare,
 	}
 }
 
@@ -414,7 +416,7 @@ func (g gate) memoryNeed(r memory.Reading, pressure float64, p prediction, ok bo
 // ask is the batch's request of the broker: need, waiting at most limit, and under cpu.wait its cores,
 // held for half again its expected time, else for as long as it may wait.
 func (g gate) ask(need int64, limit time.Duration, p prediction) membroker.Request {
-	req := membroker.Request{MB: need, WaitSeconds: limit.Seconds(), Who: g.who(), IO: g.io}
+	req := membroker.Request{MB: need, WaitSeconds: limit.Seconds(), Who: g.who(), IO: g.io, Spare: g.spare}
 	if !g.cpu {
 		return req
 	}

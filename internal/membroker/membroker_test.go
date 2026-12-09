@@ -671,6 +671,62 @@ func TestAStepGoesAheadOfTheFirstInLine(t *testing.T) {
 	}
 }
 
+// A spare ask waits while any other ask waits, and holds none of them back: the room that frees goes to
+// the others first, then to it.
+func TestASpareAskTakesOnlyRoomNoOtherWaitsFor(t *testing.T) {
+	f := &fake{}
+	f.free.Store(500)
+
+	b := &Broker{Read: f.read, Ramp: 10 * time.Millisecond, Every: 10 * time.Millisecond, FirstFor: time.Minute}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+
+	go b.Run(ctx)
+
+	spare := make(chan Answer, 1)
+
+	go func() {
+		spare <- b.ask(t.Context(), Request{MB: 1000, WaitSeconds: 5, Who: "everything e2e batch 1", Spare: true}, "10.80.0.7")
+	}()
+
+	time.Sleep(30 * time.Millisecond)
+
+	other := make(chan Answer, 1)
+
+	go func() {
+		other <- b.ask(t.Context(), Request{MB: 1000, WaitSeconds: 5, Who: "pr e2e batch 1"}, "10.80.0.8")
+	}()
+
+	time.Sleep(30 * time.Millisecond)
+
+	// room for one: the other ask, though it came second
+	f.free.Store(1500)
+
+	select {
+	case ans := <-other:
+		if !ans.Granted {
+			t.Fatalf("the other ask: %+v", ans)
+		}
+	case ans := <-spare:
+		t.Fatalf("the spare ask went first: %+v", ans)
+	case <-time.After(3 * time.Second):
+		t.Fatal("nothing granted")
+	}
+
+	// the other granted, its memory ramped out of the reading: the spare ask takes what is left
+	f.free.Store(1000)
+
+	select {
+	case ans := <-spare:
+		if !ans.Granted {
+			t.Fatalf("the spare ask once no other waits: %+v", ans)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("the spare ask never granted")
+	}
+}
+
 // A step's grant of cores starts no settle time: its few cores for a short while leave the pressure the
 // next batch reads as it was.
 func TestAStepsCoresStartNoSettleTime(t *testing.T) {

@@ -818,6 +818,19 @@ func TestABatchAsksForItsCoresForHalfAgainItsTime(t *testing.T) {
 	}
 }
 
+// A batch of a spare run asks for the worker's spare room; another run's batch of the same suite doesn't.
+func TestABatchOfASpareRunAsksForSpareRoom(t *testing.T) {
+	cfg := &config.Config{Runs: map[string]config.Run{"everything": {Spare: true}, "pr": {}}}
+
+	if req := batchGate(cfg, "everything", "e2e", "batches", "1", "result").ask(1000, time.Hour, prediction{MB: 1000}); !req.Spare {
+		t.Fatalf("a spare run's batch: %+v", req)
+	}
+
+	if req := batchGate(cfg, "pr", "e2e", "batches", "1", "result").ask(1000, time.Hour, prediction{MB: 1000}); req.Spare {
+		t.Fatalf("another run's batch: %+v", req)
+	}
+}
+
 func TestABatchsCoresAreItsBusiestSlices(t *testing.T) {
 	cores := map[string][]float64{"a": {1, 2}, "b": {0.5}}
 

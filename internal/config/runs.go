@@ -220,6 +220,9 @@ type Run struct {
 	// Runner names the runner plugin whose pipeline holds the run; others leave it out. Without
 	// it, the only runner configured.
 	Runner string `yaml:"runner"`
+	// Spare runs the run's batches on the workers' spare room alone: a worker's broker grants one only
+	// while no other run's batch or step waits for it.
+	Spare bool `yaml:"spare"`
 }
 
 // IdleLength is how many minutes a continuous run's round may go without a recorded step before

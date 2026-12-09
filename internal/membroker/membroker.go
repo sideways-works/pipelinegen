@@ -61,6 +61,10 @@ type Request struct {
 	// Anyway grants the ask when its wait ends unanswered, its memory and cores counted and leased as any
 	// grant's: its task starts then whatever the worker has, and the asks after it see what it holds.
 	Anyway bool `json:"anyway,omitempty"`
+	// Spare marks the ask of a batch of a run that takes only the worker's spare room: it is granted
+	// only while no other ask waits, and holds none of them back. A broker that knows no Spare grants it
+	// as any other.
+	Spare bool `json:"spare,omitempty"`
 }
 
 // Answer is the broker's: Granted, or Why not.
@@ -692,21 +696,36 @@ func (b *Broker) grantOf(a *ask, now time.Time) grant {
 
 // next is the queue's index of the ask to grant now, -1 for none.
 func (b *Broker) next(st reading, now time.Time) int {
-	held := false
+	held, first := false, true
 	keep := b.keeping(now)
+	spared := b.sparing()
 
 	for i, a := range b.queue {
+		if spared(a) {
+			continue
+		}
+
 		if (!held || a.req.Step) && memoryFits(a, st) && b.cpuFits(a, st, keep) && b.ioFits(a, st) && !b.settling(a, now) {
 			return i
 		}
 
 		// the first in line holds the others back until FirstFor has passed, all but a step's ask
-		if i == 0 && (b.FirstFor <= 0 || now.Sub(a.at) < b.FirstFor) {
+		if first && (b.FirstFor <= 0 || now.Sub(a.at) < b.FirstFor) {
 			held = true
 		}
+
+		first = false
 	}
 
 	return -1
+}
+
+// sparing tells the asks that wait now for the worker's spare room: a spare ask while any other waits,
+// which then neither starts nor holds the others back. b.mu is held.
+func (b *Broker) sparing() func(*ask) bool {
+	others := slices.ContainsFunc(b.queue, func(a *ask) bool { return !a.req.Spare })
+
+	return func(a *ask) bool { return others && a.req.Spare }
 }
 
 func memoryFits(a *ask, st reading) bool {
@@ -737,8 +756,10 @@ func (b *Broker) keeping(now time.Time) *ask {
 		return nil
 	}
 
+	spared := b.sparing()
+
 	for _, a := range b.queue {
-		if a.req.CPU && a.req.Cores > 0 && !a.req.Step {
+		if a.req.CPU && a.req.Cores > 0 && !a.req.Step && !spared(a) {
 			if now.Sub(a.at) < b.FirstFor {
 				return nil
 			}

@@ -138,6 +138,15 @@ container (`docker exec <worker> pipelinegen memory serve`), so the memory
 it reads is the worker's, cgroup limit and all; it holds nothing a batch
 must give back, so a batch that dies frees its grant when the ramp ends.
 
+**A run that takes spare room.** A run whose result can wait, such as a
+continuous run of everything, sets `spare: true`. Its batches ask the
+broker for the worker's spare room alone: one is granted only while no
+other ask waits, and a spare ask first in line holds none back, so the
+pull requests' and the branch's batches take the room that frees first.
+The spare run's batches wait for as long as they could still finish,
+as any batch under `memory.wait` does. A broker older than this ignores
+the mark and grants them as before.
+
 **The pipeline's own steps.** With the top-level `memory.wait`, the
 steps that plan (a branch's plan, a pull request's first step) and the
 bookkeeping steps (a suite job's tree, batches and bookkeeping files, the
