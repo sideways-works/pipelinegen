@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/emit_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T00:33:34.519274824Z",
+  "seconds": 4.91,
+  "recorded": true,
+  "cpu_seconds": 3.092153000000053,
+  "cpu_wall": 6.078392061,
+  "cpu_stall": 1.2577370000000059,
+  "peak_mb": 483
+}

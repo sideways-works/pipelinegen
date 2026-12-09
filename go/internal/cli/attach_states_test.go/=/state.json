@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/attach_states_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T00:33:34.515961156Z",
+  "seconds": 4.05,
+  "recorded": true,
+  "cpu_seconds": 2.6262470000000064,
+  "cpu_wall": 5.374409702,
+  "cpu_stall": 1.1148609999999977,
+  "peak_mb": 436
+}
