@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/feed_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T04:19:05.993986597Z",
+  "seconds": 9.95,
+  "recorded": true,
+  "cpu_seconds": 5.245701999999994,
+  "cpu_wall": 10.267220852,
+  "cpu_stall": 0.027165999999999357,
+  "peak_mb": 237
+}

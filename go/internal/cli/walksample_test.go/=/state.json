@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/walksample_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T04:19:06.00747904Z",
+  "seconds": 0.54,
+  "recorded": true,
+  "cpu_seconds": 1.164940999999999,
+  "cpu_wall": 0.920830601,
+  "cpu_stall": 0.027060999999996227,
+  "peak_mb": 269
+}

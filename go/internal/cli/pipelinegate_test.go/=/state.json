@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/pipelinegate_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T04:33:30.085166112Z",
+  "seconds": 0.21,
+  "recorded": true,
+  "cpu_seconds": 0.7499809999999343,
+  "cpu_wall": 0.542136876,
+  "cpu_stall": 0.004164000000002943,
+  "peak_mb": 288
+}
