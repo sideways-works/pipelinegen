@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/needs_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T00:42:44.046972478Z",
+  "seconds": 0.273416782,
+  "recorded": true,
+  "cpu_seconds": 0.47003399999994144,
+  "cpu_wall": 0.273416782,
+  "cpu_stall": 0.0011800000000050659,
+  "peak_mb": 393
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/packageslocal_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T00:33:34.526246561Z",
+  "seconds": 0.38,
+  "recorded": true,
+  "cpu_seconds": 0.9015920000000506,
+  "cpu_wall": 0.943072114,
+  "cpu_stall": 0.10167100000001028,
+  "peak_mb": 234
+}
