@@ -53,6 +53,7 @@ func commands() []command {
 		{"lock", lockSummary, runLock},
 		{"unlock", lockSummary, runUnlock},
 		{"end", "end a run of a change by hand, such as a continuous run's round whose build is gone: --run <run> --commit <commit> [--change <change>]", runEnd},
+		{"replan", "forget a proposed change's ended run at one head, so it is planned afresh: --run <run> --change <change> --commit <commit>", runReplan},
 		{"also-to", "post a pull request run's comment to more pull requests", runAlsoTo},
 		{"lists", "attach a run's recordings to a branch commit, or show a commit's lists: attach, show", runLists},
 		{"memory", "share a worker's memory among its batches, and measure a suite's slices' peaks here: serve, sample", runMemory},

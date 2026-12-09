@@ -487,6 +487,31 @@ full main 4f1c2a9e07b3: the round ended by hand before its plan
 | `--commit` | none | The run's commit, in full or its first 12 characters. Required. |
 | `--change` | the run's branch | The change, for a run of changes (`pr-12`). |
 
+## `pipelinegen replan`
+
+Forgets a proposed change's run at one head: its plan, every record of
+the run, the record that its planning began and the sweep's mark on the
+head. A head is planned once, so a run that broke on the workers rather
+than on its tests could otherwise only run again at a new head. The next
+build of the run's planning job, or the next sweep, plans the head afresh.
+Only a run whose suites have all ended is forgotten, since a batch still
+running would write into the new run's records: end such a run first
+with [`end`](#pipelinegen-end). The head's commit statuses and comment stay
+until the new run posts its own.
+
+```
+$ pipelinegen replan --run pr --change pr-42 --commit 3c1f0a2b9d4e
+pr pr-42 3c1f0a2b9d4e: 41 records forgotten; the next planning build or sweep plans the head afresh
+```
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--root` | `.` | The repository's root. |
+| `--config` | `<root>/pipelinegen.yaml` | The config file. |
+| `--run` | none | A run of proposed changes, by its name in the config. Required. |
+| `--change` | none | The change (`pr-42`). Required. |
+| `--commit` | none | The head, in full or its first 12 characters. Required. |
+
 ## `pipelinegen unlock`
 
 Gone, as [`lock`](#pipelinegen-lock) is: it prints that locks are gone and
