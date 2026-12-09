@@ -53,6 +53,16 @@ func TestFromFixture(t *testing.T) {
 	if _, err := json.Marshal(s); err != nil {
 		t.Fatal(err)
 	}
+
+	if _, set := s.CI["pull_requests_base"]; set {
+		t.Errorf("a config without pull_requests_base hands the runner one: %v", s.CI)
+	}
+
+	cfg.Concourse.PullRequestsBase = "github-pr-ours"
+
+	if s, err := From(cfg); err != nil || s.CI["pull_requests_base"] != "github-pr-ours" {
+		t.Errorf("the runner's pull_requests_base: %v %v", s.CI["pull_requests_base"], err)
+	}
 }
 
 func TestASpecNeedsTheConcourseURL(t *testing.T) {

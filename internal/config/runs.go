@@ -115,6 +115,9 @@ type Concourse struct {
 	// PullRequests is the image of the pull request resource type (default the maintained
 	// fork of github-pr-resource).
 	PullRequests map[string]any `yaml:"pull_requests"`
+	// PullRequestsBase names a base resource type the workers carry for pull requests, in place of
+	// a declared type whose image Concourse pins by tag only. The runner then declares none.
+	PullRequestsBase string `yaml:"pull_requests_base,omitempty"`
 	// Mock says whether the Concourse has its bundled mock resource type, which a forge's
 	// chain of changes needs: "bundled" (the default) or "missing".
 	Mock string `yaml:"mock,omitempty"`

@@ -9,6 +9,7 @@ minor version may change the config or the protocol.
 
 ### Added
 
+- `concourse.pull_requests_base`: a base resource type the workers carry for pull requests, which the runner takes in place of declaring its own (concourse-runner's `pull_requests_base`). Concourse pins a declared type's image by tag only
 - `PIPELINEGEN_HEAP_PROFILE`: any command keeps a heap profile of itself in the file it names, written again every two seconds and at the end, so a command killed for its memory still leaves one from just before
 - `tree --batches <dir>`: a suite build that starts while another build of the suite of the same head still holds it (its start record has no end after it, and it wrote within twice the suite's time limit) runs nothing and says whose the suite is and until when; it leaves `held.json` there, and its `report suite --batches` ends nothing of the other build's. Two builds of one suite of a head ran every slice twice, and the first to end ended the suite under the other. The start record is written compare-and-swap, so of two builds that start together one runs. runner/concourse 0.12.3 passes it
 - A train run may leave out suites of the run it lands on, such as those that need secrets a pull request's code must not hold. It promotes only the suites it ran, with their statuses but not the run's: the branch run's build of the landed commit plans it, takes those suites as the train ran them (`promoted` in the plan, "ran in train ..."), runs only the rest, and passes once they pass
