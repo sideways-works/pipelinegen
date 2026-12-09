@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sideways-works/pipelinegen/internal/affected"
 	"github.com/sideways-works/pipelinegen/internal/gitstore"
 	"github.com/sideways-works/pipelinegen/internal/report"
 	"github.com/sideways-works/pipelinegen/internal/runs"
@@ -78,15 +79,7 @@ func runEnd(ctx context.Context, args []string, stdout io.Writer) (err error) {
 		return endUnplanned(ctx, store, id, stdout)
 	}
 
-	// statuses go to the full commit, which the plan names: a proposed change's own (merged), whose
-	// head is a merge GitHub never saw
-	for _, full := range []string{plan.Merged, plan.Head} {
-		if full != "" && strings.HasPrefix(full, commit) {
-			id.Commit = full
-
-			break
-		}
-	}
+	id.Commit = endedCommit(plan, commit)
 
 	ends, err := report.Ends(ctx, store, cfg, id)
 	if err != nil {
@@ -114,6 +107,18 @@ func runEnd(ctx context.Context, args []string, stdout io.Writer) (err error) {
 	}
 
 	return nil
+}
+
+// endedCommit is the full commit a run's statuses go to, which the plan names: a proposed change's own
+// (merged), as its head is a merge the forge never saw; else commit as given.
+func endedCommit(plan *affected.Plan, commit string) string {
+	for _, full := range []string{plan.Merged, plan.Head} {
+		if full != "" && strings.HasPrefix(full, commit) {
+			return full
+		}
+	}
+
+	return commit
 }
 
 func endSuite(ctx context.Context, rep *report.Reporter, ends map[string]time.Time, suite string, stdout io.Writer) error {
