@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/dealcmd_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T17:25:38.275944924Z",
+  "seconds": 0.7,
+  "recorded": true,
+  "cpu_seconds": 1.2694679999999607,
+  "cpu_wall": 1.077188985,
+  "cpu_stall": 0.014816999999997194,
+  "peak_mb": 394
+}

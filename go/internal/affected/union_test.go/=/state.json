@@ -1,0 +1,11 @@
+{
+  "label": "internal/affected/union_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T17:25:38.271410241Z",
+  "seconds": 0.235943181,
+  "recorded": true,
+  "cpu_seconds": 0.389300999999989,
+  "cpu_wall": 0.235943181,
+  "cpu_stall": 0.010842999999999492,
+  "peak_mb": 329
+}
