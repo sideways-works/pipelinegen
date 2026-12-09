@@ -1,0 +1,11 @@
+{
+  "label": "internal/affected/snapshot_key_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T15:54:59.32745976Z",
+  "seconds": 0.1,
+  "recorded": true,
+  "cpu_seconds": 0.5008310000000051,
+  "cpu_wall": 0.38256541,
+  "cpu_stall": 0.02059500000000014,
+  "peak_mb": 330
+}

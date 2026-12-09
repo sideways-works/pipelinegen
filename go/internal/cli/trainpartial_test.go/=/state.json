@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/trainpartial_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T15:54:59.356242949Z",
+  "seconds": 2.4299999999999997,
+  "recorded": true,
+  "cpu_seconds": 2.9210539999999128,
+  "cpu_wall": 2.802810107,
+  "cpu_stall": 0.03488000000000113,
+  "peak_mb": 448
+}

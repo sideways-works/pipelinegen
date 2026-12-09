@@ -1,0 +1,11 @@
+{
+  "label": "internal/lists/marks_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T15:54:59.364002724Z",
+  "seconds": 1.47,
+  "recorded": true,
+  "cpu_seconds": 3.8212929999999687,
+  "cpu_wall": 3.129914322,
+  "cpu_stall": 0.06823599999999885,
+  "peak_mb": 673
+}
