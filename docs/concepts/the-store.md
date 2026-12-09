@@ -26,6 +26,7 @@ only writer: never push to them by hand.
 | `lists/<commit>` | what each slice executed, for that commit |
 | `run/<run>/<change>/<commit>` | a run's plan and the state of its slices |
 | `batch/...` | a batch's slices while it runs; folded into the run's ref when its suite ends |
+| `trees/<tree>/<run>/<change>/<commit>` | a mark that a run's plan tested that tree, so a run with `reuse` finds the passes of others at its own tree; the sweep removes it with its run |
 | `locks/<name>/<slot>` | a lease an older pipelinegen took; the next plan step of a trusted run removes it |
 | `cache/<plugin>/...` | the plugins' answers, by content |
 

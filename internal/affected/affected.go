@@ -55,7 +55,10 @@ type Plan struct {
 	Head string `json:"head"`
 	// Merged is, for a run that compares with merged_target, the change's own commit: Head is it
 	// merged into Base.
-	Merged    string      `json:"merged,omitempty"`
+	Merged string `json:"merged,omitempty"`
+	// Tree is Head's tree, as the step that writes the plan read it: runs that tested the same tree
+	// may take each other's passed slices (runs.<name>.reuse).
+	Tree      string      `json:"tree,omitempty"`
 	All       bool        `json:"all"`
 	Reason    string      `json:"reason"`
 	Suites    []SuitePlan `json:"suites"`

@@ -294,11 +294,18 @@ func ownPlan(ctx context.Context, cfg *config.Config, ch runs.Change, store *git
 		plan.Merged = ch.Commit
 	}
 
+	// the tree too: another run takes this one's passes at the tree it names
+	plan.Tree = ""
+
 	if plan.Head == head && plan.Base == base {
+		plan.Tree = headTree(ctx, abs, head)
+
 		return &plan, nil
 	}
 
 	if olderTip(ctx, cfg, ch, abs, &plan, base) {
+		plan.Tree = headTree(ctx, abs, plan.Head)
+
 		return &plan, nil
 	}
 

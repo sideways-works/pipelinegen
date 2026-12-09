@@ -147,7 +147,7 @@ func dealSuite(ctx context.Context, b buildFlags, out string, stdout io.Writer) 
 
 	defer buildMemory(cfg, ch, store, "batches", b.suite).during(ctx, os.Stderr)()
 
-	return dealPlanned(ctx, store, ch, plan, s, b.suite, b.root, batches, stdout)
+	return dealPlanned(ctx, cfg, store, ch, plan, s, b.suite, b.root, batches, stdout)
 }
 
 func dealNothing(gate, batches string) error {

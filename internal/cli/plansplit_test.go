@@ -127,15 +127,28 @@ func TestTheSecondStepWritesOnlyThisChangesPlan(t *testing.T) {
 		t.Errorf("run status after a forged plan: %q", got)
 	}
 
+	// the first step's word on the tree counts for nothing either: another run would take this
+	// run's passes as those of the tree it names
 	own := t.TempDir()
-	writeFile(t, filepath.Join(own, planOutFile), plan(head, base))
+	forgedTree := strings.Repeat("d", 40)
+	writeFile(t, filepath.Join(own, planOutFile), strings.Replace(plan(head, base), `"all": false`, `"tree": "`+forgedTree+`", "all": false`, 1))
 
 	if handOn, err := planFrom(t.Context(), cfg, ch, s, trigger, own, os.Stdout); err != nil || !handOn {
 		t.Fatal(handOn, err)
 	}
 
-	if got, ok, err := readPlan(t.Context(), s, reportID(ch)); err != nil || !ok || got.Head != head {
+	tree := headTree(t.Context(), abs, head)
+
+	if got, ok, err := readPlan(t.Context(), s, reportID(ch)); err != nil || !ok || got.Head != head || got.Tree != tree || tree == "" {
 		t.Fatalf("the plan written: %+v %v %v", got, ok, err)
+	}
+
+	if ids, err := report.RunsAtTree(t.Context(), s, tree, []string{"pr"}); err != nil || len(ids) != 1 || ids[0].Change != ch.ID {
+		t.Fatalf("the merge's tree marked: %v %v", ids, err)
+	}
+
+	if ids, err := report.RunsAtTree(t.Context(), s, forgedTree, []string{"pr"}); err != nil || len(ids) != 0 {
+		t.Fatalf("the forged tree marked: %v %v", ids, err)
 	}
 
 	if got := api.status("pipelinegen/pr/e2e"); !strings.HasPrefix(got, "pending ") {

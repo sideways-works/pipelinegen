@@ -223,6 +223,27 @@ type Run struct {
 	// Spare runs the run's batches on the workers' spare room alone: a worker's broker grants one only
 	// while no other run's batch or step waits for it.
 	Spare bool `yaml:"spare"`
+	// Reuse takes, for the suites it names, the slices other runs passed at the very tree this run
+	// tests, so they run no second time.
+	Reuse *Reuse `yaml:"reuse"`
+}
+
+// Reuse names the runs whose passed slices a run takes as its own at an identical tree, and the
+// suites it takes them for. Each run listed must test at least what this run's suite does there:
+// its params are not compared.
+type Reuse struct {
+	From   []string `yaml:"from"`
+	Suites []string `yaml:"suites"`
+}
+
+// Reuses is the runs whose passed slices of suite run takes as its own at an identical tree.
+func (c *Config) Reuses(run, suite string) []string {
+	r, ok := c.Runs[run]
+	if !ok || r.Reuse == nil || !slices.Contains(r.Reuse.Suites, suite) {
+		return nil
+	}
+
+	return r.Reuse.From
 }
 
 // IdleLength is how many minutes a continuous run's round may go without a recorded step before
@@ -700,6 +721,48 @@ func validatePassedWithin(where string, r Run, bad func(string, ...any)) {
 	}
 }
 
+func (c *Config) validateRunOptions(where, name string, r Run, bad func(string, ...any)) {
+	validatePassedWithin(where, r, bad)
+	c.validateReuse(where, name, r, bad)
+}
+
+func (c *Config) validateReuse(where, name string, r Run, bad func(string, ...any)) {
+	if r.Reuse == nil {
+		return
+	}
+
+	if r.Proposed() {
+		bad("%s: reuse is for a branch's run, not a pull request's or a train's", where)
+	}
+
+	if len(r.Reuse.From) == 0 || len(r.Reuse.Suites) == 0 {
+		bad("%s: reuse needs from (runs) and suites", where)
+	}
+
+	for _, from := range r.Reuse.From {
+		other, ok := c.Runs[from]
+
+		switch {
+		case from == name:
+			bad("%s: reuse from the run itself", where)
+		case !ok:
+			bad("%s: reuse from %s, which is no run", where, from)
+		default:
+			for _, s := range r.Reuse.Suites {
+				if _, ok := other.Suites[s]; !ok {
+					bad("%s: reuse of %s from %s, which doesn't run it", where, s, from)
+				}
+			}
+		}
+	}
+
+	for _, s := range r.Reuse.Suites {
+		if _, ok := r.Suites[s]; !ok {
+			bad("%s: reuse of %s, which the run doesn't run", where, s)
+		}
+	}
+}
+
 func (c *Config) validateRun(name string, r Run, bad func(string, ...any)) {
 	where := "run " + name
 
@@ -714,7 +777,7 @@ func (c *Config) validateRun(name string, r Run, bad func(string, ...any)) {
 		bad("%s: idle_minutes is for a continuous run, and at least 1", where)
 	}
 
-	validatePassedWithin(where, r, bad)
+	c.validateRunOptions(where, name, r, bad)
 
 	t := r.Trigger
 

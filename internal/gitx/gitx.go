@@ -96,6 +96,16 @@ func (r Repo) Resolve(ctx context.Context, rev string) (string, bool, error) {
 	return strings.TrimSpace(out), true, nil
 }
 
+// Tree returns the id of commit's tree.
+func (r Repo) Tree(ctx context.Context, commit string) (string, error) {
+	out, err := r.run(ctx, "rev-parse", "--verify", "--quiet", "--end-of-options", commit+"^{tree}")
+	if err != nil {
+		return "", err
+	}
+
+	return strings.TrimSpace(out), nil
+}
+
 // IsAncestor tells whether a is an ancestor of b (or b itself).
 func (r Repo) IsAncestor(ctx context.Context, a, b string) (bool, error) {
 	_, err := r.run(ctx, "merge-base", "--is-ancestor", a, b)

@@ -213,6 +213,9 @@ type StateFile struct {
 	Tests      *int             `json:"tests,omitempty"`
 	Recorded   bool             `json:"recorded,omitempty"`
 	CannotTell []recording.Mark `json:"cannot_tell,omitempty"`
+	// Reused is the run ("<run> <change>") that passed the slice at the same tree, when this run
+	// took its pass instead of running it.
+	Reused string `json:"reused,omitempty"`
 	// Files are the failure files the ref holds under files/, Dropped
 	// those the result named that it doesn't, with why.
 	Files   []KeptFile    `json:"files,omitempty"`
@@ -541,6 +544,7 @@ func buildRun(id ID, snap snapshot, groups map[string]*regexp.Regexp) Run {
 			sl := Slice{Name: it.name, Label: it.label, Group: groupOf(groups[sp.Suite], it.name), State: sf.State, URL: sf.URL, Failures: sf.Failures, Reasons: sp.Reasons[it.label]}
 			sl.NoTests = sf.State == Passed && sf.Tests != nil && *sf.Tests == 0
 			sl.Recorded, sl.CannotTell, sl.Files, sl.PeakMB = sf.Recorded, sf.CannotTell, len(sf.Files), sf.PeakMB
+			sl.Reused = sf.Reused
 
 			sl.Cores = sf.cores()
 
@@ -856,14 +860,17 @@ func (r *sweptRun) when() time.Time {
 // Sweep removes what keep no longer holds: whole runs (each one atomic delete), orphaned also_to
 // refs and old lists, never protect's or a branch's newest; a run changed meanwhile waits.
 func Sweep(ctx context.Context, store *gitstore.Store, now time.Time, keep Keep, protect []string) (int, error) {
-	refs, err := store.List(ctx, refRoot+"runs/", refRoot+"plans/", refRoot+"also-to/", refRoot+"lists/", attached.Prefix)
+	refs, err := store.List(ctx, refRoot+"runs/", refRoot+"plans/", refRoot+"also-to/", refRoot+"lists/", attached.Prefix, allTrees)
 	if err != nil {
 		return 0, err
 	}
 
+	trees := takeTrees(refs)
 	runs, lists, also := sortRefs(refs)
 	byCommit := attachedRefs(refs)
 	doomed, kept := sweepRuns(runs, keep, now)
+	// a mark goes before its run's records, so no mark ever names a run that is gone
+	deadMarks := orphanTrees(trees, runs, doomed)
 
 	newest, err := branchesNewest(ctx, store, lists, byCommit)
 	if err != nil {
@@ -872,7 +879,10 @@ func Sweep(ctx context.Context, store *gitstore.Store, now time.Time, keep Keep,
 
 	protect = append(slices.Clone(protect), newest...)
 
-	removed := 0
+	removed, err := deleteInBatches(ctx, store, "sweep tree marks", deadMarks)
+	if err != nil {
+		return removed, err
+	}
 
 	for _, r := range doomed {
 		n, err := deleteRun(ctx, store, r.refs)
@@ -915,19 +925,28 @@ func Sweep(ctx context.Context, store *gitstore.Store, now time.Time, keep Keep,
 
 	old = append(old, sweepLists(orphans, keep.Lists, now, protect)...)
 
-	for start := 0; start < len(old); start += listBatch {
-		n, err := deleteRefs(ctx, store, "sweep lists", old[start:min(start+listBatch, len(old))])
+	n, err = deleteInBatches(ctx, store, "sweep lists", old)
+
+	return removed + n, err
+}
+
+const listBatch = 300
+
+// deleteInBatches deletes refs listBatch at a time, being independent of each other.
+func deleteInBatches(ctx context.Context, store *gitstore.Store, message string, refs []gitstore.Ref) (int, error) {
+	removed := 0
+
+	for start := 0; start < len(refs); start += listBatch {
+		n, err := deleteRefs(ctx, store, message, refs[start:min(start+listBatch, len(refs))])
+		removed += n
+
 		if err != nil {
 			return removed, err
 		}
-
-		removed += n
 	}
 
 	return removed, nil
 }
-
-const listBatch = 300
 
 func orphanAlso(also []gitstore.Ref, kept map[string]bool) []gitstore.Ref {
 	var out []gitstore.Ref

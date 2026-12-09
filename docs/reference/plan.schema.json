@@ -13,6 +13,7 @@
         "base": {"type": "string", "description": "The commit compared with, empty when there is none."},
         "head": {"type": "string", "description": "The commit planned."},
         "merged": {"type": "string", "description": "For a run that compares with its merge into the target: the change's own commit, which head merges into base."},
+        "tree": {"type": "string", "description": "Head's tree, as the step that writes the plan read it; runs with reuse take the passes of other runs at the same tree."},
         "all": {"type": "boolean", "description": "Every slice of every suite runs."},
         "reason": {"type": "string", "description": "Why everything runs, when all is true."},
         "suites": {"type": "array", "items": {"$ref": "#/$defs/SuitePlan"}},

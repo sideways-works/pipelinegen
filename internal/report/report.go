@@ -190,6 +190,8 @@ type Slice struct {
 	Cores float64 `json:"-"`
 	// Files is how many failure files the slice's ref keeps.
 	Files int `json:"files,omitempty"`
+	// Reused is the run whose pass at the same tree stands for this slice's (runs.<name>.reuse).
+	Reused string `json:"reused,omitempty"`
 }
 
 type Suite struct {
@@ -474,6 +476,36 @@ func (s Suite) noTests() int {
 	return n
 }
 
+// leftOut says what the suite didn't run itself: what narrowings left out, and the passes it took
+// from another run at the same tree.
+func (s Suite) leftOut() string {
+	var out strings.Builder
+
+	for _, n := range s.Narrowed {
+		if n.CarriedFrom != "" {
+			fmt.Fprintf(&out, ", %d carried over from %s", len(n.Dropped), short(n.CarriedFrom))
+
+			continue
+		}
+
+		fmt.Fprintf(&out, ", %s left out %d", n.Narrowing, len(n.Dropped))
+	}
+
+	reused := 0
+
+	for _, sl := range s.Slices {
+		if sl.Reused != "" {
+			reused++
+		}
+	}
+
+	if reused > 0 {
+		fmt.Fprintf(&out, ", %d passed in another run at this tree", reused)
+	}
+
+	return out.String()
+}
+
 func (s Suite) untold() (cannot, recorded int) {
 	for _, sl := range s.Slices {
 		if sl.Recorded {
@@ -590,19 +622,7 @@ func (s Suite) status() (state, description string) {
 		description = fmt.Sprintf("%d of %d slices ran, all passed", ran, total)
 	}
 
-	var narrowed strings.Builder
-
-	for _, n := range s.Narrowed {
-		if n.CarriedFrom != "" {
-			fmt.Fprintf(&narrowed, ", %d carried over from %s", len(n.Dropped), short(n.CarriedFrom))
-
-			continue
-		}
-
-		fmt.Fprintf(&narrowed, ", %s left out %d", n.Narrowing, len(n.Dropped))
-	}
-
-	description += narrowed.String()
+	description += s.leftOut()
 
 	if s.RanIn != "" {
 		description = "ran in " + s.RanIn + ": " + description

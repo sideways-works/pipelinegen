@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -485,6 +486,8 @@ func planAfter(ctx context.Context, cfg *config.Config, ch runs.Change, store *g
 		return errors.Join(err, r.PlanFailed(context.WithoutCancel(ctx), err))
 	}
 
+	plan.Tree = headTree(ctx, trigger, plan.Head)
+
 	sayFirst(plan, firstWarnings(cfg, ch.Run, lines))
 
 	// the nightly rebuilds the graph cold; what it finds is in the plan
@@ -559,6 +562,11 @@ func startRun(ctx context.Context, store *gitstore.Store, r *report.Reporter, pl
 
 	if err := report.WritePlan(ctx, store, r.ID, data); err != nil {
 		return err
+	}
+
+	// without its mark no other run takes this one's passes, which costs only time
+	if err := report.MarkTree(ctx, store, r.ID, plan.Tree); err != nil {
+		warnf(os.Stderr, "pipelinegen plan: the mark of the tree tested: %v\n", err)
 	}
 
 	// the bytes just written, and only once this planner wrote them; copied last, so a bucket that is
@@ -1746,13 +1754,68 @@ func runBatches(ctx context.Context, args []string, stdout io.Writer) (err error
 		return fmt.Errorf("batches: %s %s: %w", ch.Run, ch.ID, errNoPlan)
 	}
 
-	return dealPlanned(ctx, store, ch, plan, s, b.suite, b.root, out, stdout)
+	return dealPlanned(ctx, cfg, store, ch, plan, s, b.suite, b.root, out, stdout)
+}
+
+// headTree is the tree of head in repo, or none when git can't tell, which only leaves the run's
+// passes to itself.
+func headTree(ctx context.Context, repo, head string) string {
+	tree, err := (gitx.Repo{Dir: repo}).Tree(ctx, head)
+	if err != nil {
+		warnf(os.Stderr, "pipelinegen plan: the tree of %s: %v\n", short12(head), err)
+
+		return ""
+	}
+
+	return tree
+}
+
+// reusePassed takes as the run's own the selected slices of suite that the runs its reuse names
+// passed at the plan's tree, and says how many. A failure to take them leaves the slices to run.
+func reusePassed(ctx context.Context, cfg *config.Config, store *gitstore.Store, ch runs.Change, plan *affected.Plan, sp affected.SuitePlan, stdout io.Writer) error {
+	from := cfg.Reuses(ch.Run, sp.Suite)
+	if len(from) == 0 || ch.Proposed() || plan.Tree == "" || sp.Promoted != "" || len(sp.Selected) == 0 {
+		return nil
+	}
+
+	ids, err := report.RunsAtTree(ctx, store, plan.Tree, from)
+	if err == nil && len(ids) == 0 {
+		return nil
+	}
+
+	names := make([]string, 0, len(sp.Selected))
+	for _, sl := range sp.Selected {
+		names = append(names, sl.Name)
+	}
+
+	var took map[string]int
+	if err == nil {
+		took, err = report.Reuse(ctx, store, reportID(ch), sp.Suite, ids, names)
+	}
+
+	if err != nil {
+		warnf(os.Stderr, "pipelinegen batches: %s takes no passes of other runs at its tree: %v\n", sp.Suite, err)
+
+		return nil
+	}
+
+	for _, by := range slices.Sorted(maps.Keys(took)) {
+		if err := say(stdout, "%s %s: %d slices of %s passed in %s at this tree\n", ch.Run, ch.ID, took[by], sp.Suite, by); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // dealPlanned deals the suite's selected slices the change hasn't passed yet into out's batches.
-func dealPlanned(ctx context.Context, store *gitstore.Store, ch runs.Change, plan *affected.Plan, s config.Suite, suite, root, out string, stdout io.Writer) error {
+func dealPlanned(ctx context.Context, cfg *config.Config, store *gitstore.Store, ch runs.Change, plan *affected.Plan, s config.Suite, suite, root, out string, stdout io.Writer) error {
 	id := reportID(ch)
 	sp, _ := suitePlan(plan, suite)
+
+	if err := reusePassed(ctx, cfg, store, ch, plan, sp, stdout); err != nil {
+		return err
+	}
 
 	states, err := report.States(ctx, store, id, suite)
 	if err != nil {
