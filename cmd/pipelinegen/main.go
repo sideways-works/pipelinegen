@@ -25,8 +25,10 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
 	stopProfile := profile(os.Getenv(envCPUProfile))
+	stopHeap := heapProfile(os.Getenv(envHeapProfile), heapEvery, os.Stderr)
 	code := cli.Run(ctx, os.Args[1:], os.Stdout, os.Stderr)
 
+	stopHeap()
 	stopProfile()
 	stop()
 	os.Exit(code)

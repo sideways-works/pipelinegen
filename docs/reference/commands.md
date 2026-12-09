@@ -44,6 +44,11 @@ With `PIPELINEGEN_CPU_PROFILE` set to a file's path, any command writes a
 CPU profile of itself there, for `go tool pprof`: how a slow plan spends
 its time, measured on the tree that is slow.
 
+With `PIPELINEGEN_HEAP_PROFILE` set to a file's path, any command keeps a
+heap profile of itself there, written again every two seconds and at the
+end: where a plan's memory goes, even when the kernel kills the command for
+it and nothing is written at exit.
+
 The commands for people are `slices`, `affected`, `run`, `record`, `seed`,
 `baseline`, `lists`, `why` and `also-to`.
 The others are what the generated pipeline's steps call; you run them by
