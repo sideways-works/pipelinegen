@@ -1,0 +1,4 @@
+{
+  "ended": "2026-12-09T13:51:59.850949918Z",
+  "why": "suite lint stopped 35 minutes after its work began, before these slices reported: not its time limit of 120 minutes (suites.lint.minutes); its prepare or a batch failed, or the build was aborted: the build log says which"
+}
