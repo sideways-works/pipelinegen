@@ -102,10 +102,10 @@ func (t *Trainer) finish(ctx context.Context, r *repo, st State) error {
 }
 
 // promote makes the candidate's run the branch run's at the landed commit, so the branch run plans it
-// no second time, when the branch run passed at the tip the candidate grew from: its plan compared
-// from there. A train that leaves out some of the branch run's suites promotes the ones it ran, and the
-// branch run plans the commit and runs the rest. Otherwise the branch run plans the commit itself, from
-// where it last passed.
+// no second time, when the branch run passed at the tip the candidate grew from, or still runs there:
+// its plan compared from there. A train that leaves out some of the branch run's suites promotes the ones
+// it ran, and the branch run plans the commit and runs the rest. Otherwise the branch run plans the commit
+// itself, from where it last passed.
 func (t *Trainer) promote(ctx context.Context, c *Candidate) error {
 	target := t.train().Run
 	change := t.Config.Runs[target].Trigger.Branch
@@ -115,20 +115,40 @@ func (t *Trainer) promote(ctx context.Context, c *Candidate) error {
 		return err
 	}
 
-	switch base {
-	case stateSuccess:
-	case "":
+	to := report.ID{Run: target, Change: change, Commit: c.Commit}
+
+	marked, err := report.ReadOpenBase(ctx, t.Store, to)
+	if err != nil {
+		return err
+	}
+
+	switch {
+	case base == stateSuccess:
+	case base == "":
 		return t.say("train %d: run %s never ran at %s, so it plans %s itself", c.N, target, short(c.Base), short(c.Commit))
-	case statePending:
-		// the train compared from the base only: a base that fails after would leave its failures behind
-		// a tip that passed.
-		return t.say("train %d: run %s is still running at %s, so it plans %s itself, from where it last passed",
-			c.N, target, short(c.Base), short(c.Commit))
+	case marked == c.Base && base != statePending:
+		// promoted while the base still ran, which has failed since: the step that finishes the train
+		// changes nothing, and the landed commit never counts as passed
+		return t.say("train %d: run %s failed at %s after %s took the train's run, so %s doesn't count as passed",
+			c.N, target, short(c.Base), short(c.Commit), short(c.Commit))
+	case base == statePending:
+		// the train compared from the base only, so the landed commit counts as passed only once the base
+		// has passed too: a base that fails after sends the branch run's next plan back past both, and
+		// none of its failures is left behind. Marked before the promotion, which a stop may cut short;
+		// the step that finishes the train promotes again and finds it marked.
+		if marked != c.Base {
+			if err := report.MarkOpenBase(ctx, t.Store, to, c.Base); err != nil {
+				return err
+			}
+
+			if err := t.say("train %d: run %s is still running at %s: %s takes the train's run now, and counts as passed once %s has",
+				c.N, target, short(c.Base), short(c.Commit), short(c.Base)); err != nil {
+				return err
+			}
+		}
 	default:
 		return t.say("train %d: run %s didn't pass at %s (%s), so it plans %s itself", c.N, target, short(c.Base), base, short(c.Commit))
 	}
-
-	to := report.ID{Run: target, Change: change, Commit: c.Commit}
 
 	n, err := report.Promote(ctx, t.Store, t.Config, c.ID(t.Run), to)
 	if errors.Is(err, report.ErrNotPromoted) {

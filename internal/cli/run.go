@@ -1228,27 +1228,68 @@ func lastPassed(ctx context.Context, cfg *config.Config, ch runs.Change, store *
 			return "", false, err
 		}
 
-		return baseAmong(commits, func(c string) (string, error) {
+		return baseAmong(commits, openBased(ctx, store, ch, func(c string) (string, error) {
 			id := report.ID{Run: ch.Run, Change: ch.ID, Commit: c}
 			if _, ok := planned[id.PlanRef()]; !ok {
 				return "", nil
 			}
 
 			return report.RunState(ctx, store, cfg, id)
-		})
+		}))
 	}
 
 	gh := host(cfg)
 
-	return baseAmong(commits, func(c string) (string, error) {
+	return baseAmong(commits, openBased(ctx, store, ch, func(c string) (string, error) {
 		all, err := statusesOf(ctx, gh, c)
 		if err != nil {
 			return "", err
 		}
 
 		return runStateWithBaseline(cfg, ch.Run, all), nil
-	})
+	}))
 }
+
+// openBased is state for last_passed: a commit whose run a train promoted while the run at the commit
+// the train grew from still ran passes only once that one has passed too, as its plan compared from
+// there. A base that failed sends the walk on past both, so none of the base's failures is left behind;
+// one still running holds the commit as running.
+func openBased(ctx context.Context, store *gitstore.Store, ch runs.Change, state func(string) (string, error)) func(string) (string, error) {
+	if store == nil {
+		return state
+	}
+
+	var of func(c string, depth int) (string, error)
+
+	of = func(c string, depth int) (string, error) {
+		s, err := state(c)
+		if err != nil || s != statusSuccess || depth == openBaseDepth {
+			return s, err
+		}
+
+		base, err := report.ReadOpenBase(ctx, store, report.ID{Run: ch.Run, Change: ch.ID, Commit: c})
+		if err != nil || base == "" {
+			return s, err
+		}
+
+		b, err := of(base, depth+1)
+
+		switch {
+		case err != nil:
+			return "", err
+		case b == statusSuccess, b == "pending":
+			return b, nil
+		default:
+			return "failure", nil
+		}
+	}
+
+	return func(c string) (string, error) { return of(c, 0) }
+}
+
+// openBaseDepth is how many trains in a row, each landed on a base still running, a commit's pass is
+// traced back through; past it the commit counts as its own status says.
+const openBaseDepth = 10
 
 // pipelinegen baseline posts in a context of its own, so no status of the run erases it.
 func runStateWithBaseline(cfg *config.Config, run string, all map[string]runs.Status) string {

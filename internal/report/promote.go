@@ -282,3 +282,54 @@ func ofSuites(id ID, name string, suites []string) bool {
 
 	return err == nil && isState && slices.Contains(suites, suite)
 }
+
+// openBaseRefName records that the run's suites were promoted while the run at the commit the promoted
+// run grew from was still running: they passed against that commit, which may yet fail.
+func (id ID) openBaseRefName() string { return id.Prefix() + "_open_base" }
+
+const openBaseFile = "base.json"
+
+// OpenBase is the commit a promoted run grew from, whose own run was still going when it was promoted.
+type OpenBase struct {
+	Commit string `json:"commit"`
+}
+
+// MarkOpenBase records that id's run takes a promoted run that grew from base while base's run of the
+// same run still ran. Such a run counts as passed only once base's run has passed too: its plan compared
+// from base, so a failure base's run finds would otherwise be left behind it.
+func MarkOpenBase(ctx context.Context, store *gitstore.Store, id ID, base string) error {
+	if err := id.Check(); err != nil {
+		return err
+	}
+
+	data, err := json.Marshal(OpenBase{Commit: base})
+	if err != nil {
+		return fmt.Errorf("open base: %w", err)
+	}
+
+	_, err = store.Write(ctx, "open base "+short(base)+" of "+id.Prefix(),
+		gitstore.Update{Ref: id.openBaseRefName(), Any: true, Files: map[string][]byte{openBaseFile: append(data, '\n')}})
+
+	return err
+}
+
+// ReadOpenBase is the commit id's run was promoted from while that commit's run still ran, "" for a run
+// promoted from a base that had passed, or not promoted at all.
+func ReadOpenBase(ctx context.Context, store *gitstore.Store, id ID) (string, error) {
+	ref, ok, err := store.First(ctx, []string{id.openBaseRefName()})
+	if err != nil || !ok {
+		return "", err
+	}
+
+	data, ok, err := store.File(ctx, ref.Commit, openBaseFile)
+	if err != nil || !ok {
+		return "", err
+	}
+
+	var b OpenBase
+	if err := json.Unmarshal(data, &b); err != nil {
+		return "", fmt.Errorf("read %s: %w", id.openBaseRefName(), err)
+	}
+
+	return b.Commit, nil
+}

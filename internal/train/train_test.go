@@ -585,7 +585,9 @@ func (w *world) mainStarted(commit string) {
 	}
 }
 
-func TestATrainOnABaseStillRunningSaysSoAndPromotesNothing(t *testing.T) {
+// A train that lands on a base whose run still goes is the branch run's at once, so the branch run runs
+// it no second time; the landed commit is marked to count as passed only once the base has passed.
+func TestATrainOnABaseStillRunningPromotesAndMarksItsBase(t *testing.T) {
 	w := newWorld(t)
 	base := w.tip("main")
 	w.mainStarted(base)
@@ -605,13 +607,69 @@ func TestATrainOnABaseStillRunningSaysSoAndPromotesNothing(t *testing.T) {
 		t.Fatalf("landed: %s\n%s", w.tip("main"), w.stdout.String())
 	}
 
-	want := fmt.Sprintf("train 1: run main is still running at %s, so it plans %s itself, from where it last passed\n", short(base), short(c.Commit))
-	if !strings.Contains(w.stdout.String(), want) {
-		t.Errorf("no word that the base still runs, want %q:\n%s", want, w.stdout.String())
+	want := fmt.Sprintf("train 1: run main is still running at %s: %s takes the train's run now, and counts as passed once %s has\n",
+		short(base), short(c.Commit), short(base))
+	if got := w.stdout.String(); strings.Count(got, want) != 1 {
+		t.Errorf("said once that the base still runs, want %q:\n%s", want, got)
 	}
 
-	if state, err := report.RunState(t.Context(), storetest.Open(t, w.store), w.cfg, report.ID{Run: "main", Change: "main", Commit: c.Commit}); err != nil || state != "" {
-		t.Errorf("a base still running promotes nothing: %q %v", state, err)
+	store := storetest.Open(t, w.store)
+	tip := report.ID{Run: "main", Change: "main", Commit: c.Commit}
+
+	if state, err := report.RunState(t.Context(), store, w.cfg, tip); err != nil || state != "success" {
+		t.Errorf("the landed commit is the train's run: %q %v", state, err)
+	}
+
+	if marked, err := report.ReadOpenBase(t.Context(), store, tip); err != nil || marked != base {
+		t.Errorf("the landed commit's open base: %q %v, want %s", marked, err, short(base))
+	}
+}
+
+// A base that failed after its train was promoted leaves the promotion as it is: the step that finishes
+// the train says the landed commit doesn't count as passed.
+func TestABaseThatFailsAfterItsTrainLandedIsSaid(t *testing.T) {
+	w := newWorld(t)
+	base := w.tip("main")
+	w.mainStarted(base)
+
+	w.pr(1, map[string]string{"a.txt": "a1\n"})
+	w.step()
+
+	c := w.state().Train
+	w.ran(c.ID("train"), true)
+
+	tr := w.trainer()
+	if err := tr.promote(t.Context(), c); err != nil {
+		t.Fatal(err)
+	}
+
+	// the base's run, started before the train, ends failed
+	r := &report.Reporter{Config: w.cfg, ID: report.ID{Run: "main", Change: "main", Commit: base}, Store: storetest.Open(t, w.store), GitHub: report.Nowhere{}, Throttle: -1}
+
+	result := filepath.Join(t.TempDir(), "result.json")
+	if err := os.WriteFile(result, []byte(`{"passed": false}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := r.Slice(t.Context(), report.SliceEvent{Suite: "unit", Slice: "a.unit", Label: "//a:unit", Result: result}); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := r.Suite(t.Context(), "unit"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := r.Finish(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := tr.promote(t.Context(), c); err != nil {
+		t.Fatal(err)
+	}
+
+	want := fmt.Sprintf("train 1: run main failed at %s after %s took the train's run, so %s doesn't count as passed\n", short(base), short(c.Commit), short(c.Commit))
+	if !strings.Contains(w.stdout.String(), want) {
+		t.Errorf("want %q:\n%s", want, w.stdout.String())
 	}
 }
 

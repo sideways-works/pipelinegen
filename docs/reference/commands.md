@@ -778,6 +778,18 @@ the run's train one step and exits:
      rest. Those suites' statuses say so: "ran in train train-1: 21 of 893
      slices ran, all passed". The commit passes once the rest pass too, and
      the next commit's build waits for that round as for any other.
+
+     When the branch run is still running at that tip, the candidate is
+     promoted all the same, and the commit is marked as landed on a base
+     still running ("run main is still running at 3c1f0a2b9d4e: 7a2e91c0f3b5
+     takes the train's run now, and counts as passed once 3c1f0a2b9d4e
+     has"). The candidate's plan compared from that base, so for
+     `last_passed` the commit passes only once the base's run has passed:
+     while it runs the commit counts as running, and when it fails the
+     next plan compares from where the branch last passed before the base,
+     so none of the base's failures is left behind a commit that passed.
+     When the branch run didn't pass at the tip, or never ran there, the
+     branch run plans the commit itself, from where it last passed.
   2. Each commit the candidate holds below its tip, one per pull request
      but the last, is recorded as covered by the tip
      (`refs/pipelinegen/superseded/<branch run>/<commit>`): the branch
