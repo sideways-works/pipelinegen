@@ -78,16 +78,30 @@ func runReplan(ctx context.Context, args []string, stdout io.Writer) (err error)
 			errUsage, head, strings.Join(running, ", "), run, change, short12(commit))
 	}
 
-	ups := make([]gitstore.Update, 0, len(refs))
+	// the store writes a run's records apart from other refs (its rounds' marks, the sweep's): the
+	// records go first, so a head never keeps records without the marks that say it was planned
+	var records, others []gitstore.Update
+
 	for _, name := range slices.Sorted(maps.Keys(refs)) {
-		ups = append(ups, gitstore.Update{Ref: name, Old: refs[name].Commit, Delete: true})
+		u := gitstore.Update{Ref: name, Old: refs[name].Commit, Delete: true}
+		if strings.HasPrefix(name, id.Prefix()) || name == id.PlanRef() {
+			records = append(records, u)
+		} else {
+			others = append(others, u)
+		}
 	}
 
-	if _, err := store.Write(ctx, "replan "+head, ups...); err != nil {
-		return err
+	for _, ups := range [][]gitstore.Update{records, others} {
+		if len(ups) == 0 {
+			continue
+		}
+
+		if _, err := store.Write(ctx, "replan "+head, ups...); err != nil {
+			return err
+		}
 	}
 
-	return say(stdout, "%s: %d records forgotten; the next planning build or sweep plans the head afresh\n", head, len(ups))
+	return say(stdout, "%s: %d records forgotten; the next planning build or sweep plans the head afresh\n", head, len(records)+len(others))
 }
 
 // stillRunning are the suites of the run at id that began and have no end, and so may still write.

@@ -23,6 +23,7 @@ minor version may change the config or the protocol.
 
 ### Fixed
 
+- `replan` forgets a head whose planning build left its round's mark: it deleted the run's records and that mark in one write, which the store refuses, so it failed for every head a planning build had started
 - `runs.<name>.reuse` takes a pass only from a run that ran the suite with the same params, and only for a slice that run tested whole or with every test this run selects: a pass of some of a slice's tests stood for the whole slice, and a run with other params for this one's
 
 - A pull request labelled for a train before its pull request run ever ran is run once all the same. Its run's `labels_without` named the train's label, so neither its planning job nor the sweep took it, while the train waited for that run to pass: it waited for good. Such a label now leaves a pull request out only once the run ran it since it was last marked ready

@@ -38,9 +38,19 @@ func TestReplanForgetsAnEndedRunOfAPullRequestsHead(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// the planning build's mark of its round, a ref the store writes apart from the run's records
+	started := report.RoundsPrefix("pr", "pr-9") + head[:12] + "/started"
+	if _, err := s.Write(t.Context(), "round", gitstore.Update{Ref: started, Any: true, Files: map[string][]byte{"round.json": []byte("{}\n")}}); err != nil {
+		t.Fatal(err)
+	}
+
 	stdout, stderr, code := run(t, args...)
-	if code != 0 || !strings.Contains(stdout, "pr pr-9 "+head[:12]+": 3 records forgotten") {
+	if code != 0 || !strings.Contains(stdout, "pr pr-9 "+head[:12]+": 4 records forgotten") {
 		t.Fatalf("an ended run: %d %s %s", code, stdout, stderr)
+	}
+
+	if _, kept, err := s.First(t.Context(), []string{started}); err != nil || kept {
+		t.Fatalf("the round's mark is left after replan: %v %v", kept, err)
 	}
 
 	left, err := s.List(t.Context(), id.Prefix())
