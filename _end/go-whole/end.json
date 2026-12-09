@@ -1,0 +1,4 @@
+{
+  "ended": "2026-12-09T14:19:32.686414655Z",
+  "why": "suite go-whole stopped 62 minutes after its work began, before these slices reported: not its time limit of 120 minutes (suites.go-whole.minutes); its prepare or a batch failed, or the build was aborted: the build log says which"
+}
