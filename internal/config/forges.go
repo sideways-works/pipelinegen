@@ -57,8 +57,8 @@ type ForgePin struct {
 // forge by the same name pins another, each by the checksum of its release's SHA256SUMS.
 var PinnedForges = map[string]ForgePin{
 	ForgeGitHub: {
-		Name: ForgeGitHub, Repository: pluginsRepository, Path: "forge/github", Version: "v0.6.1",
-		Sums: "f751496c4ea75935a6899865c9c6b8bdfcf3d97c03e8fce4942fa7d4f264000f",
+		Name: ForgeGitHub, Repository: pluginsRepository, Path: "forge/github", Version: "v0.6.2",
+		Sums: "3397bb30892e0db11fe7f02382f6192e1c6927ad7a807d4165aeafda4b3cc443",
 	},
 	ForgeGit: {
 		Name: ForgeGit, Repository: pluginsRepository, Path: "forge/git", Version: "v0.5.0",
