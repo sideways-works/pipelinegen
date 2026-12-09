@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/memsweep_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T19:19:33.784615697Z",
+  "seconds": 6.78,
+  "recorded": true,
+  "cpu_seconds": 6.651766000000009,
+  "cpu_wall": 7.185095011,
+  "cpu_stall": 0.30936599999999714,
+  "peak_mb": 468
+}
