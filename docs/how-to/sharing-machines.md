@@ -159,10 +159,13 @@ last 10 peaks and 10% more; without any, the most the same command's steps
 of other runs expect (a pull request's plan, which keeps no peaks,
 expects what the branches' plans used); without those,
 `memory.steps.planning` (4096 MB) or `memory.steps.bookkeeping` (1024 MB).
-Unlike a batch, such a step never gives up: it waits at most a third of
+Unlike a batch, such a step never gives up: a planning step waits at most a third of
 what its own time limit leaves (15 minutes at most), then starts anyway
 and says so, since a plan or a report that failed for memory would stop
-the run it is for. The broker books such a step all the same: a step's
+the run it is for. A bookkeeping step doesn't wait at all: it takes a
+minute or so and little memory, and its suite's batches wait on it, so
+queued behind them it held each suite up for minutes. The broker books
+it at once instead ("booked 1024 MB and 0.5 cores for 5m0s at once"). The broker books such a step all the same: a step's
 ask whose wait ends is granted anyway, its memory and cores counted and
 leased as a batch's, so the asks after it see the work that started under
 pressure. A step's ask also goes ahead of a batch first in line

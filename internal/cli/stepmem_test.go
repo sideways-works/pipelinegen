@@ -6,6 +6,7 @@ import (
 	"math"
 	"net"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -263,6 +264,53 @@ func TestAStepUnderCPUWaitIsGrantedItsCoresAnywayAndReleasesThem(t *testing.T) {
 	}
 }
 
+// A bookkeeping step is booked at once, however busy the worker: its cores count against the batches'
+// until it ends. A plan under the same pressure still waits its while.
+func TestABookkeepingStepIsBookedAtOnceAndAPlanWaits(t *testing.T) {
+	root := fakeMemory(t, 15000, time.Minute)
+	setCPUPressure(t, root, 70)
+
+	t.Setenv(envJobURL, "https://ci/jobs/e2e")
+	t.Setenv(envDeadline, strconv.FormatInt(time.Now().Add(3*time.Second).Unix(), 10))
+
+	on := true
+	addr := startCPUBroker(t, time.Minute, 4)
+
+	cfg := &config.Config{CPU: config.TopCPU{CPU: config.CPU{Wait: &on}}}
+	cfg.Memory.Broker = addr
+
+	var log strings.Builder
+
+	began := time.Now()
+	book := stepMemory{cfg: cfg, step: "tree pr e2e", kind: config.StepBookkeeping}
+
+	if !book.admit(t.Context(), &log) || time.Since(began) > 2*time.Second ||
+		!strings.Contains(log.String(), "the worker's broker booked 0 MB and 0.5 cores for 5m0s at once: the step starts, counted") {
+		t.Fatalf("after %s:\n%s", time.Since(began), log.String())
+	}
+
+	// the pressure eased, the step's half core leaves a batch of all 4 no room
+	setCPUPressure(t, root, 10)
+
+	batch := membroker.Request{MB: 100, WaitSeconds: 0.1, Who: "e2e batch 1", CPU: true, Cores: 4, LeaseSeconds: 60}
+	if ans, err := membroker.Ask(t.Context(), addr, batch); err != nil || ans.Granted {
+		t.Fatalf("a batch beside the booked step: %+v %v", ans, err)
+	}
+
+	book.release(t.Context(), &log)
+	setCPUPressure(t, root, 70)
+	log.Reset()
+
+	began = time.Now()
+	plan := stepMemory{cfg: cfg, step: "plan pr", kind: config.StepPlanning}
+
+	plan.admit(t.Context(), &log)
+
+	if waited := time.Since(began); waited < 500*time.Millisecond || !strings.Contains(log.String(), "anyway after") {
+		t.Fatalf("the plan waited %s:\n%s", waited, log.String())
+	}
+}
+
 // A prepare and a whole-suite check are a suite's steps: its own cpu.wait, cpu.pressure and memory.broker
 // hold for them, not the top level's alone.
 func TestASuitesPrepareWaitsUnderTheSuitesOwnSettings(t *testing.T) {
@@ -491,7 +539,9 @@ func TestTheTreeStepWaitsOnlyWhenItsSuiteRuns(t *testing.T) {
 			switch {
 			case !tc.planned && got != "":
 				t.Fatalf("a suite with nothing to run asked:\n%s", got)
-			case tc.planned && (!strings.Contains(got, `granted "tree pr e2e `) || !strings.Contains(got, "0.5 cores") || !strings.Contains(got, `released "tree pr e2e `)):
+			// a bookkeeping step is booked at once: granted as it asked, or anyway when its wait of none ended first
+			case tc.planned && (!regexp.MustCompile(`granted (anyway after 0s )?"tree pr e2e `).MatchString(got) || !strings.Contains(got, "0.5 cores") ||
+				!strings.Contains(got, `released "tree pr e2e `)):
 				t.Fatalf("the tree of a suite that runs:\n%s", got)
 			}
 		})

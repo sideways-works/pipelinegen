@@ -269,13 +269,22 @@ func (s stepMemory) admit(ctx context.Context, log io.Writer) bool {
 
 	limit := stepWait(time.Now())
 
+	// a bookkeeping step takes a minute or so and little memory, and the suite's batches wait on it:
+	// queued behind those batches, it held each suite up for minutes. It is booked at once instead,
+	// counted as any grant, so the asks after it still see it.
+	if s.kind == config.StepBookkeeping {
+		limit = 0
+	}
+
 	if s.cfg.MemoryBroker(s.suite) != "" {
 		if done, granted := s.askBroker(ctx, s.ask(n, limit), log); done {
 			return granted
 		}
 	}
 
-	s.awaitReading(ctx, n.mb, limit, log)
+	if limit > 0 {
+		s.awaitReading(ctx, n.mb, limit, log)
+	}
 
 	return false
 }
@@ -355,6 +364,8 @@ func (s stepMemory) askBroker(ctx context.Context, req membroker.Request, log io
 	}
 
 	switch {
+	case ans.Granted && req.WaitSeconds == 0:
+		warnf(log, "memory: the worker's broker booked %s at once: the step starts, counted\n", what)
 	case ans.Granted && ans.Anyway:
 		warnf(log, "memory: the worker's broker granted %s anyway after %s, the worker short of them (%s): the step starts, counted\n", what, waited, ans.Why)
 	case ans.Granted:
