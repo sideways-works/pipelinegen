@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/locksgone_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T13:00:25.506675028Z",
+  "seconds": 0.48000000000000004,
+  "recorded": true,
+  "cpu_seconds": 1.0375199999999722,
+  "cpu_wall": 0.920181202,
+  "cpu_stall": 0.02518399999999943,
+  "peak_mb": 374
+}
