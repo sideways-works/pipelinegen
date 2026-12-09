@@ -82,7 +82,15 @@ func TestARunTakesThePassesOfAnotherRunAtTheSameTree(t *testing.T) {
 		t.Fatalf("the runs at the tree: %v %v", ids, err)
 	}
 
-	took, err := Reuse(ctx, s, main, "lint", ids, []string{"a.lint", "b.lint", "c.lint"})
+	all := []string{"a.lint", "b.lint", "c.lint"}
+	sources := []Source{{ID: ids[0], Slices: all}, {ID: ids[1], Slices: all}}
+
+	// a source stands only for the slices it is given
+	if took, err := Reuse(ctx, s, main, "lint", []Source{{ID: train, Slices: []string{"b.lint"}}}); err != nil || len(took) != 0 {
+		t.Fatalf("a slice the source may not stand for: %v %v", took, err)
+	}
+
+	took, err := Reuse(ctx, s, main, "lint", sources)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +125,7 @@ func TestARunTakesThePassesOfAnotherRunAtTheSameTree(t *testing.T) {
 		t.Fatalf("the status says what was taken: %s", desc)
 	}
 
-	if took, err := Reuse(ctx, s, main, "lint", ids, []string{"a.lint", "b.lint", "c.lint"}); err != nil || len(took) != 0 {
+	if took, err := Reuse(ctx, s, main, "lint", sources); err != nil || len(took) != 0 {
 		t.Fatalf("taken once: %v %v", took, err)
 	}
 

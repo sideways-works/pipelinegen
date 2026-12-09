@@ -1783,14 +1783,14 @@ func reusePassed(ctx context.Context, cfg *config.Config, store *gitstore.Store,
 		return nil
 	}
 
-	names := make([]string, 0, len(sp.Selected))
-	for _, sl := range sp.Selected {
-		names = append(names, sl.Name)
+	var sources []report.Source
+	if err == nil {
+		sources, err = reuseSources(ctx, cfg, store, ch.Run, sp, ids)
 	}
 
 	var took map[string]int
-	if err == nil {
-		took, err = report.Reuse(ctx, store, reportID(ch), sp.Suite, ids, names)
+	if err == nil && len(sources) > 0 {
+		took, err = report.Reuse(ctx, store, reportID(ch), sp.Suite, sources)
 	}
 
 	if err != nil {

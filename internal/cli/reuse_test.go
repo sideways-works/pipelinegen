@@ -5,9 +5,65 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sideways-works/pipelinegen/internal/affected"
+	"github.com/sideways-works/pipelinegen/internal/bazel"
+	"github.com/sideways-works/pipelinegen/internal/config"
 	"github.com/sideways-works/pipelinegen/internal/report"
 	"github.com/sideways-works/pipelinegen/internal/testrepo"
 )
+
+func TestAPassStandsOnlyForWhatItTested(t *testing.T) {
+	a := bazel.Slice{Name: "e2e/a.spec.ts", Label: "@pipelinegen_deps//slices:e2e/a.spec.ts"}
+	narrowed := func(tests ...string) bazel.Slice {
+		s := a
+		s.Tests = tests
+
+		return s
+	}
+
+	for _, c := range []struct {
+		name         string
+		tested, want bazel.Slice
+		stands       bool
+	}{
+		{"whole for whole", a, a, true},
+		{"whole for some tests", a, narrowed("x"), true},
+		{"some tests for whole", narrowed("x"), a, false},
+		{"more tests for fewer", narrowed("x", "y"), narrowed("y"), true},
+		{"other tests", narrowed("x"), narrowed("y"), false},
+		{"another target", bazel.Slice{Name: a.Name, Label: "//e2e:a"}, a, false},
+		{"another kind", bazel.Slice{Name: a.Name, Label: a.Label, Kind: "sh_test"}, a, false},
+	} {
+		if got := covers(c.tested, c.want); got != c.stands {
+			t.Errorf("%s: %v", c.name, got)
+		}
+	}
+}
+
+func TestOnlyARunOfTheSameParamsStandsForAnother(t *testing.T) {
+	two := map[string]string{"PROJECTS": "two"}
+	cfg := &config.Config{Runs: map[string]config.Run{
+		"main":       {Suites: map[string]config.RunSuite{"e2e": {Params: two}, "backend": {}}},
+		"same":       {Suites: map[string]config.RunSuite{"e2e": {Params: map[string]string{"PROJECTS": "two"}}, "backend": {Params: map[string]string{}}}},
+		"wider":      {Suites: map[string]config.RunSuite{"e2e": {Params: map[string]string{"PROJECTS": "all"}}}},
+		"keyed":      {Suites: map[string]config.RunSuite{"e2e": {Params: two, Secrets: config.Secrets{Batch: map[string]string{"KEY": "key"}}}}},
+		"other-only": {Suites: map[string]config.RunSuite{"backend": {}}},
+	}}
+
+	for run, want := range map[string]bool{"same": true, "wider": false, "keyed": true, "other-only": false} {
+		if got := sameSuiteRun(cfg, "main", run, "e2e"); got != want {
+			t.Errorf("%s: %v", run, got)
+		}
+	}
+
+	if !sameSuiteRun(cfg, "main", "same", "backend") {
+		t.Error("no params and empty params are the same")
+	}
+
+	if !sampledSuite(affected.SuitePlan{Narrowed: []affected.Narrowed{{Kind: affected.NarrowedSampled}}}) || sampledSuite(affected.SuitePlan{}) {
+		t.Error("a sampled suite")
+	}
+}
 
 // A branch run's deal takes the slices a run its reuse names passed at the plan's tree, and deals
 // only the rest.

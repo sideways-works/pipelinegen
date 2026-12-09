@@ -91,10 +91,17 @@ func RunsAtTree(ctx context.Context, store *gitstore.Store, tree string, runs []
 	return out, nil
 }
 
-// Reuse makes each of names that id's suite holds no state of yet id's own as passed, where one of
-// from passed it: its state, marked with whose it is, so the run deals it no second time. It returns
-// how many it took from each run ("<run> <change>").
-func Reuse(ctx context.Context, store *gitstore.Store, id ID, suite string, from []ID, names []string) (map[string]int, error) {
+// Source is a run at the same tree, and the slices whose pass there stands for this run's: those it
+// tested as this run would, whole or with every test this run selects.
+type Source struct {
+	ID     ID
+	Slices []string
+}
+
+// Reuse makes each slice that id's suite holds no state of yet id's own as passed, where one of
+// from passed it: its state, marked with whose it is, so the run deals it no second time. Each source
+// stands only for the slices it names. It returns how many it took from each run ("<run> <change>").
+func Reuse(ctx context.Context, store *gitstore.Store, id ID, suite string, from []Source) (map[string]int, error) {
 	if err := errors.Join(id.Check(), checkName("suite", suite)); err != nil {
 		return nil, err
 	}
@@ -104,24 +111,27 @@ func Reuse(ctx context.Context, store *gitstore.Store, id ID, suite string, from
 		return nil, err
 	}
 
-	want := map[string]bool{}
-
-	for _, n := range names {
-		if _, ok := have[id.StateRef(suite, n)]; !ok {
-			want[n] = true
-		}
-	}
+	taken := map[string]bool{}
 
 	var ups []gitstore.Update
 
 	took := map[string]int{}
 
-	for _, src := range from {
-		if len(want) == 0 {
-			break
+	for _, f := range from {
+		src := f.ID
+		if src.Run == id.Run && src.Change == id.Change && short(src.Commit) == short(id.Commit) {
+			continue
 		}
 
-		if src.Run == id.Run && src.Change == id.Change && short(src.Commit) == short(id.Commit) {
+		want := map[string]bool{}
+
+		for _, n := range f.Slices {
+			if _, ok := have[id.StateRef(suite, n)]; !ok && !taken[n] {
+				want[n] = true
+			}
+		}
+
+		if len(want) == 0 {
 			continue
 		}
 
@@ -132,28 +142,16 @@ func Reuse(ctx context.Context, store *gitstore.Store, id ID, suite string, from
 
 		by := src.Run + " " + src.Change
 
-		for _, n := range slices.Sorted(maps.Keys(passed)) {
-			files := passed[n]
+		taking, err := reusedStates(id, suite, by, passed)
+		if err != nil {
+			return nil, err
+		}
 
-			var sf StateFile
-			if err := json.Unmarshal(files[stateFile], &sf); err != nil {
-				continue
-			}
+		ups = append(ups, taking...)
+		took[by] += len(taking)
 
-			sf.Reused = by
-			sf.Recorded = false
-			sf.CannotTell = nil
-
-			data, err := json.Marshal(sf)
-			if err != nil {
-				return nil, fmt.Errorf("reuse: %w", err)
-			}
-
-			files[stateFile] = data
-			ups = append(ups, gitstore.Update{Ref: id.StateRef(suite, n), Files: files})
-			took[by]++
-
-			delete(want, n)
+		for n := range passed {
+			taken[n] = true
 		}
 	}
 
@@ -166,6 +164,35 @@ func Reuse(ctx context.Context, store *gitstore.Store, id ID, suite string, from
 	}
 
 	return took, nil
+}
+
+// reusedStates are the writes that make each of passed, by's slices, id's own: the state as by wrote
+// it, marked by whose it is, with no recording of id's.
+func reusedStates(id ID, suite, by string, passed map[string]map[string][]byte) ([]gitstore.Update, error) {
+	var ups []gitstore.Update
+
+	for _, n := range slices.Sorted(maps.Keys(passed)) {
+		files := passed[n]
+
+		var sf StateFile
+		if err := json.Unmarshal(files[stateFile], &sf); err != nil {
+			continue
+		}
+
+		sf.Reused = by
+		sf.Recorded = false
+		sf.CannotTell = nil
+
+		data, err := json.Marshal(sf)
+		if err != nil {
+			return nil, fmt.Errorf("reuse: %w", err)
+		}
+
+		files[stateFile] = data
+		ups = append(ups, gitstore.Update{Ref: id.StateRef(suite, n), Files: files})
+	}
+
+	return ups, nil
 }
 
 // passedStates is the files of each slice of want that src's suite passed, by name.

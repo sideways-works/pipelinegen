@@ -229,8 +229,9 @@ type Run struct {
 }
 
 // Reuse names the runs whose passed slices a run takes as its own at an identical tree, and the
-// suites it takes them for. Each run listed must test at least what this run's suite does there:
-// its params are not compared.
+// suites it takes them for. A listed run stands only where it ran the suite with the same params, and
+// only for the slices it tested whole or with every test this run selects. A suite whose secrets change
+// what it tests stays out of suites.
 type Reuse struct {
 	From   []string `yaml:"from"`
 	Suites []string `yaml:"suites"`
