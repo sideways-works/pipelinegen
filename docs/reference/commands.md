@@ -497,7 +497,10 @@ build of the run's planning job, or the next sweep, plans the head afresh.
 Only a run whose suites have all ended is forgotten, since a batch still
 running would write into the new run's records: end such a run first
 with [`end`](#pipelinegen-end). The head's commit statuses and comment stay
-until the new run posts its own.
+until the new run posts its own. Neither command sees a build of the run
+that waits for a worker and hasn't begun, and `end` doesn't stop a batch
+already running on one: abort the head's builds, or let them finish,
+before `end` and `replan`, or such a build writes into the new run.
 
 ```
 $ pipelinegen replan --run pr --change pr-42 --commit 3c1f0a2b9d4e
