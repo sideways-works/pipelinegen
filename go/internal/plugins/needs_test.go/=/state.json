@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/needs_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T09:08:50.963291141Z",
+  "seconds": 0.12000000000000001,
+  "recorded": true,
+  "cpu_seconds": 0.4998290000000907,
+  "cpu_wall": 0.315515609,
+  "cpu_stall": 0.004581000000001723,
+  "peak_mb": 550
+}
