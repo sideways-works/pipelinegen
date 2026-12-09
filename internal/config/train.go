@@ -135,3 +135,31 @@ func (c *Config) TrainBranch(run string) string {
 
 	return c.Runs[tr.Run].Trigger.Branch
 }
+
+// UntilRunLabels are the labels of run's labels_without that a train joins by while it waits for run to
+// have passed: a pull request labelled for that train before run ever ran at its head would otherwise be
+// run by neither. Run still runs such a pull request once, when it has no run since it was last marked
+// ready.
+func (c *Config) UntilRunLabels(run string) []string {
+	pr := c.Runs[run].Trigger.PullRequests
+	if pr == nil {
+		return nil
+	}
+
+	var out []string
+
+	for _, name := range slices.Sorted(maps.Keys(c.Runs)) {
+		tr := c.Runs[name].Trigger.Train
+		if tr == nil || tr.Green != run {
+			continue
+		}
+
+		for _, l := range tr.Labels {
+			if slices.Contains(pr.LabelsWithout, l) && !slices.Contains(out, l) {
+				out = append(out, l)
+			}
+		}
+	}
+
+	return out
+}

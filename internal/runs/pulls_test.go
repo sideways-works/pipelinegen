@@ -115,7 +115,7 @@ func TestAdmitNeverTakesAFork(t *testing.T) {
 			t.Fatalf("%q: admitted %v (%s) %v", from, ok, why, err)
 		}
 
-		heads, err := OpenHeads(t.Context(), &listed{changes: []plugin.Change{p}}, &config.PullRequests{Base: "main"})
+		heads, err := OpenHeads(t.Context(), &listed{changes: []plugin.Change{p}}, &config.PullRequests{Base: "main"}, nil)
 		if err != nil || len(heads) != 0 {
 			t.Fatalf("%q: heads %+v %v", from, heads, err)
 		}
@@ -164,5 +164,48 @@ func TestOncePerReady(t *testing.T) {
 				t.Errorf("admitted %v (%s), want %v; asked %+v", ok, why, c.admit, host.asked)
 			}
 		})
+	}
+}
+
+// A pull request labelled for a train that waits for this run to have passed is still run once when the
+// run never ran it since it was last marked ready; another label of labels_without leaves it out.
+func TestATrainsLabelLeavesOutOnlyAPullRequestTheRunRanSinceReady(t *testing.T) {
+	cfg := prConfig(config.PullRequests{LabelsWithout: []string{"train", "hold"}})
+	cfg.Runs["train"] = config.Run{Trigger: config.Trigger{Train: &config.Train{Run: "main", Labels: []string{"train"}, Green: "pr"}}}
+
+	ranAt := func(sha string) func(time.Time) (string, error) {
+		return func(time.Time) (string, error) { return sha, nil }
+	}
+
+	cases := []struct {
+		name   string
+		labels []string
+		ran    func(time.Time) (string, error)
+		admit  bool
+		why    string
+	}{
+		{"labelled for the train, never run", []string{"train"}, noneRan, true, ""},
+		{"labelled for the train, run since ready", []string{"train"}, ranAt(olderSHA), false, "has the label train and ran at"},
+		{"another label it may not carry", []string{"hold"}, noneRan, false, "has the label hold"},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			host := &listed{changes: []plugin.Change{pull(false, c.labels...)}}
+
+			ok, why, err := Admit(t.Context(), host, cfg, change, c.ran)
+			if err != nil || ok != c.admit || !strings.Contains(why, c.why) {
+				t.Errorf("admitted %v (%q), %v; want %v (%q)", ok, why, err, c.admit, c.why)
+			}
+
+			if got := host.asked[0].Filters.LabelsWithout; len(got) != 1 || got[0] != "hold" || !host.asked[0].Filters.ReadySince {
+				t.Errorf("asked the forge %+v", host.asked[0].Filters)
+			}
+		})
+	}
+
+	heads, err := OpenHeads(t.Context(), &listed{changes: []plugin.Change{pull(false, "train")}}, cfg.Runs["pr"].Trigger.PullRequests, cfg.UntilRunLabels("pr"))
+	if err != nil || len(heads) != 1 {
+		t.Errorf("the sweep's heads: %+v %v", heads, err)
 	}
 }

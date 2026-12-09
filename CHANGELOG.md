@@ -19,6 +19,7 @@ minor version may change the config or the protocol.
 
 ### Fixed
 
+- A pull request labelled for a train before its pull request run ever ran is run once all the same. Its run's `labels_without` named the train's label, so neither its planning job nor the sweep took it, while the train waited for that run to pass: it waited for good. Such a label now leaves a pull request out only once the run ran it since it was last marked ready
 - A pull request a train left out joins the next train once its labels come off and go back on, even while a train runs. A step that only waited for the train in flight wrote no state, so the left pull request was forgotten only by a step that wrote one; a label put back before that kept it out until it was pushed again. Every step now writes at once what it forgets
 - GitHub refuses a status whose description is over 140 characters, so such a description is shortened before it is posted. It counts characters, not bytes, cuts after a whole word where one ends near the limit and never inside a character, and ends with an ellipsis. A landing train copies its run's statuses with "train N: " in front, so a suite whose description was already at the limit failed every step of the sweep, and the train never landed. A suite's description was cut at 140 bytes, which could split a character; the comment now shows it in full
 - forge/github v0.6.2 is pinned: it shortens a status description over 140 characters itself, so no caller can post one GitHub refuses

@@ -23,9 +23,10 @@ type Head struct {
 }
 
 // OpenHeads lists the heads of the open pull requests into a run's base that pass its filters and
-// aren't forks, which the pull request resource leaves out.
-func OpenHeads(ctx context.Context, host Changes, pr *config.PullRequests) ([]Head, error) {
-	changes, err := host.Changes(ctx, changesArgs(pr, false))
+// aren't forks, which the pull request resource leaves out. One that carries a label of untilRun is
+// listed too: whether the run still runs it is Admit's to say.
+func OpenHeads(ctx context.Context, host Changes, pr *config.PullRequests, untilRun []string) ([]Head, error) {
+	changes, err := host.Changes(ctx, changesArgs(pr, false, untilRun))
 	if err != nil {
 		return nil, err
 	}
@@ -33,7 +34,7 @@ func OpenHeads(ctx context.Context, host Changes, pr *config.PullRequests) ([]He
 	var heads []Head
 
 	for _, c := range changes {
-		if filtered(c, pr, c.Head) != "" {
+		if why, _ := filtered(c, pr, c.Head, untilRun); why != "" {
 			continue
 		}
 

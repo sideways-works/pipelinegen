@@ -73,7 +73,7 @@ func sweepHeads(ctx context.Context, cfg *config.Config, run, out, cache string,
 	pr := cfg.Runs[run].Trigger.PullRequests
 	gh := sweepHost(cfg)
 
-	heads, err := openHeads(ctx, cfg, gh, pr)
+	heads, err := openHeads(ctx, cfg, gh, run, pr)
 	if err != nil {
 		return err
 	}
@@ -508,9 +508,9 @@ func (sw sweep) marked(ref string, last swept) gitstore.Update {
 	return gitstore.Update{Ref: ref, Old: last.commit, Files: map[string][]byte{sweptFile: data}}
 }
 
-func openHeads(ctx context.Context, cfg *config.Config, gh runs.Changes, pr *config.PullRequests) ([]runs.Head, error) {
+func openHeads(ctx context.Context, cfg *config.Config, gh runs.Changes, run string, pr *config.PullRequests) ([]runs.Head, error) {
 	if !cfg.ChangesFromForge() {
-		return runs.OpenHeads(ctx, gh, pr)
+		return runs.OpenHeads(ctx, gh, pr, cfg.UntilRunLabels(run))
 	}
 
 	cc := cfg.CodeForge()

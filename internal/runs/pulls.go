@@ -25,9 +25,16 @@ var errReady = errors.New("ready since")
 // globEscaper makes a branch name a pattern that matches only itself.
 var globEscaper = strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\?`, `[`, `\[`)
 
-func changesArgs(pr *config.PullRequests, ready bool) plugin.ChangesArgs {
+// changesArgs asks the forge for the run's pull requests; those that carry one of untilRun are listed
+// too, and with their ready time, so the run can tell whether it ran them since.
+func changesArgs(pr *config.PullRequests, ready bool, untilRun []string) plugin.ChangesArgs {
+	without := slices.DeleteFunc(slices.Clone(pr.LabelsWithout), func(l string) bool { return slices.Contains(untilRun, l) })
+	if len(without) == 0 {
+		without = nil
+	}
+
 	return plugin.ChangesArgs{Base: pr.Base, Filters: plugin.ChangesFilters{
-		Draft: pr.Draft.Wanted(), Labels: pr.Labels, LabelsWithout: pr.LabelsWithout, Head: pr.Head, ReadySince: ready,
+		Draft: pr.Draft.Wanted(), Labels: pr.Labels, LabelsWithout: without, Head: pr.Head, ReadySince: ready || len(untilRun) > 0,
 	}}
 }
 
@@ -39,8 +46,10 @@ func Admit(ctx context.Context, host Changes, cfg *config.Config, ch Change, ran
 		return true, "", nil
 	}
 
-	args := changesArgs(pr, pr.OncePerReady)
-	if pr.OncePerReady && ch.Branch != "" {
+	untilRun := cfg.UntilRunLabels(ch.Run)
+
+	args := changesArgs(pr, pr.OncePerReady, untilRun)
+	if args.Filters.ReadySince && ch.Branch != "" {
 		// a timeline costs a request a pull request: ask after this one's
 		args.Filters.Head = globEscaper.Replace(ch.Branch)
 	}
@@ -57,11 +66,12 @@ func Admit(ctx context.Context, host Changes, cfg *config.Config, ch Change, ran
 
 	c := changes[i]
 
-	if why := filtered(c, pr, ch.Commit); why != "" {
+	why, label := filtered(c, pr, ch.Commit, untilRun)
+	if why != "" {
 		return false, why, nil
 	}
 
-	if !pr.OncePerReady {
+	if !pr.OncePerReady && label == "" {
 		return true, "", nil
 	}
 
@@ -74,40 +84,50 @@ func Admit(ctx context.Context, host Changes, cfg *config.Config, ch Change, ran
 		return false, "", err
 	}
 
-	if other != "" {
+	switch {
+	case other != "" && label != "":
+		return false, fmt.Sprintf("pull request #%d has the label %s and ran at %s since it was last marked ready", c.Number, label, short(other)), nil
+	case other != "":
 		return false, fmt.Sprintf("pull request #%d ran at %s since it was last marked ready: set it to draft and ready again for a new run", c.Number, short(other)), nil
 	}
 
 	return true, "", nil
 }
 
-func filtered(c plugin.Change, pr *config.PullRequests, sha string) string {
+// filtered says why the run leaves the pull request out, "" when it doesn't. A label of untilRun it
+// carries leaves it out only once the run ran it since it was last marked ready, which the caller tells:
+// label names it then.
+func filtered(c plugin.Change, pr *config.PullRequests, sha string, untilRun []string) (why, label string) { //nolint:nonamedreturns // two strings, said apart
 	switch {
 	case !forgeplugin.Admit(c):
-		return fmt.Sprintf("pull request #%d doesn't come from the repository itself (%s): a fork's code never runs", c.Number, c.From)
+		return fmt.Sprintf("pull request #%d doesn't come from the repository itself (%s): a fork's code never runs", c.Number, c.From), ""
 	case c.Head != sha:
-		return fmt.Sprintf("pull request #%d moved on to %s", c.Number, short(c.Head))
+		return fmt.Sprintf("pull request #%d moved on to %s", c.Number, short(c.Head)), ""
 	case pr.Draft.Wanted() != nil && *pr.Draft.Wanted() != c.Draft:
-		return fmt.Sprintf("pull request #%d is %s", c.Number, map[bool]string{true: "a draft", false: "ready"}[c.Draft])
+		return fmt.Sprintf("pull request #%d is %s", c.Number, map[bool]string{true: "a draft", false: "ready"}[c.Draft]), ""
 	}
 
 	for _, l := range pr.Labels {
 		if !slices.Contains(c.Labels, l) {
-			return fmt.Sprintf("pull request #%d lacks the label %s", c.Number, l)
+			return fmt.Sprintf("pull request #%d lacks the label %s", c.Number, l), ""
 		}
 	}
 
 	for _, l := range pr.LabelsWithout {
-		if slices.Contains(c.Labels, l) {
-			return fmt.Sprintf("pull request #%d has the label %s", c.Number, l)
+		switch {
+		case !slices.Contains(c.Labels, l):
+		case slices.Contains(untilRun, l):
+			label = l
+		default:
+			return fmt.Sprintf("pull request #%d has the label %s", c.Number, l), ""
 		}
 	}
 
 	if pr.Head != "" {
 		if ok, err := path.Match(pr.Head, c.HeadBranch); err != nil || !ok {
-			return fmt.Sprintf("pull request #%d's branch %s isn't %s", c.Number, c.HeadBranch, pr.Head)
+			return fmt.Sprintf("pull request #%d's branch %s isn't %s", c.Number, c.HeadBranch, pr.Head), ""
 		}
 	}
 
-	return ""
+	return "", label
 }
