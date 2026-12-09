@@ -1,0 +1,11 @@
+{
+  "label": "internal/kit/driver_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T00:39:21.57593588Z",
+  "seconds": 2.69,
+  "recorded": true,
+  "cpu_seconds": 3.0726079999999456,
+  "cpu_wall": 2.940915307,
+  "cpu_stall": 0.021585999999999217,
+  "peak_mb": 494
+}
