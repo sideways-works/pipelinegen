@@ -1,0 +1,18 @@
+{
+  "label": "internal/cli/memgate_test.go",
+  "state": "failed",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-go",
+  "updated": "2026-12-09T12:48:06.152939254Z",
+  "failures": [
+    {
+      "test": "TestABatchThatWaitsForMemoryWaitsPastTheShortWait",
+      "tail": "=== RUN   TestABatchThatWaitsForMemoryWaitsPastTheShortWait\n    memgate_test.go:334: memory: 3000 MB free: 3000 MB available of 16000 MB, no cgroup limit, pressure 0.0%; this batch should use 6600 MB: the test's\n        memory: memory: no reading: /proc/meminfo has no MemAvailable; the batch starts unchecked\n--- FAIL: TestABatchThatWaitsForMemoryWaitsPastTheShortWait (0.30s)"
+    }
+  ],
+  "seconds": 34.47,
+  "recorded": true,
+  "cpu_seconds": 3.1607989999999972,
+  "cpu_wall": 35.021367434,
+  "cpu_stall": 0.5170120000000011,
+  "peak_mb": 358
+}

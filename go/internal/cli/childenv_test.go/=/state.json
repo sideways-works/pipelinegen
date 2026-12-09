@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/childenv_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T12:48:06.150568529Z",
+  "seconds": 0.02,
+  "recorded": true,
+  "cpu_seconds": 0.528568000000007,
+  "cpu_wall": 0.386514372,
+  "cpu_stall": 0.014043000000000028,
+  "peak_mb": 351
+}
