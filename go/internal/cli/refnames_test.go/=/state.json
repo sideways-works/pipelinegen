@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/refnames_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T15:51:44.044328694Z",
+  "seconds": 0.321943626,
+  "recorded": true,
+  "cpu_seconds": 0.5028829999998834,
+  "cpu_wall": 0.321943626,
+  "cpu_stall": 0.0027100000000004343,
+  "peak_mb": 423
+}

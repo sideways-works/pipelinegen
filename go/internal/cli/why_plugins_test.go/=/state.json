@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/why_plugins_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T15:51:44.051509531Z",
+  "seconds": 0.18,
+  "recorded": true,
+  "cpu_seconds": 0.6647279999999682,
+  "cpu_wall": 0.477003641,
+  "cpu_stall": 0.002719999999996503,
+  "peak_mb": 436
+}

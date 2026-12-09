@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/bindunit_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T15:51:44.056521153Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.3896749999998974,
+  "cpu_wall": 0.202972437,
+  "cpu_stall": 0.001497999999998001,
+  "peak_mb": 486
+}
