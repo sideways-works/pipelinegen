@@ -1,0 +1,10 @@
+{
+  "label": "internal/scratch/scratch_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T17:20:51.494249132Z",
+  "seconds": 0.01,
+  "cpu_seconds": 0.003431000000006179,
+  "cpu_wall": 0.053792247,
+  "cpu_stall": 0.007103999999999999,
+  "peak_mb": 158
+}

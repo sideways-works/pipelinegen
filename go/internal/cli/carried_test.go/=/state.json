@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/carried_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T17:42:02.586227719Z",
+  "seconds": 17.259999999999998,
+  "recorded": true,
+  "cpu_seconds": 2.5333969999999795,
+  "cpu_wall": 17.731259467,
+  "cpu_stall": 0.3207810000000002,
+  "peak_mb": 370
+}
