@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/meeting_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T16:15:01.056545231Z",
+  "seconds": 3.63,
+  "recorded": true,
+  "cpu_seconds": 14.07580199999984,
+  "cpu_wall": 7.013902953,
+  "cpu_stall": 0.2013120000000015,
+  "peak_mb": 412
+}

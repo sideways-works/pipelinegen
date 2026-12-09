@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/notpassed_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T16:09:54.244526756Z",
+  "seconds": 4.02,
+  "recorded": true,
+  "cpu_seconds": 4.163766000000123,
+  "cpu_wall": 4.679702141,
+  "cpu_stall": 0.47143699999999455,
+  "peak_mb": 315
+}

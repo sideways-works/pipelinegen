@@ -1,0 +1,11 @@
+{
+  "label": "internal/kit/sums_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T15:51:44.05526228Z",
+  "seconds": 0.75,
+  "recorded": true,
+  "cpu_seconds": 1.2633920000000671,
+  "cpu_wall": 0.951957929,
+  "cpu_stall": 0.003720000000001278,
+  "peak_mb": 485
+}

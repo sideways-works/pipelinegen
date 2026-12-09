@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/warmbazel_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T15:54:59.359047097Z",
+  "seconds": 84.04,
+  "recorded": true,
+  "cpu_seconds": 243.32780000000002,
+  "cpu_wall": 84.45700785,
+  "cpu_stall": 9.101951000000007,
+  "peak_mb": 1326
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/recordwork_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T16:09:54.246297755Z",
+  "seconds": 10.51,
+  "recorded": true,
+  "cpu_seconds": 10.460977000000184,
+  "cpu_wall": 11.18880497,
+  "cpu_stall": 0.8584820000000093,
+  "peak_mb": 346
+}
