@@ -776,6 +776,48 @@ func TestARedTrainLeavesThePullRequestItsFailuresPointAt(t *testing.T) {
 	}
 }
 
+// A left pull request whose label comes off while a train runs is let go at once, so putting the label
+// back before that train ends brings it into the next one.
+func TestALeftPullRequestRelabelledDuringATrainJoinsTheNext(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+
+	w.pr(1, map[string]string{"a.txt": "a1\n"})
+	head2 := w.pr(2, map[string]string{"b.txt": "b2\n"})
+
+	w.step()
+	w.ranSlices(w.state().Train.ID("train"), map[string]bool{"a.unit": true, "b.unit": false})
+	w.step()
+
+	if _, left := w.state().Left[leftKey("pr-2", head2)]; !left {
+		t.Fatalf("the failing pull request is left: %+v\n%s", w.state(), w.stdout.String())
+	}
+
+	labelled := w.host.changes["pr-2"]
+	unlabelled := labelled
+	unlabelled.Labels = nil
+	w.host.changes["pr-2"] = unlabelled
+
+	w.step()
+
+	if st := w.state(); st.Train == nil || st.Train.Try != 2 {
+		t.Fatalf("the second try still runs: %+v\n%s", st.Train, w.stdout.String())
+	} else if _, left := st.Left[leftKey("pr-2", head2)]; left {
+		t.Fatalf("a step while the train runs lets the unlabelled pull request go: %+v\n%s", st.Left, w.stdout.String())
+	}
+
+	w.host.changes["pr-2"] = labelled
+
+	second := w.state().Train
+	w.ran(second.ID("train"), true)
+	w.step()
+	w.step()
+
+	if st := w.state(); st.Train == nil || st.Train.N != 2 || len(st.Train.Members) != 1 || st.Train.Members[0].Number != 2 {
+		t.Errorf("the relabelled pull request joins the next train: %+v\n%s", st.Train, w.stdout.String())
+	}
+}
+
 // A pull request whose title may not land joins no train and is told so once; renamed, it joins.
 func TestATitleThatMayNotLandKeepsItsPullRequestOut(t *testing.T) {
 	w := newWorld(t)

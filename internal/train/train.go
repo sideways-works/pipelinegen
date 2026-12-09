@@ -103,12 +103,13 @@ func (t *Trainer) Step(ctx context.Context) error {
 		return err
 	}
 
-	st.Left = stillOpen(st.Left, open)
-	st.Titles = stillOpen(st.Titles, open)
+	st, err = t.letGo(ctx, st, open)
 
-	if st.Train != nil {
+	switch {
+	case err != nil:
+	case st.Train != nil:
 		err = t.advance(ctx, r, st, tip, open)
-	} else {
+	default:
 		err = t.start(ctx, r, st, tip, open)
 	}
 
@@ -137,6 +138,41 @@ func (t *Trainer) open(ctx context.Context) (map[string]plugin.Change, error) {
 	}
 
 	return out, nil
+}
+
+// letGo forgets the heads left or refused whose pull request closed, moved on or lost a label, and
+// writes that at once: a step that waits for a train in flight writes nothing, so a label taken off and
+// put back while a train runs would otherwise leave the pull request out for good.
+func (t *Trainer) letGo(ctx context.Context, st State, open map[string]plugin.Change) (State, error) {
+	left, titles := stillOpen(st.Left, open), stillOpen(st.Titles, open)
+	if len(left) == len(st.Left) && len(titles) == len(st.Titles) {
+		return st, nil
+	}
+
+	var gone []string
+
+	for key := range st.Left {
+		if _, ok := left[key]; !ok {
+			gone = append(gone, key)
+		}
+	}
+
+	slices.Sort(gone)
+
+	st.Left, st.Titles = left, titles
+
+	st, err := writeState(ctx, t.Store, t.Run, st, "let go")
+	if err != nil {
+		return st, err
+	}
+
+	for _, key := range gone {
+		if err := t.say("%s: no longer left: closed, pushed again or without its labels", key); err != nil {
+			return st, err
+		}
+	}
+
+	return st, nil
 }
 
 // stillOpen keeps the heads left whose pull request is open at that head: a closed one, or one pushed
