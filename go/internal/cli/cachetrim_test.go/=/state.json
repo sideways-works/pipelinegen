@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/cachetrim_test.go",
+  "state": "passed",
+  "updated": "2026-12-09T00:42:44.039677237Z",
+  "seconds": 3.92,
+  "recorded": true,
+  "cpu_seconds": 11.87439599999999,
+  "cpu_wall": 4.229008272,
+  "cpu_stall": 0.18717000000000006,
+  "peak_mb": 634
+}
