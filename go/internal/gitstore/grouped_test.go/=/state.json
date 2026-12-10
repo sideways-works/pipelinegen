@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitstore/grouped_test.go",
+  "state": "passed",
+  "updated": "2026-12-10T02:39:13.275491404Z",
+  "seconds": 0.12000000000000001,
+  "recorded": true,
+  "cpu_seconds": 8.655067000000145,
+  "cpu_wall": 8.42568719,
+  "cpu_stall": 0.1612609999999961,
+  "peak_mb": 284
+}
