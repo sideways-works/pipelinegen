@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/runsuites_test.go",
+  "state": "passed",
+  "updated": "2026-12-10T02:39:13.277790523Z",
+  "seconds": 2.05,
+  "recorded": true,
+  "cpu_seconds": 4.262826000000132,
+  "cpu_wall": 3.8108707429999997,
+  "cpu_stall": 0.03149300000001176,
+  "peak_mb": 340
+}

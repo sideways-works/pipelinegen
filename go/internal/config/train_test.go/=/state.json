@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/train_test.go",
+  "state": "passed",
+  "updated": "2026-12-10T02:43:33.971627488Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.3318890000000465,
+  "cpu_wall": 0.152940794,
+  "cpu_stall": 0.0024279999999947677,
+  "peak_mb": 244
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/portable_test.go",
+  "state": "passed",
+  "updated": "2026-12-10T02:39:13.277670633Z",
+  "seconds": 0.245438906,
+  "recorded": true,
+  "cpu_seconds": 0.39706200000000536,
+  "cpu_wall": 0.245438906,
+  "cpu_stall": 0.005713999999997554,
+  "peak_mb": 330
+}

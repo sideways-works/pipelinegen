@@ -1,0 +1,11 @@
+{
+  "label": "internal/pluginstore/pluginstore_test.go",
+  "state": "passed",
+  "updated": "2026-12-10T02:05:29.592039222Z",
+  "seconds": 0.2,
+  "recorded": true,
+  "cpu_seconds": 2.254044000000249,
+  "cpu_wall": 1.138070295,
+  "cpu_stall": 0.04330600000000118,
+  "peak_mb": 412
+}
