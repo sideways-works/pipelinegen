@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"net/url"
 	"os"
 	"slices"
@@ -18,6 +17,7 @@ import (
 	"github.com/sideways-works/pipelinegen/internal/gitstore"
 	"github.com/sideways-works/pipelinegen/internal/report"
 	"github.com/sideways-works/pipelinegen/internal/runs"
+	"github.com/sideways-works/pipelinegen/internal/tries"
 	"github.com/sideways-works/pipelinegen/plugin"
 )
 
@@ -26,7 +26,7 @@ const defaultGitHubAPI = "https://api.github.com"
 // openForge fetches and describes the forge the config pins under name, with options from the
 // trusted config and the step's environment alone.
 func openForge(ctx context.Context, cfg *config.Config, name string, o forgeplugin.Options) (*forgeplugin.Host, error) {
-	path, err := forgeplugin.Fetch(ctx, &http.Client{Timeout: 5 * time.Minute}, pluginsDir(), defaultCache(), cfg.ForgePin(name))
+	path, err := forgeplugin.Fetch(ctx, tries.FetchClient(5*time.Minute), pluginsDir(), defaultCache(), cfg.ForgePin(name))
 	if err != nil {
 		return nil, err
 	}

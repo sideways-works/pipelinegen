@@ -23,6 +23,7 @@ minor version may change the config or the protocol.
 
 ### Fixed
 
+- Downloads of pipelinegen's own tools (the plugins' releases, the forge plugin, bazel-diff) ask again for about twenty seconds when the host answers 5xx or 429 or not at all: a release host's passing outage failed the step, and a suite's last statuses were never posted
 - A slice bound to everything because a correlator couldn't tell its last recording says which correlators those were, instead of "it has no recording yet", which sent readers looking for a new test
 - `end` of a proposed change's run posts its statuses to the change's own commit: it posted them to the commit as typed, 12 characters, which GitHub refuses (422)
 - `replan` forgets a head whose planning build left its round's mark: it deleted the run's records and that mark in one write, which the store refuses, so it failed for every head a planning build had started

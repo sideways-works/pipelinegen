@@ -10,7 +10,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -18,6 +17,7 @@ import (
 	"time"
 
 	"github.com/sideways-works/pipelinegen/internal/recording"
+	"github.com/sideways-works/pipelinegen/internal/tries"
 
 	"github.com/sideways-works/pipelinegen/internal/affected"
 	"github.com/sideways-works/pipelinegen/internal/bazel"
@@ -330,7 +330,7 @@ func differFor(ctx context.Context, cfg *config.Config, cache, path string) (baz
 		rel = bazeldiff.Release{Version: cfg.BazelDiff.Version, SHA256: cfg.BazelDiff.SHA256, URL: cfg.BazelDiff.URL}
 	}
 
-	tool, err := bazeldiff.Fetch(ctx, &http.Client{Timeout: 5 * time.Minute}, cache, rel)
+	tool, err := bazeldiff.Fetch(ctx, tries.FetchClient(5*time.Minute), cache, rel)
 	tool.Env = cachedBazelEnv(cfg, cache)
 
 	return tool, err

@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"net/http"
 	"os"
 	"path"
 	"path/filepath"
@@ -16,6 +15,7 @@ import (
 	"time"
 
 	"github.com/sideways-works/pipelinegen/internal/config"
+	"github.com/sideways-works/pipelinegen/internal/tries"
 	"github.com/sideways-works/plugkit/fetch"
 	"github.com/sideways-works/plugkit/pin"
 	"github.com/sideways-works/plugkit/store"
@@ -170,7 +170,7 @@ func releases() fetch.Fetcher {
 		}
 	})
 
-	return fetch.Fetcher{Client: &http.Client{Timeout: 5 * time.Minute}, Cache: defaultCache(), Under: releasesDir}
+	return fetch.Fetcher{Client: tries.FetchClient(5 * time.Minute), Cache: defaultCache(), Under: releasesDir}
 }
 
 // gather puts every plugin in one directory of the cache, by name, with each SHA256SUMS beside its
