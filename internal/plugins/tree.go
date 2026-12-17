@@ -67,6 +67,8 @@ func (s *Set) Tree(ctx context.Context, root, commit string, level int) (*deps.T
 		return nil, err
 	}
 
+	t.Links, t.Generates = splitGenerates(t, t.Links)
+
 	if t.Typed, t.TypedRuledOut, err = s.inForce(typed, level); err != nil {
 		return nil, err
 	}
@@ -618,6 +620,24 @@ func dangling(t *deps.Tree, id string) bool {
 	_, ok := t.Units[id]
 
 	return !ok && !strings.HasPrefix(id, "file:") && !plugin.CoreOwned(id)
+}
+
+// splitGenerates takes the generates links out of plain links. One to a unit no plugin describes
+// is dropped, not bound wide: such a link only adds to what a change selects, so without it the
+// code binds as it would with none.
+func splitGenerates(t *deps.Tree, links []plugin.Link) (rest, generates []plugin.Link) { //nolint:nonamedreturns // two lists of one type
+	rest = links[:0:0]
+
+	for _, ln := range links {
+		switch {
+		case ln.Kind != plugin.LinkGenerates:
+			rest = append(rest, ln)
+		case !dangling(t, ln.To):
+			generates = append(generates, ln)
+		}
+	}
+
+	return rest, generates
 }
 
 func splitTyped(links []plugin.Link) (plain, typed []plugin.Link) { //nolint:nonamedreturns // two lists of one type

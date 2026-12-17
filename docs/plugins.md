@@ -945,7 +945,12 @@ the same way, from what is bound first to what it brings along:
 | `generates` | the product | its producer | `pg:data:public.notes` to the seed code that writes the rows, so a reader of the rows binds the seed |
 
 A change to a table's definition reaches its readers and writers; a change
-to seed rows reaches their readers only. Any other kind is a plain link.
+to seed rows reaches their readers only. `generates` is the one kind the
+core reads apart: a link binds a suite's readers only when that suite's setup ran the
+producer (its `_setup` list), while the narrowing `seed-writes` is on, and it carries
+on to the code the producer called during the setup. A `generates` link to
+a unit no sbom lists is dropped. Other links to such a unit bind wide, but
+a `generates` link only adds to what a change selects. Any other kind is a plain link.
 A kind that spells a known one differently (`Uses`, `dependents_only`)
 fails the plan: as a plain link it would be followed further than the
 plugin meant.

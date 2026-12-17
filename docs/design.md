@@ -684,9 +684,9 @@ its `describe` answer.
   slice's own tests executed binds that slice through its list. Lazily
   initialised code (`sync.Once`, warmed caches) lands in whichever slice
   runs first in a batch, so a recording keeps both sets for the first slice
-  of a batch. Seed and fixture code that writes data was meant to select the
-  slices that touch those tables as well (as for migrations), since the data
-  it writes matters differently to each test; no plugin declares that yet.
+  of a batch. Seed and fixture code that writes data selects the slices
+  that read those tables as well, under `seed-writes` below, since the data
+  it writes matters differently to each test.
 - **sample** (the core): a change to what every slice exercises the same
   (the suite's task files, the build setup, setup-only code) selects a
   sample of the suite (`sample: N`), not all of it: spread over the report's
@@ -698,6 +698,16 @@ its `describe` answer.
   the deps repository the units every recorded slice of a suite ran leave
   each slice's selector for the suite's own `_sample.<suite>` target; a
   change it selects runs the sample.
+- **seed-writes** (the core, on a correlator's `generates` links): each
+  slice that reads rows a batch's setup wrote depends on them in its own
+  way. A correlator links the rows (`pg:data:public.notes`) to code
+  whose own SQL writes them. A link holds only for code a suite's setup ran
+  (its `_setup` list), and only for that suite's slices; a change to that
+  code, or to what it reached while the setup ran, selects every slice of
+  the suite that read the rows, besides the sample.
+  Code that writes rows while slices run binds through the slices that ran
+  it, so a link to it holds nothing. Code whose SQL is built at run time has
+  no link and stays with the sample.
 - **sample-bound** (the core): coverage sees functions, so a type, a
   constant or a variable that every slice binds through code they all ran is
   still each slice's, and a change to it selects the whole suite. With this
@@ -802,6 +812,7 @@ that switches each off:
 | Narrowing | Off from level | Why there |
 |---|---|---|
 | sample | 3 | task files, build setup and setup-only code that writes nothing run the same for every slice, but a sample can still miss a slice they break |
+| seed-writes | 3 | it only adds to what a change selects: with it on, setup code that writes rows selects their readers beside the sample; it goes with the setup split, which is off from 3 too |
 | sample-bound | 3 | what every slice reaches only through code they all ran, or runs at start-up, is exercised as that code is: the sample's own argument, with the same gap |
 | plugin-entry | 4 | a correlator's entry changes what is recorded and bound, not what runs, and an sbom's entry how units are listed and digested, not the code: a sample checks the new entry on each suite it reaches, a unit that really changed still selects on its own, and the nightly runs and records the rest; off, what the entry reaches runs, beside any `sample_on` sample |
 | unobservable-edits | 4 | it rests on an sbom's parse being complete and on the tests that read a file's text being declared; level 4 is where a repository takes neither from its plugins |

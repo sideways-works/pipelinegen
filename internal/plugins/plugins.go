@@ -203,6 +203,9 @@ const (
 	// NarrowSampleBound binds to the sample, too, the units every recorded slice binds only
 	// through code every slice ran, and those bound because they run at start-up.
 	NarrowSampleBound = "sample-bound"
+	// NarrowSeedWrites lets rows a suite's setup wrote bind the slices that read them through the
+	// setup code that wrote them, by the generates links a correlator declares under it.
+	NarrowSeedWrites = "seed-writes"
 	// NarrowUnobservable takes a changed file whose units cover it whole and are all as they were
 	// for no change to the slices bound by recording, whatever Bazel edge leads there.
 	NarrowUnobservable = "unobservable-edits"
@@ -227,6 +230,8 @@ const (
 var CoreNarrowings = []plugin.Narrowing{
 	{Name: NarrowSample, OffAt: 3, Note: "code every slice runs the same way breaks them alike, " +
 		"but a sample can still miss the one slice it breaks differently; the nightly runs the rest"},
+	{Name: NarrowSeedWrites, OffAt: 3, Note: "rows the setup wrote bind the slices that read them through the code that wrote them, " +
+		"found where that code's SQL is constant; code that writes otherwise stays with the sample"},
 	{Name: NarrowSampleBound, OffAt: 3, Note: "what every slice reaches only through code every slice ran, " +
 		"or runs at start-up, is exercised as that code is; the sample's own argument, and the nightly behind it"},
 	{Name: NarrowPluginEntry, OffAt: 4, Note: "a correlator's entry changes what is recorded and bound, not what runs, and an sbom's entry " +

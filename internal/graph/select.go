@@ -495,6 +495,7 @@ func rootsOf(l *loaded, sl plugins.BindSlice) []int32 {
 	if sl.HasList {
 		for _, id := range sl.List {
 			add(id)
+			add(setupRows(sl.Suite, id))
 		}
 	}
 

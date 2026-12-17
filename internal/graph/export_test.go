@@ -11,7 +11,7 @@ type Sampled map[string][2]map[string]string
 
 // SampledBoth decides a pair's sample in a width.
 func SampledBoth(b, h *deps.Tree, ss []plugins.BindSlice, width string, o Options) []Sampled {
-	l := load(b, h)
+	l := load(b, h, ss)
 	ch := changesOf(l, o, width)
 
 	return []Sampled{
@@ -90,7 +90,7 @@ func named(l *loaded, m map[string]sampled) Sampled {
 // PlanSteps plans a pair in the widths given, with what each narrowing
 // left out, and counts the work of its walks.
 func PlanSteps(b, h *deps.Tree, ss []plugins.BindSlice, widths []string, o Options) int {
-	l := load(b, h)
+	l := load(b, h, ss)
 
 	leftOut(l, ss, widths, o, selectAll(l, ss, widths, o))
 
@@ -100,7 +100,7 @@ func PlanSteps(b, h *deps.Tree, ss []plugins.BindSlice, widths []string, o Optio
 // PlanWalks plans a pair in both widths, with what each narrowing left
 // out, and counts the walks over the graph.
 func PlanWalks(b, h *deps.Tree, ss []plugins.BindSlice, o Options) (walks, changes int) { //nolint:nonamedreturns // two counts
-	l := load(b, h)
+	l := load(b, h, ss)
 	widths := []string{Executed, Dependents}
 
 	leftOut(l, ss, widths, o, selectAll(l, ss, widths, o))

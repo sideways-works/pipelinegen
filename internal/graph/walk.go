@@ -6,11 +6,14 @@ import (
 )
 
 // The layers of the walk's states: needBound is any reach at the executed width, needExpanded one that
-// expands the node, needDependents one at the dependents width.
+// expands the node, needDependents one at the dependents width, and needSetup a place in the closure
+// of setup code that a generates link leads to: the code it called while the setup ran, each
+// expanded.
 const (
 	needBound int32 = iota
 	needExpanded
 	needDependents
+	needSetup
 	layers
 )
 
@@ -154,6 +157,13 @@ func (w *walk) expand(s state, push func(state, int32, hop)) {
 
 			push(stateOf(e.other, to), c, link(e.other, x, e, false))
 		}
+
+		// the setup's closure expands every node in it
+		if l.inSetup(x) {
+			push(stateOf(x, needSetup), c, hop{prev: s})
+		}
+	case needSetup:
+		w.expandSetup(x, c, push, link)
 	case needDependents:
 		// anything the executed width binds is expanded at depth 0
 		push(stateOf(x, needBound), c, hop{prev: s})
@@ -187,6 +197,29 @@ func (w *walk) expand(s state, push func(state, int32, hop)) {
 	}
 }
 
+// expandSetup takes the steps back from a node of the setup's closure: to
+// the rows a generates link says it wrote, and to code the setup ran that
+// called it.
+func (w *walk) expandSetup(x, c int32, push func(state, int32, hop), link func(from, to int32, e edge, back bool) hop) {
+	l := w.l
+	l.steps += len(l.in[x])
+
+	for _, e := range l.in[x] {
+		if e.trees&w.trees == 0 {
+			continue
+		}
+
+		switch {
+		case e.kind == generates:
+			push(stateOf(e.other, needBound), c, link(e.other, x, e, false))
+		case e.kind == dependentsOnly && l.inSetup(e.other):
+			// a call between code the setup ran: the caller's run took
+			// the callee along
+			push(stateOf(e.other, needSetup), c, link(e.other, x, e, false))
+		}
+	}
+}
+
 type source struct {
 	at, node int32
 	kind     string
@@ -208,13 +241,13 @@ func (w *walk) reached(node int32) (int32, state) {
 }
 
 func (w *walk) path(root int32, s state) Path {
-	p := Path{Listed: w.l.ids[root]}
+	p := Path{Listed: shown(w.l.ids[root])}
 
 	for {
 		h := w.via[s]
 
 		if h.step {
-			from, to := w.l.ids[h.from], w.l.ids[h.to]
+			from, to := shown(w.l.ids[h.from]), shown(w.l.ids[h.to])
 			p.Steps = append(p.Steps, Step{From: from, To: to, Kind: w.l.kinds[h.name], Back: h.back, Plugin: w.l.linkPlugin(from, to)})
 		}
 

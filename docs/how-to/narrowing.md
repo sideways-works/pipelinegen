@@ -8,7 +8,7 @@ suite. A narrowing is a narrower answer for one such cause. Each saves
 runs and weakens the safety argument a little, and the nightly, which runs
 everything, is the net under all of them.
 
-Planning has the plugins' own narrowings, the sample and `sample-bound`,
+Planning has the plugins' own narrowings, the sample, `seed-writes` and `sample-bound`,
 and each plan says what every one of them left out. The design is in
 [design.md](../design.md#what-used-to-run-everything-and-the-narrowing-ladder).
 
@@ -19,6 +19,7 @@ The core declares these itself:
 | Narrowing | What it does instead of running the whole suite | Off from level |
 |---|---|---|
 | `sample` | a change to code every slice ran the same way runs a sample of the suite | 3 |
+| `seed-writes` | setup code whose constant SQL writes rows, and what it reached while the setup ran, also selects the slices that read those rows, beside the suite's sample | 3 |
 | `sample-bound` | a change to what every slice reaches only through that code, or to what runs at start-up, runs a sample of the suite | 3 |
 | `plugin-entry` | a changed plugin entry (a pin, a checksum, its config block) runs a sample of each suite it reaches; what it left out is named under it | 4 |
 | `unobservable-edits` | a changed file whose sbom covers it whole, with every unit as it was, runs no slice of a recorded suite, only the checks that read its text | 4 |
