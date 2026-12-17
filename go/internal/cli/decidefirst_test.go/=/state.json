@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/decidefirst_test.go",
+  "state": "passed",
+  "updated": "2026-12-17T03:07:56.385631754Z",
+  "seconds": 4.06,
+  "recorded": true,
+  "cpu_seconds": 3.9848370000000273,
+  "cpu_wall": 4.581386657,
+  "cpu_stall": 0.41255100000000056,
+  "peak_mb": 228
+}

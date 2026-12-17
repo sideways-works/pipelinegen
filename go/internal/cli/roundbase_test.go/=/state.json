@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/roundbase_test.go",
+  "state": "passed",
+  "updated": "2026-12-17T03:15:59.265844485Z",
+  "seconds": 74.89,
+  "recorded": true,
+  "cpu_seconds": 184.86229700000013,
+  "cpu_wall": 76.841100814,
+  "cpu_stall": 7.98140699999999,
+  "peak_mb": 1078
+}
