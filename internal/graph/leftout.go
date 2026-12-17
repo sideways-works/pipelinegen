@@ -23,7 +23,7 @@ func leftOut(l *loaded, ss []plugins.BindSlice, widths []string, o Options, sel 
 	}
 
 	for _, n := range ruledNarrowings(l) {
-		wide := selectAll(load(withRuledOut(l.trees[base], n), withRuledOut(l.trees[head], n)), ss, widths, o)
+		wide := selectAll(load(withRuledOut(l.trees[base], n), withRuledOut(l.trees[head], n), ss), ss, widths, o)
 		for k, ps := range wide.Selected {
 			add(n, k, ps)
 		}

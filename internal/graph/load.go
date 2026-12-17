@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/sideways-works/pipelinegen/internal/deps"
+	"github.com/sideways-works/pipelinegen/internal/plugins"
 	"github.com/sideways-works/pipelinegen/plugin"
 )
 
@@ -15,6 +16,9 @@ const (
 	follow
 	bind
 	dependentsOnly
+	// generates is a link from rows to setup code that wrote them; the
+	// walk reads it only through the setup's closure.
+	generates
 )
 
 func (k kind) String() string {
@@ -25,6 +29,8 @@ func (k kind) String() string {
 		return KindBind
 	case dependentsOnly:
 		return KindDependentsOnly
+	case generates:
+		return plugin.LinkGenerates
 	default:
 		return "plain"
 	}
@@ -71,6 +77,10 @@ type loaded struct {
 	entry   map[int32]string
 	notRoot map[int32]bool
 	input   map[int32]bool
+	// setup are the units some suite's setup ran, by the setup slices'
+	// lists: the code a generates link may lead to
+	setup   map[int32]bool
+	setupBy map[int32][]string
 	out, in [][]edge
 	kinds   []string
 	kindIx  map[string]uint16
@@ -81,7 +91,9 @@ type loaded struct {
 	steps int
 }
 
-func load(b, h *deps.Tree) *loaded {
+// load interns both trees for the slices given: their setup slices' lists
+// say which generates links hold.
+func load(b, h *deps.Tree, ss []plugins.BindSlice) *loaded {
 	l, links := newLoaded(b, h)
 
 	type key struct {
@@ -93,6 +105,38 @@ func load(b, h *deps.Tree) *loaded {
 	// the head's copy of a base link never scans a popular unit's links.
 	at := make(map[key][2]int, links)
 
+	add := func(tr int, ln plugin.Link, k kind) {
+		from, to := l.id(ln.From), l.id(ln.To)
+		kk := key{from, to, k}
+
+		var name uint16
+
+		switch {
+		case k != plain:
+			name = l.kindID(k.String())
+		case ln.Kind != "":
+			name = l.kindID(ln.Kind)
+		}
+
+		if n, ok := at[kk]; ok {
+			o, i := &l.out[from][n[0]], &l.in[to][n[1]]
+			o.trees |= 1 << tr
+			i.trees |= 1 << tr
+			o.ref = o.ref || ln.Ref
+
+			// a plain link named in the head only keeps that name
+			if o.name == 0 {
+				o.name, i.name = name, name
+			}
+
+			return
+		}
+
+		at[kk] = [2]int{len(l.out[from]), len(l.in[to])}
+		l.out[from] = append(l.out[from], edge{other: to, kind: k, trees: 1 << tr, ref: ln.Ref, name: name})
+		l.in[to] = append(l.in[to], edge{other: from, kind: k, trees: 1 << tr, name: name})
+	}
+
 	for tr, t := range []*deps.Tree{b, h} {
 		l.digest[tr] = make(map[int32]string, cap(l.ids))
 
@@ -102,51 +146,92 @@ func load(b, h *deps.Tree) *loaded {
 
 		l.units(tr, t)
 
-		add := func(ln plugin.Link, k kind) {
-			from, to := l.id(ln.From), l.id(ln.To)
-			kk := key{from, to, k}
-
-			var name uint16
-
-			switch {
-			case k != plain:
-				name = l.kindID(k.String())
-			case ln.Kind != "":
-				name = l.kindID(ln.Kind)
-			}
-
-			if n, ok := at[kk]; ok {
-				o, i := &l.out[from][n[0]], &l.in[to][n[1]]
-				o.trees |= 1 << tr
-				i.trees |= 1 << tr
-				o.ref = o.ref || ln.Ref
-
-				// a plain link named in the head only keeps that name
-				if o.name == 0 {
-					o.name, i.name = name, name
-				}
-
-				return
-			}
-
-			at[kk] = [2]int{len(l.out[from]), len(l.in[to])}
-			l.out[from] = append(l.out[from], edge{other: to, kind: k, trees: 1 << tr, ref: ln.Ref, name: name})
-			l.in[to] = append(l.in[to], edge{other: from, kind: k, trees: 1 << tr, name: name})
-		}
-
 		for _, ln := range t.Links {
-			add(ln, plain)
+			add(tr, ln, plain)
 		}
 
 		for _, ln := range t.Typed {
-			add(ln, typedKind(ln.Kind))
+			add(tr, ln, typedKind(ln.Kind))
 		}
 	}
+
+	// after every unit is interned, so the setup's lists add no node
+	l.setupOf(ss)
+	l.generatesLinks(add)
 
 	l.sameEndsRef()
 	l.inputUnits()
 
 	return l
+}
+
+// setupOf marks the units any setup slice's list holds, and the suites
+// whose setup ran each: the code a generates link may lead to. Code that
+// writes while slices run binds through the slices that ran it, so a link
+// to code no setup ran would bind every reader of a table to every writer.
+func (l *loaded) setupOf(ss []plugins.BindSlice) {
+	for _, sl := range ss {
+		if !sl.Setup || !sl.HasList {
+			continue
+		}
+
+		for _, id := range sl.List {
+			if i, ok := l.ix[id]; ok {
+				l.setup[i] = true
+				l.setupBy[i] = append(l.setupBy[i], sl.Suite)
+			}
+		}
+	}
+}
+
+// setupRowsPrefix names a suite's own view of a table's rows,
+// node:setup:<suite>:<rows id>: a slice roots at it for each rows id its
+// list holds, and only its suite's setup code is linked from it, so rows
+// one suite's setup wrote never bind another suite's readers.
+const setupRowsPrefix = NodePrefix + "setup:"
+
+func setupRows(suite, rows string) string { return setupRowsPrefix + suite + ":" + rows }
+
+// shown is an id as a reason shows it: a suite's view of rows as the rows.
+func shown(id string) string {
+	rest, ok := strings.CutPrefix(id, setupRowsPrefix)
+	if !ok {
+		return id
+	}
+
+	_, rows, _ := strings.Cut(rest, ":")
+
+	return rows
+}
+
+// generatesLinks adds both trees' generates links to code a setup ran,
+// once per suite whose setup ran it, from that suite's view of the rows.
+func (l *loaded) generatesLinks(add func(tr int, ln plugin.Link, k kind)) {
+	for tr, t := range l.trees {
+		if t == nil {
+			continue
+		}
+
+		for _, ln := range t.Generates {
+			i, ok := l.ix[ln.To]
+			if !ok {
+				continue
+			}
+
+			for _, suite := range l.setupBy[i] {
+				own := ln
+				own.From = setupRows(suite, ln.From)
+				add(tr, own, generates)
+			}
+		}
+	}
+}
+
+// inSetup tells whether the setup's closure may pass a node: code a setup
+// ran, or a junction between such code (an interface method and its
+// implementations).
+func (l *loaded) inSetup(i int32) bool {
+	return l.setup[i] || strings.HasPrefix(l.ids[i], NodePrefix)
 }
 
 func newLoaded(b, h *deps.Tree) (*loaded, int) {
@@ -162,7 +247,7 @@ func newLoaded(b, h *deps.Tree) (*loaded, int) {
 	l := &loaded{
 		ids: make([]string, 0, nodes), out: make([][]edge, 0, nodes), in: make([][]edge, 0, nodes),
 		ix: make(map[string]int32, nodes), group: map[int32]string{}, file: map[int32]string{},
-		byGroup: map[string][]int32{}, byFile: map[string][]int32{}, entry: map[int32]string{}, notRoot: map[int32]bool{}, input: map[int32]bool{},
+		byGroup: map[string][]int32{}, byFile: map[string][]int32{}, entry: map[int32]string{}, notRoot: map[int32]bool{}, input: map[int32]bool{}, setup: map[int32]bool{}, setupBy: map[int32][]string{},
 		kindIx: map[string]uint16{}, trees: [2]*deps.Tree{b, h},
 	}
 
@@ -172,7 +257,7 @@ func newLoaded(b, h *deps.Tree) (*loaded, int) {
 
 	for _, t := range []*deps.Tree{b, h} {
 		if t != nil {
-			links = max(links, len(t.Links)+len(t.Typed))
+			links = max(links, len(t.Links)+len(t.Typed)+len(t.Generates))
 		}
 	}
 

@@ -34,7 +34,11 @@ type Tree struct {
 	// the forward closure never follows them as plain links.
 	Typed         []plugin.Link
 	TypedRuledOut map[string][]plugin.Link
-	CannotTell    map[string]string
+	// Generates are the generates links in force, from rows to the code that writes them: the walk
+	// reads one only for code a suite's setup ran, so they stay out of Links, which the forward
+	// closure follows whatever runs where.
+	Generates  []plugin.Link
+	CannotTell map[string]string
 	// CannotTellBy names, per unit in CannotTell, the plugin the reason
 	// comes from, which is not always the sbom that lists the unit.
 	CannotTellBy map[string]string

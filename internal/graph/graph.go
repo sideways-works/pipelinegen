@@ -143,7 +143,7 @@ type Change struct {
 // Changed is the one definition of what changed between two trees in a
 // width.
 func Changed(b, h *deps.Tree, ss []plugins.BindSlice, width string, o Options) ([]Change, error) {
-	l := load(b, h)
+	l := load(b, h, ss)
 	ch := changesOf(l, o, width)
 
 	for _, g := range namesChanged(l, ss, width, o) {
@@ -158,7 +158,7 @@ func Changed(b, h *deps.Tree, ss []plugins.BindSlice, width string, o Options) (
 // Select walks back from what changed between base and head to the slices binding a changed node in
 // each width, one walk per width, linear in the links reached.
 func Select(_ context.Context, b, h *deps.Tree, slices []plugins.BindSlice, widths []string, o Options) (*Selection, error) {
-	l := load(b, h)
+	l := load(b, h, slices)
 	sel := selectAll(l, slices, widths, o)
 	leftOut(l, slices, widths, o, sel)
 

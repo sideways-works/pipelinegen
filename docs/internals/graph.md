@@ -84,6 +84,15 @@ width, which is what they mean today.
 `Links` so that today's forward closure, the oracle, never follows them as
 plain links. `graph.Load` reads both fields; nothing else maps kinds.
 
+`Generates` are the `generates` links in force, from rows to the code that
+wrote them, also kept out of `Links`: the forward closure never reads them.
+The walk keeps one only when its target is in a setup slice's list, once
+for each suite whose setup ran the target, from that suite's own view of
+the rows: `node:setup:<suite>:<rows id>`, at which every slice of the suite
+whose list holds the rows is rooted too. So rows one suite's setup wrote
+never bind another suite's readers. The walk reads the link through the
+setup's closure (below), and a reason shows the view as the rows.
+
 | Kind | Executed width | Dependents width |
 |---|---|---|
 | plain (`Links`) | target bound and expanded | the same, and the link is also walked against its direction, one step of depth |
@@ -93,6 +102,30 @@ plain links. `graph.Load` reads both fields; nothing else maps kinds.
 
 An unknown typed kind is read as plain, the widest: a typo selects more,
 never less.
+
+### The setup's closure
+
+A batch's setup ran its code once, before every slice. A slice that read
+rows the setup wrote depends on the code that wrote them, and on what that
+code reached while the setup ran: a seed function calls a loader that reads
+an embedded file. Calls are `dependents-only` links, which bind nothing at
+the executed width, so the walk has a fourth layer for this:
+
+- every unit of a setup slice's list, and every junction (`node:`), reached
+  bound or expanded at the executed width, is also in the closure;
+- from a unit in the closure, a `dependents-only` link back to its caller
+  puts the caller in the closure when the caller is in a setup list too, or
+  is a junction (an interface method between a call and its
+  implementations);
+- from a unit in the closure, a `generates` link back to a suite's view
+  of the rows binds it, and with it every slice of that suite whose list
+  holds the rows.
+
+So a changed embedded file reaches `Shipped`, which reads it (follow);
+`Seed`, which the setup ran and which calls `Shipped`; the rows `Seed`
+writes; and the slices that read the rows. A call to code no setup ran
+ends the closure, so a link to code that only runs inside slices binds
+nothing.
 
 What "expanded" means:
 
