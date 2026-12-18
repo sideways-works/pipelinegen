@@ -842,13 +842,16 @@ A plan records the level it was made under (`"narrowing"`) and, per suite,
 each narrowing that applied: `"narrowed": [{"kind": "sampled" | "narrowed",
 "narrowing", "off_at", "reason", "reached", "dropped"}]`, where `dropped`
 names the slices it left out: a slice under each narrowing whose wide rule
-would have selected it. The nightly counts its failing slices that
-appear in `dropped` of the branch's own runs since the last such run that
+would have selected it. The nightly counts its failing slices (failed or
+errored; one whose batch ended before it started ran nothing and counts
+for nothing) that appear in `dropped` of the branch's own runs since the last such run that
 passed (a pull request's plan is tied to its merge commit through `lists
 attach`). Above `narrowing_alarm` (default 2) its report opens with those
 changes, the narrowing each had, and "raise narrowing to N": the level
 that runs every one of them, the highest among the failing slices of the
-lowest `off_at` each run named it under; the status says so too. It may also say, as
+lowest `off_at` each run named it under; the status says so too. When
+only narrowings no level switches off (`sample_on`, `off_at` 0) left them
+out, it names those to review instead of a level. It may also say, as
 information, "no failures traced to narrowing in N nightlies"; it never
 recommends a lower level, and nothing changes until someone edits the
 config.

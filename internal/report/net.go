@@ -121,15 +121,7 @@ func (r *Reporter) net(ctx context.Context, run Run, snap snapshot) (*Net, error
 		return nil, nil //nolint:nilnil // a run that didn't select everything has no net
 	}
 
-	failing := map[string]bool{}
-
-	for _, s := range run.Suites {
-		for _, sl := range s.Slices {
-			if bad(sl.State) {
-				failing[s.Name+"/"+sl.Name] = true
-			}
-		}
-	}
+	failing := ranAndFailed(run)
 
 	if len(failing) == 0 {
 		return nil, nil //nolint:nilnil // nothing failed, nothing to trace
@@ -175,6 +167,23 @@ func (r *Reporter) net(ctx context.Context, run Run, snap snapshot) (*Net, error
 	net.Traces = r.traces(ctx, plans, landed, failing, since, this)
 
 	return net, nil
+}
+
+// ranAndFailed are a run's slices that ran and failed or errored, by suite and
+// name. A slice whose batch ended before it started (not run) says nothing
+// about what a narrowing left out.
+func ranAndFailed(run Run) map[string]bool {
+	out := map[string]bool{}
+
+	for _, s := range run.Suites {
+		for _, sl := range s.Slices {
+			if sl.State == Failed || sl.State == Errored {
+				out[s.Name+"/"+sl.Name] = true
+			}
+		}
+	}
+
+	return out
 }
 
 func (r *Reporter) traces(ctx context.Context, plans map[string]planRef, landed map[runKey]landing, failing map[string]bool, since, this time.Time) []Trace {

@@ -499,7 +499,7 @@ func net(b *strings.Builder, r Run) {
 	}
 
 	if level, ok := r.Net.Raise(); ok {
-		fmt.Fprintf(b, "**%d failures trace to narrowed changes: raise narrowing to %d", r.Net.Failing(), level)
+		b.WriteString("**" + r.Net.alarm(level))
 
 		if set := r.Net.SetLevels(); len(set) > 0 {
 			fmt.Fprintf(b, ", or lower %s, which the config set", strings.Join(set, ", "))

@@ -308,3 +308,30 @@ func TestASliceSeveralNarrowingsLeftOutCountsOnce(t *testing.T) {
 		t.Errorf("raise %d %v, failing %d: want 5, two failures", level, ok, net.Failing())
 	}
 }
+
+func TestASliceThatNeverRanTracesToNoNarrowing(t *testing.T) {
+	run := Run{Suites: []Suite{{Name: "it", Slices: []Slice{
+		{Name: "a_test.go", State: NotRun}, {Name: "b_test.go", State: Failed}, {Name: "c_test.go", State: Errored}, {Name: "d_test.go", State: Passed},
+	}}}}
+
+	got := ranAndFailed(run)
+	if len(got) != 2 || !got["it/b_test.go"] || !got["it/c_test.go"] {
+		t.Errorf("failing %v, want the failed and the errored slice", got)
+	}
+}
+
+func TestFailuresOnlyANarrowingNoLevelSwitchesOffLeftOutAdviseNoLevel(t *testing.T) {
+	net := &Net{Alarm: 1, Traces: []Trace{
+		{Suite: "it", Slice: "a_test.go", Run: "main", Commit: "c1", Kind: "sampled", Narrowing: "sample_on"},
+		{Suite: "it", Slice: "b_test.go", Run: "main", Commit: "c1", Kind: "sampled", Narrowing: "sample_on"},
+	}}
+
+	level, ok := net.Raise()
+	if !ok || level != 0 {
+		t.Fatalf("raise %d %v", level, ok)
+	}
+
+	if got := net.alarm(level); got != "2 failures trace to narrowed changes no level switches off: review sample_on" {
+		t.Errorf("alarm %q", got)
+	}
+}
