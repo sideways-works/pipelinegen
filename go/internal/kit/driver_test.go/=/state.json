@@ -1,0 +1,12 @@
+{
+  "label": "internal/kit/driver_test.go",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-go",
+  "updated": "2026-12-18T08:43:27.978206657Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 41173 MB free less 841 MB granted lately, pressure 0.7%, for 5068 MB asked; 26.5 of 24.0 cores granted lately, CPU pressure 45.6%, for 7.8 cores asked, 4.0 kept for \"train  e2e batch 23\", waiting 58m18s, after waiting 1h0m0s"
+    }
+  ]
+}
