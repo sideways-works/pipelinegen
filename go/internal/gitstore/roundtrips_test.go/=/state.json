@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitstore/roundtrips_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T12:11:26.719615207Z",
+  "seconds": 0.04,
+  "recorded": true,
+  "cpu_seconds": 1.4591880000002675,
+  "cpu_wall": 1.196584014,
+  "cpu_stall": 0.017680000000012797,
+  "peak_mb": 394
+}

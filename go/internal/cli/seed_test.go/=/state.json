@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/seed_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T12:11:26.716678208Z",
+  "seconds": 68.84,
+  "recorded": true,
+  "cpu_seconds": 110.03143099999988,
+  "cpu_wall": 70.138961541,
+  "cpu_stall": 4.526869000000005,
+  "peak_mb": 1187
+}
