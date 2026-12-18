@@ -1,0 +1,4 @@
+{
+  "ended": "2026-12-18T05:33:52.68073497Z",
+  "why": "suite go stopped before these slices reported: its prepare or a batch failed, or reached its time limit of 120 minutes (suites.go.minutes); the build log says which (`timeout exceeded`); raise suites.go.minutes if a task needs longer"
+}
