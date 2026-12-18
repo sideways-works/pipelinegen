@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitstore/push_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T14:48:02.816186193Z",
+  "seconds": 0.03,
+  "recorded": true,
+  "cpu_seconds": 1.2611440000000584,
+  "cpu_wall": 1.1125247520000001,
+  "cpu_stall": 0.054644999999993615,
+  "peak_mb": 471
+}

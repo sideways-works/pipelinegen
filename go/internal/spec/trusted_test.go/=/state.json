@@ -1,0 +1,11 @@
+{
+  "label": "internal/spec/trusted_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T14:48:02.821796994Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.3556159999998272,
+  "cpu_wall": 0.220865081,
+  "cpu_stall": 0.014479999999991833,
+  "peak_mb": 630
+}
