@@ -37,8 +37,13 @@ type Tree struct {
 	// Generates are the generates links in force, from rows to the code that writes them: the walk
 	// reads one only for code a suite's setup ran, so they stay out of Links, which the forward
 	// closure follows whatever runs where.
-	Generates  []plugin.Link
-	CannotTell map[string]string
+	Generates []plugin.Link
+	// UnreadWrites are the units a generates link says write rows through SQL their plugin couldn't
+	// read, sorted, and GeneratesDropped the generates links to a unit no plugin describes: neither
+	// binds anything, so the plan names those a setup ran.
+	UnreadWrites     []string
+	GeneratesDropped []plugin.Link
+	CannotTell       map[string]string
 	// CannotTellBy names, per unit in CannotTell, the plugin the reason
 	// comes from, which is not always the sbom that lists the unit.
 	CannotTellBy map[string]string
