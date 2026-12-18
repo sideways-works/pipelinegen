@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/bind_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T01:16:14.201390965Z",
+  "seconds": 0.43000000000000005,
+  "recorded": true,
+  "cpu_seconds": 0.7934110000001056,
+  "cpu_wall": 0.706067693,
+  "cpu_stall": 0.04348500000000399,
+  "peak_mb": 444
+}

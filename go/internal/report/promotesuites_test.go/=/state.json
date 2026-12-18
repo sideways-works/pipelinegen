@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/promotesuites_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T01:12:50.095398255Z",
+  "seconds": 4.55,
+  "recorded": true,
+  "cpu_seconds": 7.991265000000112,
+  "cpu_wall": 7.548111791,
+  "cpu_stall": 0.19535700000000134,
+  "peak_mb": 373
+}

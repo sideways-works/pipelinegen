@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/trustform_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T01:35:55.843471537Z",
+  "seconds": 0.44,
+  "recorded": true,
+  "cpu_seconds": 0.995234999999866,
+  "cpu_wall": 0.975847465,
+  "cpu_stall": 0.11976199999998016,
+  "peak_mb": 166
+}

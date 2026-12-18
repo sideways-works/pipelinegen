@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/plans_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T01:17:17.981188933Z",
+  "seconds": 0.02,
+  "recorded": true,
+  "cpu_seconds": 0.355956000000333,
+  "cpu_wall": 0.288115416,
+  "cpu_stall": 0.04008999999999219,
+  "peak_mb": 265
+}

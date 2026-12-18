@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/storekeys_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T01:35:55.842988602Z",
+  "seconds": 0.342989196,
+  "recorded": true,
+  "cpu_seconds": 0.5029660000000149,
+  "cpu_wall": 0.342989196,
+  "cpu_stall": 0.008495999999979631,
+  "peak_mb": 160
+}
