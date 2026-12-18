@@ -1,0 +1,11 @@
+{
+  "label": "internal/bazeldiff/bazeldiff_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T09:09:20.658045673Z",
+  "seconds": 21.84,
+  "recorded": true,
+  "cpu_seconds": 65.534832,
+  "cpu_wall": 25.466328557,
+  "cpu_stall": 2.688891,
+  "peak_mb": 1169
+}

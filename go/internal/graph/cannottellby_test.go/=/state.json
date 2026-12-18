@@ -1,0 +1,11 @@
+{
+  "label": "internal/graph/cannottellby_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T09:09:20.667009028Z",
+  "seconds": 0.175183691,
+  "recorded": true,
+  "cpu_seconds": 0.3370579999996153,
+  "cpu_wall": 0.175183691,
+  "cpu_stall": 0.0024920000000037135,
+  "peak_mb": 392
+}
