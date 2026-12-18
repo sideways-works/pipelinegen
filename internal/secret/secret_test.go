@@ -73,3 +73,22 @@ func TestNoSSHKeyReachesAPluginOrAFill(t *testing.T) {
 		}
 	}
 }
+
+func TestACredentialIsMaskedByItsShape(t *testing.T) {
+	gh, long := "ghp_"+strings.Repeat("aB3", 12), strings.Repeat("abcd0123", 3)
+
+	for _, c := range []struct{ in, want string }{
+		{"npm error Bearer " + gh + "\nnpm error  is not a legal HTTP header value", "npm error Bearer ***\nnpm error  is not a legal HTTP header value"},
+		{"token: " + gh + ".", "token: ***."},
+		{"Authorization: Bearer " + long, "Authorization: Bearer ***"},
+		{"Authorization: token " + long, "Authorization: token ***"},
+		{"fatal: https://x-access-token:" + long + "@github.com", "fatal: https://x-access-token:***@github.com"},
+		{"github_pat_" + strings.Repeat("A1_", 12) + " leaked", "*** leaked"},
+		{"a bearer token is read from a file", "a bearer token is read from a file"},
+		{"https://github.com/sideways-works/pipelinegen", "https://github.com/sideways-works/pipelinegen"},
+	} {
+		if got := Redact(c.in); got != c.want {
+			t.Errorf("Redact(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}

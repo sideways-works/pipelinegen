@@ -3,6 +3,7 @@ package secret
 
 import (
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -16,7 +17,32 @@ const Mask = redact.Mask
 // with it as the password.
 func Add(value string) { redact.Add(value) }
 
-func Redact(text string) string { return redact.Redact(text) }
+// Redact masks every secret value recorded, and anything shaped like a credential: a tool that
+// read its token from a file, not from a variable, can still print it.
+func Redact(text string) string {
+	text = redact.Redact(text)
+
+	for _, re := range credentialShapes {
+		text = re.ReplaceAllStringFunc(text, func(m string) string {
+			sub := re.FindStringSubmatchIndex(m)
+			if len(sub) < 4 || sub[2] < 0 {
+				return Mask
+			}
+
+			return m[:sub[2]] + Mask + m[sub[3]:]
+		})
+	}
+
+	return text
+}
+
+// credentialShapes are tokens known by their form; one with a group masks only the group.
+var credentialShapes = []*regexp.Regexp{
+	regexp.MustCompile(`\b(?:gh[oprsu]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})`),
+	regexp.MustCompile(`\b(?:glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}|xox[abeoprs]-[A-Za-z0-9-]{10,}|[rs]k_(?:live|test)_[A-Za-z0-9]{16,}|A[KS]IA[0-9A-Z]{16})\b`),
+	regexp.MustCompile(`(?i)\b(?:bearer|basic|token)\s+([A-Za-z0-9._~+/=-]{16,})`),
+	regexp.MustCompile(`://[^/\s:@]+:([^/\s@]+)@`),
+}
 
 // GitEnv is the environment for git: no GIT_ variable (GIT_TRACE_CURL on a worker would print the
 // Authorization header), no prompts, plus extra, hardened.
