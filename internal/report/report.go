@@ -155,6 +155,29 @@ func (n *Net) Raise() (int, bool) {
 	return level, true
 }
 
+// alarm is the one line a run's status says when the traced failures are past
+// the alarm: the level to raise to, or, when only narrowings no level
+// switches off (sample_on) left them out, those to look at.
+func (n *Net) alarm(level int) string {
+	if level == 0 {
+		return fmt.Sprintf("%d failures trace to narrowed changes no level switches off: review %s", n.Failing(), strings.Join(n.narrowings(), ", "))
+	}
+
+	return fmt.Sprintf("%d failures trace to narrowed changes: raise narrowing to %d", n.Failing(), level)
+}
+
+// narrowings are the narrowings the traces name, sorted.
+func (n *Net) narrowings() []string {
+	out := make([]string, 0, len(n.Traces))
+	for _, t := range n.Traces {
+		out = append(out, t.Narrowing)
+	}
+
+	slices.Sort(out)
+
+	return slices.Compact(out)
+}
+
 // SetLevels name the config's keys that set the level of a narrowing a
 // traced failure was left out by, sorted.
 func (n *Net) SetLevels() []string {
@@ -659,7 +682,7 @@ func (r Run) RunStatus() (state, description string) {
 			state = statusError
 		}
 
-		return state, fmt.Sprintf("%d failures trace to narrowed changes: raise narrowing to %d", r.Net.Failing(), level)
+		return state, r.Net.alarm(level)
 	}
 
 	state, description = r.runStatus(n, total)

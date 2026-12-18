@@ -293,9 +293,12 @@ line, which keeps the files whole for it.
 
 Every plan records its level and what each narrowing dropped. The nightly
 counts its failing slices that a narrowing dropped from the branch's runs
-since the last nightly that passed. When the count is above
+since the last nightly that passed; a slice that never ran (its batch ended
+first) isn't one. When the count is above
 `narrowing_alarm` (default 2), its report opens with those changes and
-recommends raising the level to the narrowing's "off from", and, for a
+recommends raising the level to the narrowing's "off from" (or, when only
+`sample_on`, which no level switches off, left them out, says to review
+it), and, for a
 narrowing whose level the config set, lowering its `narrowings` entry
 instead. A slice that
 several narrowings left out of one run is listed under each, and the
