@@ -42,13 +42,25 @@ func fakeMemory(t *testing.T, freeMB int, wait time.Duration) string {
 func setFree(t *testing.T, root string, freeMB int) {
 	t.Helper()
 
-	writeFile(t, filepath.Join(root, "proc", "meminfo"), fmt.Sprintf("MemTotal: %d kB\nMemAvailable: %d kB\n", 16000*1024, freeMB*1024))
+	replaceFile(t, filepath.Join(root, "proc", "meminfo"), fmt.Sprintf("MemTotal: %d kB\nMemAvailable: %d kB\n", 16000*1024, freeMB*1024))
 }
 
 func setPressure(t *testing.T, root string, avg10 float64) {
 	t.Helper()
 
-	writeFile(t, filepath.Join(root, "proc", "pressure", "memory"), fmt.Sprintf("some avg10=%.2f avg60=0.00 avg300=0.00 total=1\n", avg10))
+	replaceFile(t, filepath.Join(root, "proc", "pressure", "memory"), fmt.Sprintf("some avg10=%.2f avg60=0.00 avg300=0.00 total=1\n", avg10))
+}
+
+// replaceFile writes a file the gate may be reading at that moment whole, by a rename: written in
+// place, a read between its truncation and its write finds it empty.
+func replaceFile(tb testing.TB, p, body string) {
+	tb.Helper()
+
+	writeFile(tb, p+".new", body)
+
+	if err := os.Rename(p+".new", p); err != nil {
+		tb.Error(err)
+	}
 }
 
 // setCgroup writes the task's cgroup: CPU seconds, its working set, its peak and its OOM kills.
