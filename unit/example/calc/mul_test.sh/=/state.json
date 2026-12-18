@@ -1,0 +1,10 @@
+{
+  "label": "example/calc/mul_test.sh",
+  "state": "passed",
+  "updated": "2026-12-18T00:51:26.166481058Z",
+  "seconds": 0.007003114,
+  "cpu_seconds": 0.01752899999999999,
+  "cpu_wall": 0.04267853,
+  "cpu_stall": 0.0010710000000000025,
+  "peak_mb": 12
+}
