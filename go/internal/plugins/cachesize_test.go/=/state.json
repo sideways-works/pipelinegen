@@ -1,0 +1,12 @@
+{
+  "label": "internal/plugins/cachesize_test.go",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-go",
+  "updated": "2026-12-18T08:58:10.267974607Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 40935 MB free less 0 MB granted lately, pressure 0.0%, for 6467 MB asked; 16.0 of 24.0 cores granted lately, CPU pressure 8.0%, for 9.4 cores asked, 4.0 kept for \"pr  e2e batch 16\", waiting 55m26s, after waiting 1h0m0s"
+    }
+  ]
+}
