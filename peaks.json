@@ -1,0 +1,150 @@
+{
+  "slices": {
+    "internal/gitssh/gitssh_test.go": [
+      {
+        "mb": 175,
+        "commit": "194c0e6da965",
+        "cores": 1.616672855901479
+      },
+      {
+        "mb": 111,
+        "commit": "00e1b748f1e6",
+        "cores": 3.0703457869427835
+      },
+      {
+        "mb": 96,
+        "commit": "43dbe1f870ba",
+        "cores": 2.033557494456439
+      },
+      {
+        "mb": 106,
+        "commit": "62a211af83d1"
+      },
+      {
+        "mb": 157,
+        "commit": "dea77611bd2b",
+        "cores": 1.566333706436916
+      },
+      {
+        "mb": 118,
+        "commit": "64f0b8a9faef",
+        "cores": 2.123180735119291
+      },
+      {
+        "mb": 150,
+        "commit": "48fb9d661cb4",
+        "cores": 1.7741229621828842
+      },
+      {
+        "mb": 142,
+        "commit": "880863c4a7d1",
+        "cores": 1.7104101675026369
+      },
+      {
+        "mb": 157,
+        "commit": "76e2a2d7cba1",
+        "cores": 1.6468873602526863
+      },
+      {
+        "mb": 169,
+        "commit": "0489ceba0ea3"
+      }
+    ],
+    "internal/gitstore/storetest/daemon_test.go": [
+      {
+        "mb": 159,
+        "commit": "194c0e6da965"
+      },
+      {
+        "mb": 97,
+        "commit": "00e1b748f1e6",
+        "cores": 1.8254812673155192
+      },
+      {
+        "mb": 96,
+        "commit": "43dbe1f870ba",
+        "cores": 2.0405819158138603
+      },
+      {
+        "mb": 114,
+        "commit": "62a211af83d1",
+        "cores": 8.911504725535812
+      },
+      {
+        "mb": 159,
+        "commit": "dea77611bd2b"
+      },
+      {
+        "mb": 118,
+        "commit": "64f0b8a9faef"
+      },
+      {
+        "mb": 152,
+        "commit": "48fb9d661cb4",
+        "cores": 1.5393159352846717
+      },
+      {
+        "mb": 144,
+        "commit": "880863c4a7d1"
+      },
+      {
+        "mb": 158,
+        "commit": "76e2a2d7cba1",
+        "cores": 1.4099383502005856
+      },
+      {
+        "mb": 172,
+        "commit": "0489ceba0ea3"
+      }
+    ],
+    "internal/scratch/scratch_test.go": [
+      {
+        "mb": 158,
+        "commit": "194c0e6da965"
+      },
+      {
+        "mb": 96,
+        "commit": "00e1b748f1e6",
+        "cores": 0.4132910151593396
+      },
+      {
+        "mb": 95,
+        "commit": "43dbe1f870ba"
+      },
+      {
+        "mb": 104,
+        "commit": "62a211af83d1",
+        "cores": 0.08304050795428448
+      },
+      {
+        "mb": 158,
+        "commit": "dea77611bd2b",
+        "cores": 0.0637824257463381
+      },
+      {
+        "mb": 108,
+        "commit": "64f0b8a9faef",
+        "cores": 0.937730478696295
+      },
+      {
+        "mb": 151,
+        "commit": "48fb9d661cb4",
+        "cores": 0.7725536854767545
+      },
+      {
+        "mb": 142,
+        "commit": "880863c4a7d1",
+        "cores": 0.5908476314233786
+      },
+      {
+        "mb": 157,
+        "commit": "76e2a2d7cba1",
+        "cores": 0.40104426870732596
+      },
+      {
+        "mb": 170,
+        "commit": "0489ceba0ea3"
+      }
+    ]
+  }
+}
