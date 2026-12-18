@@ -42,16 +42,20 @@ func TestARequiredGeneratesLinkFailsThePlanWhenItIsGone(t *testing.T) {
 	}
 }
 
-func TestSeedWritesSkipsATreeWithoutGeneratesLinks(t *testing.T) {
+func TestARequiredLinkFailsATreeWhosePluginsGiveNoGeneratesLinks(t *testing.T) {
 	cfg := &config.Config{Suites: map[string]config.Suite{"e2e": {RequiresGenerates: []config.RequiredGenerates{{Rows: "pg:data:public.a", By: "go:a#func:Seed"}}}}}
 	bs := []plugins.BindSlice{{Suite: "e2e", Name: "_setup", Setup: true, HasList: true, List: []string{"go:a#func:Seed"}}}
 
-	if err := requiredGeneratesOf(cfg, &deps.Tree{}, bs, t.Logf); err != nil {
-		t.Errorf("a tree whose plugins give no generates links failed: %v", err)
+	if err := requiredGeneratesOf(cfg, &deps.Tree{}, bs, t.Logf); err == nil {
+		t.Error("a tree whose plugins give no generates links passed the requirement")
 	}
 
 	if err := requiredGeneratesOf(cfg, &deps.Tree{UnreadWrites: []string{"go:b#func:Other"}}, bs, t.Logf); err == nil {
 		t.Error("a tree whose plugins give generates links passed without the required one")
+	}
+
+	if err := requiredGeneratesOf(&config.Config{}, &deps.Tree{}, bs, t.Logf); err != nil {
+		t.Errorf("a config that requires nothing failed: %v", err)
 	}
 }
 

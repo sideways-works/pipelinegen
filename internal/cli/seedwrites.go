@@ -74,12 +74,6 @@ func setupLists(bs []plugins.BindSlice) map[string]map[string]bool {
 
 // requiredGeneratesOf fails on each generates link a suite requires that a tree lacks.
 func requiredGeneratesOf(cfg *config.Config, t *deps.Tree, bs []plugins.BindSlice, warnf func(string, ...any)) error {
-	// a tree whose plugins say nothing of generates links (an older pin, before the requirement
-	// came) is no place to miss one
-	if len(t.Generates)+len(t.GeneratesDropped)+len(t.UnreadWrites) == 0 {
-		return nil
-	}
-
 	setups := setupLists(bs)
 
 	var problems []error
