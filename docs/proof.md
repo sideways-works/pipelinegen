@@ -164,7 +164,7 @@ bazel run //ci/proof -- /some/empty/dir
 ```
 
 The target runs it with the Go SDK that `MODULE.bazel` pins; `go run
-./ci/proof`, as the `proof` suite's step runs it, needs Go 1.27.1 first on
+./ci/proof`, as the `proof` suite's step runs it, needs Go 1.27.5 first on
 `PATH`. It also needs git, flock, ps and bazelisk. The releases it plans with
 are pinned in [ci/proof/pins](../ci/proof/pins), and it fetches them
 through GitHub's API with `GITHUB_TOKEN`, which goes only in a request

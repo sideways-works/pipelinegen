@@ -9,7 +9,7 @@ platform: linux
 # is: every test runs against a git without what 2.40 brought
 image_resource:
   type: registry-image
-  source: {repository: golang, tag: 1.27.1-bookworm}
+  source: {repository: golang, tag: 1.27.5-bookworm}
 inputs:
   - name: source
   - name: tools

@@ -77,7 +77,7 @@ change. Its image needs:
 
 - Bazel through bazelisk (`bazel` and `bazelisk` on `PATH`) and network
   access for Bazel's first fetch of rules_go, Gazelle and the Go SDK;
-- Go 1.27.1, git and `jq`;
+- Go 1.27.5, git and `jq`;
 - Node with npm, and the Playwright browser of the `@playwright/test`
   version in `example-notes/package.json` (the
   `mcr.microsoft.com/playwright` image of that version has both);
