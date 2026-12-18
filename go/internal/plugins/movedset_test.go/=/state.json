@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/movedset_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T01:17:17.984257808Z",
+  "seconds": 0.47,
+  "recorded": true,
+  "cpu_seconds": 0.8507249999997839,
+  "cpu_wall": 0.71059051,
+  "cpu_stall": 0.04210000000000491,
+  "peak_mb": 336
+}

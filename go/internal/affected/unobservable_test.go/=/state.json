@@ -1,0 +1,11 @@
+{
+  "label": "internal/affected/unobservable_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T01:17:17.965837852Z",
+  "seconds": 0.192849243,
+  "recorded": true,
+  "cpu_seconds": 0.36057900000002974,
+  "cpu_wall": 0.192849243,
+  "cpu_stall": 0.0025159999999999627,
+  "peak_mb": 194
+}

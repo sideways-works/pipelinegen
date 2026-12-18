@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/inimage_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T01:17:17.972760377Z",
+  "seconds": 0.09000000000000001,
+  "recorded": true,
+  "cpu_seconds": 0.6365789999999834,
+  "cpu_wall": 0.469574789,
+  "cpu_stall": 0.009187999999998198,
+  "peak_mb": 241
+}

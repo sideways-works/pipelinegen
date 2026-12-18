@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/grow_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T01:17:17.984178081Z",
+  "seconds": 1.93,
+  "recorded": true,
+  "cpu_seconds": 2.5703119999998307,
+  "cpu_wall": 2.207285507,
+  "cpu_stall": 0.18124800000001073,
+  "peak_mb": 363
+}
