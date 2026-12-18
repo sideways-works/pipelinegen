@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/entry_equiv_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T08:58:08.99593605Z",
+  "seconds": 0.51,
+  "recorded": true,
+  "cpu_seconds": 1.1730019999999968,
+  "cpu_wall": 0.885120869,
+  "cpu_stall": 0.03961800000000082,
+  "peak_mb": 352
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/anchors_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T08:58:08.993962145Z",
+  "seconds": 49.55,
+  "recorded": true,
+  "cpu_seconds": 119.350752,
+  "cpu_wall": 50.88221575,
+  "cpu_stall": 7.0782050000000005,
+  "peak_mb": 1457
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/planrace_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T08:58:08.99840658Z",
+  "seconds": 0.52,
+  "recorded": true,
+  "cpu_seconds": 1.337056000000075,
+  "cpu_wall": 0.871251177,
+  "cpu_stall": 0.012504000000006954,
+  "peak_mb": 359
+}
