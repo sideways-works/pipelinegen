@@ -127,6 +127,12 @@ type Plugin struct {
 	With []Plugin `json:"-" yaml:"with,omitempty"`
 }
 
+// RequiredGenerates is a generates link a suite requires: Rows written by By, which its setup runs.
+type RequiredGenerates struct {
+	Rows string `yaml:"rows"`
+	By   string `yaml:"by"`
+}
+
 // Fills tells whether the local commands fill the plugin's caches.
 func (p Plugin) Fills() bool { return p.Fill == nil || *p.Fill }
 
@@ -592,8 +598,12 @@ type Suite struct {
 	Narrowing   int               `yaml:"narrowing"`
 	Sample      int               `yaml:"sample"`
 	SampleOn    []string          `yaml:"sample_on"`
-	Bind        string            `yaml:"bind"`
-	Parallel    int               `yaml:"parallel"`
+	// RequiresGenerates are rows the suite's setup must keep writing through the named code while
+	// seed-writes is on: data a repository binds only through such a link would otherwise lose its
+	// readers without a word when the link goes (SQL no longer constant, plugins out of step).
+	RequiresGenerates []RequiredGenerates `yaml:"requires_generates"`
+	Bind              string              `yaml:"bind"`
+	Parallel          int                 `yaml:"parallel"`
 	// Batches is how many batches a job deals the slices into (default Parallel), all run at
 	// once: more, smaller batches lose less unflushed work when a worker goes away.
 	Batches int `yaml:"batches"`

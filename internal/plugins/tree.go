@@ -67,7 +67,7 @@ func (s *Set) Tree(ctx context.Context, root, commit string, level int) (*deps.T
 		return nil, err
 	}
 
-	t.Links, t.Generates = splitGenerates(t, t.Links)
+	s.generates(g, t)
 
 	if t.Typed, t.TypedRuledOut, err = s.inForce(typed, level); err != nil {
 		return nil, err
@@ -622,9 +622,20 @@ func dangling(t *deps.Tree, id string) bool {
 	return !ok && !strings.HasPrefix(id, "file:") && !plugin.CoreOwned(id)
 }
 
-// splitGenerates takes the generates links out of plain links. One to a unit no plugin describes
-// is dropped, not bound wide: such a link only adds to what a change selects, so without it the
-// code binds as it would with none.
+// generates moves a tree's generates links out of its plain links, and names those dropped.
+func (s *Set) generates(g *gather, t *deps.Tree) {
+	t.Links, t.Generates = splitGenerates(t, t.Links)
+
+	for _, ln := range t.GeneratesDropped {
+		s.warnf("plugin %s: a generates link from %s to %s, which no plugin describes: dropped, so readers of those rows bind that code only through the sample",
+			g.linkBy[[2]string{ln.From, ln.To}], ln.From, ln.To)
+	}
+}
+
+// splitGenerates takes the generates links out of plain links: those that name rows into
+// Generates, those that say their code writes through SQL nobody could read into UnreadWrites.
+// One to a unit no plugin describes is dropped into GeneratesDropped, not bound wide: such a link
+// only adds to what a change selects, so without it the code binds as it would with none.
 func splitGenerates(t *deps.Tree, links []plugin.Link) (rest, generates []plugin.Link) { //nolint:nonamedreturns // two lists of one type
 	rest = links[:0:0]
 
@@ -632,10 +643,17 @@ func splitGenerates(t *deps.Tree, links []plugin.Link) (rest, generates []plugin
 		switch {
 		case ln.Kind != plugin.LinkGenerates:
 			rest = append(rest, ln)
-		case !dangling(t, ln.To):
+		case dangling(t, ln.To):
+			t.GeneratesDropped = append(t.GeneratesDropped, ln)
+		case ln.From == plugin.GeneratesUnread:
+			t.UnreadWrites = append(t.UnreadWrites, ln.To)
+		default:
 			generates = append(generates, ln)
 		}
 	}
+
+	slices.Sort(t.UnreadWrites)
+	t.UnreadWrites = slices.Compact(t.UnreadWrites)
 
 	return rest, generates
 }

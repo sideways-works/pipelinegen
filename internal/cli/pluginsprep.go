@@ -58,6 +58,10 @@ func pluginsPrepare(cfg *config.Config, l recording.Lists, marks lists.Marks, bz
 			bs = append(bs, more...)
 		}
 
+		if err := seedWrites(cfg, set, level, t, bs); err != nil {
+			return "", err
+		}
+
 		var walked []plugins.BindSlice
 
 		if walk != nil {

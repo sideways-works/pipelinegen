@@ -707,7 +707,11 @@ its `describe` answer.
   the suite that read the rows, besides the sample.
   Code that writes rows while slices run binds through the slices that ran
   it, so a link to it holds nothing. Code whose SQL is built at run time has
-  no link and stays with the sample.
+  no link and stays with the sample; the plan names such setup code, and
+  every link dropped for a unit no sbom lists. Data a repository binds only
+  through one link (embedded files a seed writes into a table) is named in
+  the suite's `requires_generates`, so losing that link fails the plan
+  instead of leaving the readers to the sample.
 - **sample-bound** (the core): coverage sees functions, so a type, a
   constant or a variable that every slice binds through code they all ran is
   still each slice's, and a change to it selects the whole suite. With this

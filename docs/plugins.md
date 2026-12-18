@@ -950,7 +950,13 @@ core reads apart: a link binds a suite's readers only when that suite's setup ra
 producer (its `_setup` list), while the narrowing `seed-writes` is on, and it carries
 on to the code the producer called during the setup. A `generates` link to
 a unit no sbom lists is dropped. Other links to such a unit bind wide, but
-a `generates` link only adds to what a change selects. Any other kind is a plain link.
+a `generates` link only adds to what a change selects. A plugin that finds code
+writing rows through SQL it can't read (built at run time) says so with a
+`generates` link from `node:generates:unread` to that code. Neither kind
+binds anything, so a plan's warnings name every dropped link, and every such
+code a suite's setup runs: readers of the rows it writes then bind it only
+through the sample. A suite's `requires_generates` turns a link it relies on
+into a check, so a plan fails when the link is gone. Any other kind is a plain link.
 A kind that spells a known one differently (`Uses`, `dependents_only`)
 fails the plan: as a plain link it would be followed further than the
 plugin meant.

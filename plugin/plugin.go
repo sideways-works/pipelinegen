@@ -277,6 +277,11 @@ const (
 	LinkGenerates = "generates"
 )
 
+// GeneratesUnread is the from end of a generates link that says its code
+// writes rows through SQL the plugin couldn't read (built at run time): no
+// rows are named, and the core reports such code where a setup ran it.
+const GeneratesUnread = NodePrefix + "generates:unread"
+
 // The typed link kinds: how far a link carries when the graph is walked
 // outward from what changed.
 const (
