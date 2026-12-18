@@ -1,0 +1,11 @@
+{
+  "label": "internal/graph/spec_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T12:35:31.064950939Z",
+  "seconds": 1,
+  "recorded": true,
+  "cpu_seconds": 1.5399919999999838,
+  "cpu_wall": 1.230342379,
+  "cpu_stall": 0.02411299999999983,
+  "peak_mb": 430
+}

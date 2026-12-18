@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/openbase_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T12:11:26.714734745Z",
+  "seconds": 0.27,
+  "recorded": true,
+  "cpu_seconds": 0.880594000000201,
+  "cpu_wall": 0.736372694,
+  "cpu_stall": 0.039751999999992904,
+  "peak_mb": 345
+}

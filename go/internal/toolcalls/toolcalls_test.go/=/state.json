@@ -1,0 +1,11 @@
+{
+  "label": "internal/toolcalls/toolcalls_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T14:48:02.821982114Z",
+  "seconds": 0.803013461,
+  "recorded": true,
+  "cpu_seconds": 1.8734470000003967,
+  "cpu_wall": 0.803013461,
+  "cpu_stall": 0.02331799999998907,
+  "peak_mb": 669
+}

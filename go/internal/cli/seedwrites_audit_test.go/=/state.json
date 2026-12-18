@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/seedwrites_audit_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T12:04:25.143162769Z",
+  "seconds": 0.373274236,
+  "recorded": true,
+  "cpu_seconds": 0.5205650000000333,
+  "cpu_wall": 0.373274236,
+  "cpu_stall": 0.010728000000000293,
+  "peak_mb": 489
+}

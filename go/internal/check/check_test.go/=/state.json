@@ -1,0 +1,11 @@
+{
+  "label": "internal/check/check_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T12:04:24.289363611Z",
+  "seconds": 2.04,
+  "recorded": true,
+  "cpu_seconds": 6.772458,
+  "cpu_wall": 4.215883095,
+  "cpu_stall": 0.3073119999999996,
+  "peak_mb": 420
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/kit/tasks_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T12:11:26.720583857Z",
+  "seconds": 0.21000000000000002,
+  "recorded": true,
+  "cpu_seconds": 0.6067880000000514,
+  "cpu_wall": 0.591484219,
+  "cpu_stall": 0.06552200000001562,
+  "peak_mb": 416
+}

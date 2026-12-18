@@ -1,0 +1,11 @@
+{
+  "label": "plugin/render_test.go",
+  "state": "passed",
+  "updated": "2026-12-18T12:35:31.066917484Z",
+  "seconds": 0.330085005,
+  "recorded": true,
+  "cpu_seconds": 0.3540020000000368,
+  "cpu_wall": 0.330085005,
+  "cpu_stall": 0.0851729999999975,
+  "peak_mb": 623
+}
