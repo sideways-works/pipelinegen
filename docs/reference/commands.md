@@ -486,6 +486,21 @@ full main 4f1c2a9e07b3: the round ended by hand before its plan
 | `--run` | none | The run, by its name in the config. Required. |
 | `--commit` | none | The run's commit, in full or its first 12 characters. Required. |
 | `--change` | the run's branch | The change, for a run of changes (`pr-12`). |
+| `--trigger` | none | A stopped build's step: end the run of the build's checkout here, in place of `--commit` and `--change`, with this checkout's config. |
+| `--fetch` | none | With `--trigger`, a step with no checkout: fetch piperun's `$PIPERUN_COMMIT` (and `$PIPERUN_CHANGE_BASE_SHA`) from this https remote into `--trigger` first, as `deal` does. |
+
+A runner whose CI system runs a step once a build is stopped, piperun's
+`hooks.stopped`, ends the build's run there with `--trigger`: the run is
+the one `plan` named from the same checkout and piperun's
+`PIPERUN_CHANGE_*`, so a continuous run's next build stops waiting for a
+stopped round, and the slices that didn't run say "the run's build was
+stopped before it ended". A build stopped before it recorded anything has
+nothing to end, and the step passes; ending a run again leaves it as it is.
+
+```
+$ pipelinegen end --run full --trigger .
+full main 9a0e51c2d4f8: suite e2e ended as its build was stopped
+```
 
 ## `pipelinegen replan`
 

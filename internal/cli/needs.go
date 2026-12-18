@@ -18,6 +18,9 @@ var stepNeeds = map[string]toolcalls.Command{
 	"tree": {Needs: toolcalls.Needs{ConfigFrom: flagTrigger, Token: toolcalls.TokenRequired}},
 	// runDeal reads the config from --trigger (dealSuite), the plan ref and the run's refs.
 	"deal": {Needs: toolcalls.Needs{ConfigFrom: flagTrigger, Token: toolcalls.TokenRequired}},
+	// runEnd reads the config from --trigger when it is given (endStopped), the plan ref and the run's refs,
+	// and posts statuses.
+	cmdEnd: {Needs: toolcalls.Needs{ConfigFrom: flagTrigger, Token: toolcalls.TokenRequired}},
 	// runTested reads the config from --trigger and nothing remote.
 	"tested": {Needs: toolcalls.Needs{ConfigFrom: flagTrigger}},
 	// runTrain reads the trusted config from --root, the train's state and runs, lists and closes pull

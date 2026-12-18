@@ -52,7 +52,7 @@ func commands() []command {
 		{sliceCommand, "report a slice of the running batch: start <name>, end <name>", runSlice},
 		{"lock", lockSummary, runLock},
 		{"unlock", lockSummary, runUnlock},
-		{"end", "end a run of a change by hand, such as a continuous run's round whose build is gone: --run <run> --commit <commit> [--change <change>]", runEnd},
+		{cmdEnd, "end a run of a change by hand, such as a continuous run's round whose build is gone: --run <run> --commit <commit> [--change <change>]; or a stopped build's run: --run <run> --trigger <checkout> [--fetch <remote>]", runEnd},
 		{"replan", "forget a proposed change's ended run at one head, so it is planned afresh: --run <run> --change <change> --commit <commit>", runReplan},
 		{"also-to", "post a pull request run's comment to more pull requests", runAlsoTo},
 		{"lists", "attach a run's recordings to a branch commit, or show a commit's lists: attach, show", runLists},
