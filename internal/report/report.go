@@ -458,6 +458,24 @@ func (sl Slice) ShortOfMemory() bool {
 	return sl.State == NotRun && len(sl.Failures) > 0 && sl.Failures[0].Test == MemoryTest
 }
 
+// StoppedBatch says a slice never ran because its batch stopped first, for the reason its tail
+// gives, rather than because the batch's setup failed.
+func (sl Slice) StoppedBatch() bool {
+	return sl.State == NotRun && !sl.ShortOfMemory() && len(sl.Failures) > 0 && sl.Failures[0].Tail != notRun.Tail
+}
+
+func (s Suite) stoppedBatches() int {
+	n := 0
+
+	for _, sl := range s.Slices {
+		if sl.StoppedBatch() {
+			n++
+		}
+	}
+
+	return n
+}
+
 func (s Suite) shortOfMemory() int {
 	n := 0
 
@@ -636,7 +654,7 @@ func (s Suite) status() (state, description string) {
 			description += fmt.Sprintf(", %d untouched", c[Untouched])
 		}
 	case c[Errored]+c[NotRun] > 0:
-		state, description = statusError, erroredText(c, s.shortOfMemory(), ran, total)
+		state, description = statusError, erroredText(c, s.shortOfMemory(), s.stoppedBatches(), ran, total)
 	case c[Failed] > 0:
 		state = statusFailure
 		description = fmt.Sprintf("%d of %d slices ran, %d failed (%s)", ran, total, c[Failed], plural(s.failedTests(), "test"))
@@ -807,11 +825,15 @@ func (r Run) Sorted() Run {
 	return out
 }
 
-func erroredText(c map[State]int, short, ran, total int) string {
+func erroredText(c map[State]int, short, stopped, ran, total int) string {
 	description := fmt.Sprintf("%d of %d slices ran", ran-c[NotRun], total)
 
-	if n := c[NotRun] - short; n > 0 {
+	if n := c[NotRun] - short - stopped; n > 0 {
 		description += fmt.Sprintf(", %d not run (a batch's setup failed)", n)
+	}
+
+	if stopped > 0 {
+		description += fmt.Sprintf(", %d not run (their batch stopped)", stopped)
 	}
 
 	if short > 0 {

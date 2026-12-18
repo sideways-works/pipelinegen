@@ -2,6 +2,7 @@ package report
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -93,5 +94,21 @@ func TestASuitesEndSaysWhyItsSlicesNeverReported(t *testing.T) {
 
 	if st, f := failureOf(t, plain, "e2e.orders"); st != Errored || f != noResult {
 		t.Fatalf("without one: %s %+v", st, f)
+	}
+}
+
+func TestTheCommentSaysWhyEachBatchStopped(t *testing.T) {
+	stop := func(why string) Slice {
+		return Slice{State: NotRun, Failures: []Failure{{Test: notRun.Test, Tail: why}}}
+	}
+
+	s := Suite{Name: "e2e", Slices: []Slice{
+		stop("batch 0 stopped"), stop("batch 1 stopped"), stop("batch 0 stopped"),
+		{State: NotRun, Failures: []Failure{notRun}},
+	}}
+
+	want := []notRunGroup{{1, notRun.Tail}, {2, "batch 0 stopped"}, {1, "batch 1 stopped"}}
+	if got := notRunGroups(s); !slices.Equal(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
 	}
 }

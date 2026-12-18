@@ -44,6 +44,12 @@ func TestStatus(t *testing.T) {
 		}}, "failure", "2 of 2 slices ran, 2 failed (4 tests)"},
 		{Suite{Slices: []Slice{{State: Errored}, {State: Failed}}}, "error", "2 of 2 slices ran, 1 errored, 1 failed"},
 		{Suite{Slices: []Slice{{State: NotRun}, {State: NotRun}, {State: Failed}}, Untouched: []string{"c"}}, "error", "1 of 4 slices ran, 2 not run (a batch's setup failed), 1 failed"},
+		// a batch stopped before its first slice is no setup that failed
+		{Suite{Slices: []Slice{
+			{State: NotRun, Failures: []Failure{notRun}},
+			{State: NotRun, Failures: []Failure{{Test: notRun.Test, Tail: "batch 1 stopped before its first slice started"}}},
+			{State: NotRun, Failures: []Failure{{Test: notRun.Test, Tail: "batch 2 stopped before its first slice started"}}},
+		}}, "error", "0 of 3 slices ran, 1 not run (a batch's setup failed), 2 not run (their batch stopped)"},
 		{Suite{Untouched: []string{"a", "b"}}, "success", "nothing selected, 2 untouched"},
 		// a suite another run's stands for says where it ran
 		{Suite{Slices: []Slice{{State: Passed}, {State: Passed}}, RanIn: "train train-3"}, "success", "ran in train train-3: 2 of 2 slices ran, all passed"},

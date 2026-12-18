@@ -827,10 +827,12 @@ type notRunGroup struct {
 	why string
 }
 
-// notRunGroups says a suite's slices not run by cause: a setup that failed, and the worker short of
-// memory with the first such batch's reading.
+// notRunGroups says a suite's slices not run by cause: a setup that failed, each reason a batch
+// stopped for, and the worker short of memory with the first such batch's reading.
 func notRunGroups(s Suite) []notRunGroup {
-	var setup, short notRunGroup
+	setup, short := notRunGroup{why: notRun.Tail}, notRunGroup{}
+
+	var stopped []notRunGroup
 
 	for _, sl := range s.Slices {
 		switch {
@@ -839,16 +841,22 @@ func notRunGroups(s Suite) []notRunGroup {
 			if short.why == "" {
 				short.why = sl.Failures[0].Tail
 			}
+		case sl.StoppedBatch():
+			why := sl.Failures[0].Tail
+
+			if i := slices.IndexFunc(stopped, func(g notRunGroup) bool { return g.why == why }); i >= 0 {
+				stopped[i].n++
+			} else {
+				stopped = append(stopped, notRunGroup{n: 1, why: why})
+			}
 		case sl.State == NotRun:
 			setup.n++
 		}
 	}
 
-	setup.why = notRun.Tail
-
 	var out []notRunGroup
 
-	for _, g := range []notRunGroup{setup, short} {
+	for _, g := range append(append([]notRunGroup{setup}, stopped...), short) {
 		if g.n > 0 {
 			out = append(out, g)
 		}
