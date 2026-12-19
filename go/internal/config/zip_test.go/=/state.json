@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/zip_test.go",
+  "state": "passed",
+  "updated": "2026-12-19T00:39:33.049042265Z",
+  "seconds": 0.02,
+  "recorded": true,
+  "cpu_seconds": 0.3349149999999099,
+  "cpu_wall": 0.202724292,
+  "cpu_stall": 0.009162000000003445,
+  "peak_mb": 246
+}

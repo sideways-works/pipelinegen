@@ -1,0 +1,11 @@
+{
+  "label": "internal/runs/fetched_test.go",
+  "state": "passed",
+  "updated": "2026-12-19T00:39:33.057922927Z",
+  "seconds": 0.27,
+  "recorded": true,
+  "cpu_seconds": 0.5464179999999033,
+  "cpu_wall": 0.477136096,
+  "cpu_stall": 0.023378999999977168,
+  "peak_mb": 448
+}

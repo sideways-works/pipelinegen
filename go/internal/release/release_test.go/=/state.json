@@ -1,0 +1,18 @@
+{
+  "label": "internal/release/release_test.go",
+  "state": "failed",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/nightly-go",
+  "updated": "2026-12-19T00:39:33.055260508Z",
+  "failures": [
+    {
+      "test": "TestTheToolsNoticeIsWhatItsReleaseLinks",
+      "tail": "        Copyright 2011-2016 Canonical Ltd.\n        \n        Licensed under the Apache License, Version 2.0 (the \"License\");\n        you may not use this file except in compliance with the License.\n        You may obtain a copy of the License at\n        \n            http://www.apache.org/licenses/LICENSE-2.0\n        \n        Unless required by applicable law or agreed to in writing, software\n        distributed under the License is distributed on an \"AS IS\" BASIS,\n        WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n        See the License for the specific language governing permissions and\n        limitations under the License.\n        \n--- FAIL: TestTheToolsNoticeIsWhatItsReleaseLinks (1.25s)"
+    }
+  ],
+  "seconds": 1.49,
+  "recorded": true,
+  "cpu_seconds": 7.155034999999771,
+  "cpu_wall": 3.278564102,
+  "cpu_stall": 0.4006910000000232,
+  "peak_mb": 533
+}

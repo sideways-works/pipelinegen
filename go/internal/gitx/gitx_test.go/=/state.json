@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitx/gitx_test.go",
+  "state": "passed",
+  "updated": "2026-12-19T00:39:33.051859046Z",
+  "seconds": 0.28,
+  "recorded": true,
+  "cpu_seconds": 1.690407999999934,
+  "cpu_wall": 1.037603102,
+  "cpu_stall": 0.030935999999996966,
+  "peak_mb": 299
+}
