@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/suitebegan_test.go",
+  "state": "passed",
+  "updated": "2026-12-19T01:05:36.518360475Z",
+  "seconds": 4.64,
+  "recorded": true,
+  "cpu_seconds": 5.513870999999881,
+  "cpu_wall": 4.958173988,
+  "cpu_stall": 0.09178699999999651,
+  "peak_mb": 279
+}

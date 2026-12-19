@@ -1,0 +1,11 @@
+{
+  "label": "internal/affected/cachelock_test.go",
+  "state": "passed",
+  "updated": "2026-12-19T01:05:36.490466391Z",
+  "seconds": 0.2,
+  "recorded": true,
+  "cpu_seconds": 32.227502000000015,
+  "cpu_wall": 9.843828303,
+  "cpu_stall": 1.2113379999999996,
+  "peak_mb": 423
+}

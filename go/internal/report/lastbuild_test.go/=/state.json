@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/lastbuild_test.go",
+  "state": "passed",
+  "updated": "2026-12-19T00:39:33.055902895Z",
+  "seconds": 3.5300000000000002,
+  "recorded": true,
+  "cpu_seconds": 5.978394000000208,
+  "cpu_wall": 5.992552471,
+  "cpu_stall": 0.19615799999999695,
+  "peak_mb": 436
+}

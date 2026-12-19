@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/description_test.go",
+  "state": "passed",
+  "updated": "2026-12-19T01:05:36.532953059Z",
+  "seconds": 0.262106118,
+  "recorded": true,
+  "cpu_seconds": 0.4131660000002739,
+  "cpu_wall": 0.262106118,
+  "cpu_stall": 0.006246000000004415,
+  "peak_mb": 358
+}
