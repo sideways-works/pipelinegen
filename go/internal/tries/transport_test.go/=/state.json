@@ -1,0 +1,11 @@
+{
+  "label": "internal/tries/transport_test.go",
+  "state": "passed",
+  "updated": "2026-12-19T00:57:41.857290209Z",
+  "seconds": 0.969650986,
+  "recorded": true,
+  "cpu_seconds": 1.9228800000000774,
+  "cpu_wall": 0.969650986,
+  "cpu_stall": 0.036240999999989754,
+  "peak_mb": 429
+}
