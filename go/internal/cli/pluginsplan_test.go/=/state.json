@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/pluginsplan_test.go",
+  "state": "passed",
+  "updated": "2026-12-19T00:34:21.152872968Z",
+  "seconds": 247.82000000000002,
+  "recorded": true,
+  "cpu_seconds": 370.1138169999999,
+  "cpu_wall": 69.162535929,
+  "cpu_stall": 13.701911999999993,
+  "peak_mb": 3863
+}
