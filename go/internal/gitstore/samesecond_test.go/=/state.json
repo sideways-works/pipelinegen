@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitstore/samesecond_test.go",
+  "state": "passed",
+  "updated": "2026-12-19T01:05:36.525022896Z",
+  "seconds": 0.03,
+  "recorded": true,
+  "cpu_seconds": 1.3891849999999977,
+  "cpu_wall": 2.048433232,
+  "cpu_stall": 0.2724789999999899,
+  "peak_mb": 299
+}
