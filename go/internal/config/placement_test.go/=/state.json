@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/placement_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T15:01:58.582662293Z",
+  "seconds": 0.222261503,
+  "recorded": true,
+  "cpu_seconds": 0.34151999999994587,
+  "cpu_wall": 0.222261503,
+  "cpu_stall": 0.02211099999999533,
+  "peak_mb": 235
+}
