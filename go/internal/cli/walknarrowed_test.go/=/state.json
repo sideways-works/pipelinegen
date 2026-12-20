@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/walknarrowed_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T18:19:34.98536491Z",
+  "seconds": 0.549700968,
+  "recorded": true,
+  "cpu_seconds": 0.6105980000002091,
+  "cpu_wall": 0.549700968,
+  "cpu_stall": 0.09383500000001277,
+  "peak_mb": 128
+}

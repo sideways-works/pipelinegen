@@ -1,0 +1,11 @@
+{
+  "label": "internal/releasetest/patch_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T18:19:34.99148956Z",
+  "seconds": 9.04,
+  "recorded": true,
+  "cpu_seconds": 10.835014000000228,
+  "cpu_wall": 10.650085438,
+  "cpu_stall": 1.7174320000000307,
+  "peak_mb": 365
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/reuse_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T17:43:02.860698575Z",
+  "seconds": 3.3,
+  "recorded": true,
+  "cpu_seconds": 5.159322999999858,
+  "cpu_wall": 5.172687316,
+  "cpu_stall": 0.2664749999999998,
+  "peak_mb": 600
+}

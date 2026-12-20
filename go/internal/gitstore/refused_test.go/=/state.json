@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitstore/refused_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T17:43:02.84515294Z",
+  "seconds": 4.93,
+  "recorded": true,
+  "cpu_seconds": 8.985524000000169,
+  "cpu_wall": 12.185046452,
+  "cpu_stall": 0.3019220000000047,
+  "peak_mb": 441
+}

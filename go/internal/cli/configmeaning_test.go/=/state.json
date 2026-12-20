@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/configmeaning_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T17:40:19.48993071Z",
+  "seconds": 43.4,
+  "recorded": true,
+  "cpu_seconds": 106.20621599999998,
+  "cpu_wall": 44.253315519,
+  "cpu_stall": 2.9254180000000005,
+  "peak_mb": 1198
+}

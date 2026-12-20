@@ -1,0 +1,11 @@
+{
+  "label": "internal/recording/lists_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T18:19:34.991393662Z",
+  "seconds": 1.212289877,
+  "recorded": true,
+  "cpu_seconds": 1.6069569999999658,
+  "cpu_wall": 1.212289877,
+  "cpu_stall": 0.2988429999999198,
+  "peak_mb": 243
+}

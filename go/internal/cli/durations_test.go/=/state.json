@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/durations_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T17:40:19.490497397Z",
+  "seconds": 0.63,
+  "recorded": true,
+  "cpu_seconds": 1.1590760000000273,
+  "cpu_wall": 0.996038764,
+  "cpu_stall": 0.028075000000001182,
+  "peak_mb": 363
+}

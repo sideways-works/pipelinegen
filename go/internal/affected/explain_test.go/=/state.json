@@ -1,0 +1,11 @@
+{
+  "label": "internal/affected/explain_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T17:43:02.817757556Z",
+  "seconds": 0.497369547,
+  "recorded": true,
+  "cpu_seconds": 0.48481600000000036,
+  "cpu_wall": 0.497369547,
+  "cpu_stall": 0.05794900000000003,
+  "peak_mb": 229
+}
