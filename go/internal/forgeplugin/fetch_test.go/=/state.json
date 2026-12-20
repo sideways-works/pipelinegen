@@ -1,0 +1,11 @@
+{
+  "label": "internal/forgeplugin/fetch_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T17:37:31.862812651Z",
+  "seconds": 0.44748822,
+  "recorded": true,
+  "cpu_seconds": 0.711746999999832,
+  "cpu_wall": 0.44748822,
+  "cpu_stall": 0.017708999999996422,
+  "peak_mb": 392
+}

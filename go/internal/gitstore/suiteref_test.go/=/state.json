@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitstore/suiteref_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T17:37:31.862975286Z",
+  "seconds": 0.04,
+  "recorded": true,
+  "cpu_seconds": 3.842337000000043,
+  "cpu_wall": 3.324297343,
+  "cpu_stall": 0.1885429999999957,
+  "peak_mb": 420
+}
