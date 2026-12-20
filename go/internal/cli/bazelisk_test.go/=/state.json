@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/bazelisk_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T14:53:36.961124868Z",
+  "seconds": 0.314432067,
+  "recorded": true,
+  "cpu_seconds": 0.4931349999999952,
+  "cpu_wall": 0.314432067,
+  "cpu_stall": 0.00180599999999842,
+  "peak_mb": 223
+}
