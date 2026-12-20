@@ -6,6 +6,8 @@ import (
 )
 
 func TestALevelTheConfigSetShowsInThePlanAndTheAlarm(t *testing.T) {
+	t.Parallel()
+
 	set := NarrowingSet{Name: "fields", OffAt: 4, Declared: 2, By: "plugin go", Note: "every field read through reflection is declared"}
 
 	r := Run{Name: "pr", Commit: "0123456789ab", Narrowings: []NarrowingSet{set}, Suites: []Suite{{

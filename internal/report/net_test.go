@@ -11,6 +11,8 @@ import (
 )
 
 func TestSampledRunsSayItAndNeverLookFull(t *testing.T) {
+	t.Parallel()
+
 	r := Run{Name: "pr", Commit: "c", Suites: []Suite{{
 		Name: "e2e", Untouched: make([]string, 235),
 		Slices: []Slice{{Name: "e2e/a.spec.ts", State: Passed}},
@@ -35,6 +37,8 @@ func TestSampledRunsSayItAndNeverLookFull(t *testing.T) {
 }
 
 func TestANightlyTracesFailuresToNarrowedChanges(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 	gh := newFake()
@@ -164,6 +168,8 @@ func TestANightlyTracesFailuresToNarrowedChanges(t *testing.T) {
 }
 
 func TestANightlyTracesFailuresToPullRequestsThatLanded(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 	gh := newFake()
@@ -273,6 +279,8 @@ func TestANightlyTracesFailuresToPullRequestsThatLanded(t *testing.T) {
 }
 
 func TestASliceSeveralNarrowingsLeftOutCountsOnce(t *testing.T) {
+	t.Parallel()
+
 	r := Run{Name: "pr", Commit: "c", Suites: []Suite{{
 		Name: "go", Slices: []Slice{{Name: "a_test.go", State: Passed}},
 		Narrowed: []Narrowed{
@@ -310,6 +318,8 @@ func TestASliceSeveralNarrowingsLeftOutCountsOnce(t *testing.T) {
 }
 
 func TestASliceThatNeverRanTracesToNoNarrowing(t *testing.T) {
+	t.Parallel()
+
 	run := Run{Suites: []Suite{{Name: "it", Slices: []Slice{
 		{Name: "a_test.go", State: NotRun}, {Name: "b_test.go", State: Failed}, {Name: "c_test.go", State: Errored}, {Name: "d_test.go", State: Passed},
 	}}}}
@@ -321,6 +331,8 @@ func TestASliceThatNeverRanTracesToNoNarrowing(t *testing.T) {
 }
 
 func TestFailuresOnlyANarrowingNoLevelSwitchesOffLeftOutAdviseNoLevel(t *testing.T) {
+	t.Parallel()
+
 	net := &Net{Alarm: 1, Traces: []Trace{
 		{Suite: "it", Slice: "a_test.go", Run: "main", Commit: "c1", Kind: "sampled", Narrowing: "sample_on"},
 		{Suite: "it", Slice: "b_test.go", Run: "main", Commit: "c1", Kind: "sampled", Narrowing: "sample_on"},

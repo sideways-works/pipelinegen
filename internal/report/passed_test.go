@@ -12,6 +12,8 @@ import (
 )
 
 func TestPassesAreTheNewestWithTestsRun(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	s := testStore(t, bareRemote(t))
 

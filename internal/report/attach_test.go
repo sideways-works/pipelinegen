@@ -108,6 +108,8 @@ func branchRun(t *testing.T) (*Reporter, *fakeGitHub, []string) {
 }
 
 func TestAPassedBranchRunAttachesItsLists(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, gh, commits := branchRun(t)
 
@@ -150,6 +152,8 @@ func TestAPassedBranchRunAttachesItsLists(t *testing.T) {
 }
 
 func TestAFailedAttachIsNeverGreen(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, gh, _ := branchRun(t)
 	r.Checkout = filepath.Join(t.TempDir(), "nothing")
@@ -169,6 +173,8 @@ func TestAFailedAttachIsNeverGreen(t *testing.T) {
 }
 
 func TestPullRequestRunsAttachNothing(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, commits := branchRun(t)
 	r.Config.Runs["nightly"] = config.Run{Trigger: config.Trigger{PullRequests: &config.PullRequests{Base: "main"}}, Record: true}
@@ -187,6 +193,8 @@ func TestPullRequestRunsAttachNothing(t *testing.T) {
 }
 
 func TestASuiteEndThatCannotBeRecordedSaysSo(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, gh, _ := branchRun(t)
 

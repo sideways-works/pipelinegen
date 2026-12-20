@@ -7,6 +7,8 @@ import (
 // A step's peaks are kept by step, the last PeaksKept, one per commit (the last told), apart from any
 // suite's.
 func TestAStepKeepsItsOwnRecentPeaks(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	s := testStore(t, bareRemote(t))
 

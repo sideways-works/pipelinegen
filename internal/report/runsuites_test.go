@@ -33,6 +33,8 @@ func coveringGo(r *Reporter) *int {
 }
 
 func TestAPlanOfEverySuiteCountsTheRunsOwn(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "list")
@@ -105,6 +107,8 @@ func mapValues[K comparable, V any](m map[K]V) []V {
 }
 
 func TestARunWhoseSuitesNothingReachesSucceeds(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "list")
@@ -139,6 +143,8 @@ func TestARunWhoseSuitesNothingReachesSucceeds(t *testing.T) {
 }
 
 func TestABranchRunOfSomeSuitesAttachesItsLists(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, commits := branchRun(t)
 	told := coveringGo(r)

@@ -7,6 +7,8 @@ import (
 )
 
 func TestASlicesUseAddsItsPartsAndKeepsItsPeak(t *testing.T) {
+	t.Parallel()
+
 	var ss sliceSum
 
 	ss.addUse(eventStart, &Use{CPU: 10, Peak: 100, Room: 9000})
@@ -27,6 +29,8 @@ func TestASlicesUseAddsItsPartsAndKeepsItsPeak(t *testing.T) {
 }
 
 func TestAKillUnderPressureCrashesASliceAndAnOrdinaryFailureDoesnt(t *testing.T) {
+	t.Parallel()
+
 	killed := Failure{Test: "checkout", Tail: "worker process exited unexpectedly (signal: SIGKILL)"}
 
 	sf := StateFile{State: Failed, Failures: []Failure{killed}}
@@ -56,6 +60,8 @@ func TestAKillUnderPressureCrashesASliceAndAnOrdinaryFailureDoesnt(t *testing.T)
 // A slice's cores are its CPU over the time the CPU was read over, not over a driver's own, shorter,
 // measure of the slice: a bundle's compile is in the one and not the other.
 func TestASlicesCoresAreItsCPUOverTheTimeItWasReadOver(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		name string
 		sf   StateFile
@@ -82,6 +88,8 @@ func TestASlicesCoresAreItsCPUOverTheTimeItWasReadOver(t *testing.T) {
 // A slice that waited for a core much of its time kept busy what other batches left it: its cores say
 // nothing of what it needs, unless it kept most of the machine busy itself.
 func TestAStarvedSlicesCoresAreUnknown(t *testing.T) {
+	t.Parallel()
+
 	machine := float64(runtime.NumCPU())
 
 	for _, tc := range []struct {

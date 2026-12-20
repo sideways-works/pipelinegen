@@ -9,6 +9,8 @@ import (
 )
 
 func TestARunTakesThePassesOfAnotherRunAtTheSameTree(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 
@@ -140,6 +142,8 @@ func TestARunTakesThePassesOfAnotherRunAtTheSameTree(t *testing.T) {
 }
 
 func TestATreeMarkNeedsATreeID(t *testing.T) {
+	t.Parallel()
+
 	s := testStore(t, bareRemote(t))
 	id := ID{Run: "main", Change: "main", Commit: strings.Repeat("b", 40)}
 

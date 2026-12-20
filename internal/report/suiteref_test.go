@@ -23,6 +23,8 @@ func remoteRefNames(t *testing.T, remote string) []string {
 }
 
 func TestOnlyTheLastSuitesEndMovesTheRunsRefsTogether(t *testing.T) {
+	t.Parallel()
+
 	if storetest.OnBranch {
 		t.Skip("a suite's own ref is the refs store's layout")
 	}
@@ -71,6 +73,8 @@ func TestOnlyTheLastSuitesEndMovesTheRunsRefsTogether(t *testing.T) {
 }
 
 func TestAnInterruptedRoundsSuiteRefGoesWithTheSweep(t *testing.T) {
+	t.Parallel()
+
 	if storetest.OnBranch {
 		t.Skip("a suite's own ref is the refs store's layout")
 	}

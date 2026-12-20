@@ -54,6 +54,8 @@ func build(t *testing.T, r *Reporter, checkout, orders string) bool {
 }
 
 func TestTheSamePlanBuiltTwiceIsARerun(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 	gh := newFake()
@@ -94,6 +96,8 @@ func TestTheSamePlanBuiltTwiceIsARerun(t *testing.T) {
 }
 
 func TestTwoBuildsOfOnePlanSideBySide(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 	gh := newFake()

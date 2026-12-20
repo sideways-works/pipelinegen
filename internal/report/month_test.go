@@ -590,6 +590,8 @@ func (n dayNumbers) String() string {
 // own: PIPELINEGEN_TEST_MONTH=small runs it at the gate's size, adopter at a large adopter's, printing the
 // numbers.
 func TestAMonthOfRunsStaysBounded(t *testing.T) {
+	t.Parallel()
+
 	if storetest.OnBranch {
 		t.Skip("the month measures the refs store")
 	}

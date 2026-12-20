@@ -60,6 +60,8 @@ func endedWith(t *testing.T, allow bool, result string) (StateFile, recording.Re
 }
 
 func TestTestsThatRanAndRecordedNothingMarkTheSlice(t *testing.T) {
+	t.Parallel()
+
 	sf, rec, ok := endedWith(t, false, `{"passed": true, "tests": 3}`)
 	if !ok || rec.HasData() || len(rec.CannotTell) != 1 || rec.CannotTell[0].Reason != "3 tests ran and nothing was recorded" || rec.CannotTell[0].Since.IsZero() {
 		t.Fatalf("recording %+v", rec)
@@ -75,6 +77,8 @@ func TestTestsThatRanAndRecordedNothingMarkTheSlice(t *testing.T) {
 }
 
 func TestASliceThatRanNoTestsStillRecordsNothing(t *testing.T) {
+	t.Parallel()
+
 	sf, _, ok := endedWith(t, false, `{"passed": true, "tests": 0}`)
 	if ok || sf.State != Passed || sf.Tests == nil || *sf.Tests != 0 || len(sf.CannotTell) != 0 {
 		t.Fatalf("state %+v, recorded %t", sf, ok)
@@ -82,6 +86,8 @@ func TestASliceThatRanNoTestsStillRecordsNothing(t *testing.T) {
 }
 
 func TestASuiteThatAllowsEmptyRecordingsStoresTheEmptyList(t *testing.T) {
+	t.Parallel()
+
 	sf, rec, ok := endedWith(t, true, `{"passed": true, "tests": 3}`)
 	if !ok || !rec.HasData() || !rec.Observed || len(rec.Own) != 0 || len(rec.CannotTell) != 0 || sf.State != Passed {
 		t.Fatalf("recording %+v %t, state %+v", rec, ok, sf)

@@ -9,6 +9,8 @@ import (
 )
 
 func TestTheSummaryAgreesWithTheJournal(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, c, j := journalSetup(t)
 

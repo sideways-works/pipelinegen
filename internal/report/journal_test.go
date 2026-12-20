@@ -52,6 +52,8 @@ func written(t *testing.T, r *Reporter) map[string]State {
 }
 
 func TestJournalFlushesOnlyWhenItsPeriodIsOver(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, c, j := journalSetup(t)
 	col := &fakeCollector{}
@@ -94,6 +96,8 @@ func TestJournalFlushesOnlyWhenItsPeriodIsOver(t *testing.T) {
 }
 
 func TestJournalFlushesAFailedSliceAtOnce(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, gh, _, j := journalSetup(t)
 
@@ -127,6 +131,8 @@ func TestJournalFlushesAFailedSliceAtOnce(t *testing.T) {
 }
 
 func TestAKilledBatchLosesNothingItsEnsureCanRecover(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, _, j := journalSetup(t)
 
@@ -189,6 +195,8 @@ func TestAKilledBatchLosesNothingItsEnsureCanRecover(t *testing.T) {
 }
 
 func TestNoSliceTakesTheJournalsName(t *testing.T) {
+	t.Parallel()
+
 	for _, name := range []string{JournalDir, JournalDir + "/journal.jsonl"} {
 		if checkSlice(name) == nil {
 			t.Errorf("%s accepted as a slice's name", name)
@@ -227,6 +235,8 @@ func (f *fakeCollector) Collect(_ context.Context, action, slice, dir string) er
 }
 
 func TestSetupEndClosesTheSetupThroughEveryCollector(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, _, j := journalSetup(t)
 	first, second := &fakeCollector{}, &fakeCollector{}
@@ -256,6 +266,8 @@ func TestSetupEndClosesTheSetupThroughEveryCollector(t *testing.T) {
 }
 
 func TestAFailedCollectErrorsTheSlice(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, _, j := journalSetup(t)
 	broken, fine := &fakeCollector{fail: map[string]bool{CollectSliceStart: true}}, &fakeCollector{}
@@ -277,6 +289,8 @@ func TestAFailedCollectErrorsTheSlice(t *testing.T) {
 }
 
 func TestASliceComesRoundInParts(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, c, j := journalSetup(t)
 	col := &fakeCollector{}
@@ -326,6 +340,8 @@ func TestASliceComesRoundInParts(t *testing.T) {
 }
 
 func TestASliceThatRanNoTestsKeepsItsListAndIsNamed(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, gh, _, j := journalSetup(t)
 	r.Observer = fakeObserver{err: errTestCoverage}
@@ -361,6 +377,8 @@ func TestASliceThatRanNoTestsKeepsItsListAndIsNamed(t *testing.T) {
 }
 
 func TestASwitchFlushesOnceThePeriodIsOver(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, c, j := journalSetup(t)
 
@@ -426,6 +444,8 @@ func (o partsObserver) Observe(_ context.Context, _, _, _ string, parts []string
 }
 
 func TestABatchClosesEachPartBeforeTheNextStarts(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, c, j := journalSetup(t)
 	col := &scheduleCollector{}
@@ -498,6 +518,8 @@ func TestABatchClosesEachPartBeforeTheNextStarts(t *testing.T) {
 }
 
 func TestAForgottenSliceStartsAnew(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, c, j := journalSetup(t)
 	r.NoFlush = true
@@ -582,6 +604,8 @@ func TestAForgottenSliceStartsAnew(t *testing.T) {
 // parts, not the batch's: the batch's other slices' time is in none of it, and a slice stopped before its
 // end keeps none.
 func TestASuiteEndKeepsEachSlicesOwnTime(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, c, j := journalSetup(t)
 
@@ -632,6 +656,8 @@ func TestASuiteEndKeepsEachSlicesOwnTime(t *testing.T) {
 // A proposed change's run keeps no time and no peak at its suite's end: only a trusted run's measures
 // deal later batches.
 func TestAProposedRunsSuiteEndKeepsNoTimesOrPeaks(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, c, j := journalSetup(t)
 	r.ID.Proposed = true
@@ -667,6 +693,8 @@ func TestAProposedRunsSuiteEndKeepsNoTimesOrPeaks(t *testing.T) {
 
 // A commit counts once among a slice's samples: a second run of it takes the first's place.
 func TestASecondRunOfACommitTakesItsSamplesPlace(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	s := testStore(t, bareRemote(t))
 	commit := "a000000000000000000000000000000000000000"

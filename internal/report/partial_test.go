@@ -59,6 +59,8 @@ func wantList(t *testing.T, got recording.Lists, key string, want ...recording.I
 }
 
 func TestARoundThatFailedAttachesWhatPassed(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, gh, commits := failingRound(t)
 
@@ -112,6 +114,8 @@ func TestARoundThatFailedAttachesWhatPassed(t *testing.T) {
 }
 
 func TestARoundThatFailedMarksOnlyWhatPassed(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, commits := failingRound(t)
 	r.Observer = sliceObserver{
@@ -143,6 +147,8 @@ func TestARoundThatFailedMarksOnlyWhatPassed(t *testing.T) {
 }
 
 func TestRunsThatGiveNothingAttachNothing(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 
 	for _, pr := range []bool{false, true} {
@@ -165,6 +171,8 @@ func TestRunsThatGiveNothingAttachNothing(t *testing.T) {
 }
 
 func TestARunEndedByHandAttachesWhatPassed(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, commits := failingRound(t)
 	r.sliceEnds(t, "a.a_test", "//a:a_test", `{"passed": true}`)
@@ -196,6 +204,8 @@ func TestARunEndedByHandAttachesWhatPassed(t *testing.T) {
 }
 
 func TestTheSweepKeepsAFailedRoundsLists(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r, _, commits := failingRound(t)
 

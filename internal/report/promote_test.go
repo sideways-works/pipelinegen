@@ -9,6 +9,8 @@ import (
 )
 
 func TestALandedTrainsRunIsTheBranchRunsRoundOfItsCommit(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 

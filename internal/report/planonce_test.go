@@ -33,6 +33,8 @@ func storedPlan(t *testing.T, remote string, id ID) string {
 }
 
 func TestPlannersThatMeetLeaveOnePlan(t *testing.T) {
+	t.Parallel()
+
 	remote := storetest.Bare(t)
 	id := ID{Run: "pr", Change: "pr-7", Commit: "0123456789abcdef0123456789abcdef01234567"}
 

@@ -37,6 +37,8 @@ func failureOf(t *testing.T, r *Reporter, slice string) (State, Failure) {
 }
 
 func TestAStoppedBatchsSlicesSayWhy(t *testing.T) {
+	t.Parallel()
+
 	r := stoppedSetup(t)
 
 	why := "batch 1 stopped while e2e.checkout ran; its time limit is 120 minutes (suites.e2e.minutes)"
@@ -75,6 +77,8 @@ func TestAStoppedBatchsSlicesSayWhy(t *testing.T) {
 }
 
 func TestASuitesEndSaysWhyItsSlicesNeverReported(t *testing.T) {
+	t.Parallel()
+
 	r := stoppedSetup(t)
 	r.Stopped = "suite e2e stopped 130 minutes after it began; its time limit is 120 minutes (suites.e2e.minutes)"
 
@@ -98,6 +102,8 @@ func TestASuitesEndSaysWhyItsSlicesNeverReported(t *testing.T) {
 }
 
 func TestTheCommentSaysWhyEachBatchStopped(t *testing.T) {
+	t.Parallel()
+
 	stop := func(why string) Slice {
 		return Slice{State: NotRun, Failures: []Failure{{Test: notRun.Test, Tail: why}}}
 	}

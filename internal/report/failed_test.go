@@ -11,6 +11,8 @@ import (
 )
 
 func TestAFailedPlanLeavesNoStatusPending(t *testing.T) {
+	t.Parallel()
+
 	const token = "moved-tree-leaked-0123456789abcdef"
 
 	secret.Add(token)

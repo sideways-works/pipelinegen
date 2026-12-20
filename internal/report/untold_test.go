@@ -10,6 +10,8 @@ import (
 )
 
 func TestSlicesNoCorrelatorCouldTellAreNamedAndNeverQuiet(t *testing.T) {
+	t.Parallel()
+
 	sql := []recording.Mark{{Plugin: "sql", Reason: "no statement log"}}
 	s := Suite{Name: "e2e", Slices: []Slice{
 		{Name: "e2e/a.spec.ts", State: Passed, Recorded: true, CannotTell: sql},
@@ -41,6 +43,8 @@ func TestSlicesNoCorrelatorCouldTellAreNamedAndNeverQuiet(t *testing.T) {
 }
 
 func TestAStatusMasksWhatTestsAndPluginsWroteBeforeItCuts(t *testing.T) {
+	t.Parallel()
+
 	const token = "plugin-leaked-0123456789abcdef"
 
 	secret.Add(token)
@@ -60,6 +64,8 @@ func TestAStatusMasksWhatTestsAndPluginsWroteBeforeItCuts(t *testing.T) {
 }
 
 func TestARunOfEverythingListsTheSlicesBoundToEverything(t *testing.T) {
+	t.Parallel()
+
 	now := time.Date(2026, 3, 4, 3, 0, 0, 0, time.UTC)
 	r := Run{Name: "nightly", Commit: "0123456789ab", All: true, Now: now,
 		Suites: []Suite{{Name: "e2e", Slices: []Slice{{Name: "e2e/a.spec.ts", State: Passed}}}},
@@ -82,6 +88,8 @@ func TestARunOfEverythingListsTheSlicesBoundToEverything(t *testing.T) {
 // Tests that ran what no correlator sees leave recordings that hold nothing: their slices are bound
 // to everything, and the suite passes saying so, since the task did record.
 func TestRecordingsThatHeldNothingLeaveThePassingSuiteGreen(t *testing.T) {
+	t.Parallel()
+
 	empty := []recording.Mark{{Plugin: recording.Empty, Reason: "4 tests ran and nothing was recorded"}}
 	s := Suite{Name: "backend", Slices: []Slice{
 		{Name: "backend/internal/migrations/migrations_test.go", State: Passed, Recorded: true, CannotTell: empty},

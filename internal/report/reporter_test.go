@@ -81,6 +81,8 @@ func onlyBody(t *testing.T, gh *fakeGitHub, pr int) string {
 }
 
 func TestRunFromStartToFinish(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 	gh := newFake()
@@ -186,6 +188,8 @@ func TestRunFromStartToFinish(t *testing.T) {
 }
 
 func TestAPassingRunPasses(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "mermaid")
@@ -233,6 +237,8 @@ func TestAPassingRunPasses(t *testing.T) {
 }
 
 func TestARerunAfterTheSuiteEndedShowsAsRunning(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "list")
@@ -269,6 +275,8 @@ func TestARerunAfterTheSuiteEndedShowsAsRunning(t *testing.T) {
 }
 
 func TestRecordingFailureErrorsTheSlice(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "")
@@ -303,6 +311,8 @@ func TestRecordingFailureErrorsTheSlice(t *testing.T) {
 }
 
 func TestLastWriterShowsTheNewestState(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 	gh := newFake()
@@ -372,6 +382,8 @@ func TestLastWriterShowsTheNewestState(t *testing.T) {
 }
 
 func TestCommentIsFoundByItsMarkerAndKeptSingle(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	gh.comments[7] = []IssueComment{
@@ -399,6 +411,8 @@ func TestCommentIsFoundByItsMarkerAndKeptSingle(t *testing.T) {
 }
 
 func TestGitHubTroubleFailsOnlyTheEnds(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "list")
@@ -431,6 +445,8 @@ func TestGitHubTroubleFailsOnlyTheEnds(t *testing.T) {
 }
 
 func TestNamesThatCantBePaths(t *testing.T) {
+	t.Parallel()
+
 	r := &Reporter{ID: ID{Run: "pr", Change: "x\ny", Commit: commit}, Store: &gitstore.Store{}}
 	if _, err := r.Slice(t.Context(), SliceEvent{Suite: "e2e", Slice: "a"}); !errors.Is(err, ErrID) {
 		t.Fatal(err)
@@ -449,6 +465,8 @@ func TestNamesThatCantBePaths(t *testing.T) {
 }
 
 func TestABatchReportsInOneWrite(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "list")
@@ -490,6 +508,8 @@ func TestABatchReportsInOneWrite(t *testing.T) {
 }
 
 func TestBatchEndClosesTheRest(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "list")
@@ -520,6 +540,8 @@ func TestBatchEndClosesTheRest(t *testing.T) {
 }
 
 func TestStatesForARerun(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r := newReporter(t, bareRemote(t), newFake(), "")
 
@@ -555,6 +577,8 @@ func TestStatesForARerun(t *testing.T) {
 }
 
 func TestFileSlicesOfABranchRun(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "")
@@ -591,6 +615,8 @@ func TestFileSlicesOfABranchRun(t *testing.T) {
 }
 
 func TestBatchEndNeverPassesASliceWithoutItsRecording(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r := newReporter(t, bareRemote(t), newFake(), "")
 	r.Observer = fakeObserver{rec: []byte("x\n")}
@@ -618,6 +644,8 @@ func TestBatchEndNeverPassesASliceWithoutItsRecording(t *testing.T) {
 }
 
 func TestSliceReportsSpareGitHub(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "list")
@@ -668,6 +696,8 @@ func TestSliceReportsSpareGitHub(t *testing.T) {
 }
 
 func TestExtrasAreKeptAndCollected(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r := newReporter(t, bareRemote(t), newFake(), "")
 	r.Observer = fakeObserver{rec: []byte("x#func:X\n")}
@@ -730,6 +760,8 @@ func writeFileT(t *testing.T, p, body string) {
 }
 
 func TestASecretATestPrintedNeverLeaves(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "list")

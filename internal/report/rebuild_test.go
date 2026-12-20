@@ -20,6 +20,8 @@ func rebuildRun(check string) Run {
 }
 
 func TestARebuildThatDiffersFailsTheRun(t *testing.T) {
+	t.Parallel()
+
 	r := rebuildRun(config.RebuildError)
 
 	state, desc := r.RunStatus()
@@ -35,6 +37,8 @@ func TestARebuildThatDiffersFailsTheRun(t *testing.T) {
 }
 
 func TestARebuildUnderWarningOnlyWarns(t *testing.T) {
+	t.Parallel()
+
 	r := rebuildRun(config.RebuildWarning)
 
 	state, desc := r.RunStatus()
@@ -48,6 +52,8 @@ func TestARebuildUnderWarningOnlyWarns(t *testing.T) {
 }
 
 func TestARebuildThatCouldNotFinishIsAFault(t *testing.T) {
+	t.Parallel()
+
 	r := rebuildRun(config.RebuildError)
 	r.Rebuild.Differences = nil
 	r.Rebuild.Error = "uses: links: exit 2"

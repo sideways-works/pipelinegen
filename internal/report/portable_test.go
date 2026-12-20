@@ -9,6 +9,8 @@ import (
 )
 
 func TestAJournalMovesWithItsBuild(t *testing.T) {
+	t.Parallel()
+
 	task := t.TempDir()
 	in := func(build string, p ...string) string { return filepath.Join(append([]string{build}, p...)...) }
 

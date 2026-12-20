@@ -7,6 +7,8 @@ import (
 )
 
 func TestADescriptionThatFitsStaysAsItIs(t *testing.T) {
+	t.Parallel()
+
 	for _, s := range []string{
 		"",
 		strings.Repeat("a", maxDescription),
@@ -20,6 +22,8 @@ func TestADescriptionThatFitsStaysAsItIs(t *testing.T) {
 }
 
 func TestALongDescriptionIsCutAfterAWord(t *testing.T) {
+	t.Parallel()
+
 	// the text the backend suite once had, cut at the limit in the middle of a word
 	s := "627 of 905 slices ran, all passed, interface-methods left out 67, method-sets left out 12, " +
 		"pure-functions left out 124, pure-initialisers left out 3"
@@ -38,6 +42,8 @@ func TestALongDescriptionIsCutAfterAWord(t *testing.T) {
 }
 
 func TestAPrefixedDescriptionFitsAgain(t *testing.T) {
+	t.Parallel()
+
 	s := FitDescription("train 13: " + strings.Repeat("word ", 28))
 
 	if n := utf8.RuneCountInString(s); n > maxDescription || !strings.HasPrefix(s, "train 13: word") || !strings.HasSuffix(s, "word…") {
@@ -46,6 +52,8 @@ func TestAPrefixedDescriptionFitsAgain(t *testing.T) {
 }
 
 func TestALongMultiByteDescriptionIsCutBetweenCharacters(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]string{
 		"words":                             strings.Repeat("Prüfung läuft ", 20),
 		"one word of three-byte characters": strings.Repeat("\u8a66", 200),
@@ -74,6 +82,8 @@ func TestALongMultiByteDescriptionIsCutBetweenCharacters(t *testing.T) {
 }
 
 func TestACommaBeforeTheCutGoes(t *testing.T) {
+	t.Parallel()
+
 	// the room ends right after "x," so a space follows a comma there
 	s := strings.Repeat("x", maxDescription-2) + ", and more"
 

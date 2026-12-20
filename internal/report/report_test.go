@@ -30,6 +30,8 @@ func sampleRun() Run {
 }
 
 func TestStatus(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		suite       Suite
 		state, desc string
@@ -63,6 +65,8 @@ func TestStatus(t *testing.T) {
 }
 
 func TestReadResult(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	write := func(name, body string) string {
 		p := filepath.Join(dir, name)
@@ -101,6 +105,8 @@ func TestReadResult(t *testing.T) {
 }
 
 func TestCommentList(t *testing.T) {
+	t.Parallel()
+
 	body := Comment(sampleRun(), 42, List)
 
 	for _, want := range []string{
@@ -125,6 +131,8 @@ func TestCommentList(t *testing.T) {
 }
 
 func TestCommentMermaid(t *testing.T) {
+	t.Parallel()
+
 	body := Comment(sampleRun(), 42, Mermaid)
 
 	for _, want := range []string{
@@ -151,6 +159,8 @@ func TestCommentMermaid(t *testing.T) {
 
 // A timed-out test's goroutine dump reaches the records and the log whole; the comment shows its end.
 func TestAGoroutineDumpIsKeptWholeAndTheCommentShowsItsEnd(t *testing.T) {
+	t.Parallel()
+
 	var dump []string
 	for i := range 300 {
 		dump = append(dump, fmt.Sprintf("goroutine %d [chan receive]:", i))
@@ -179,6 +189,8 @@ func TestAGoroutineDumpIsKeptWholeAndTheCommentShowsItsEnd(t *testing.T) {
 }
 
 func TestCommentStaysUnderGitHubsLimit(t *testing.T) {
+	t.Parallel()
+
 	r := sampleRun()
 	for i := range 3000 {
 		r.Suites[0].Slices = append(r.Suites[0].Slices, Slice{
@@ -194,6 +206,8 @@ func TestCommentStaysUnderGitHubsLimit(t *testing.T) {
 }
 
 func TestMermaidEscapes(t *testing.T) {
+	t.Parallel()
+
 	r := Run{Name: `a"b`, Commit: "c", Suites: []Suite{{Name: "<s>", Slices: []Slice{{Label: `//x:"y"`, State: Passed}}}}}
 
 	chart, ok := mermaid(r.Sorted())
@@ -217,6 +231,8 @@ func reasonRun() Run {
 }
 
 func TestReasonsAndRemoved(t *testing.T) {
+	t.Parallel()
+
 	body := Comment(reasonRun(), 42, List)
 
 	for _, want := range []string{
@@ -250,6 +266,8 @@ func TestReasonsAndRemoved(t *testing.T) {
 }
 
 func TestReasonsGoBeforeSlicesAndFailures(t *testing.T) {
+	t.Parallel()
+
 	r := reasonRun()
 	for i := range 400 {
 		r.Suites[0].Slices = append(r.Suites[0].Slices, Slice{
@@ -265,6 +283,8 @@ func TestReasonsGoBeforeSlicesAndFailures(t *testing.T) {
 }
 
 func TestManySlicesFoldIntoGroups(t *testing.T) {
+	t.Parallel()
+
 	r := Run{Name: "pr", Commit: "c", Suites: []Suite{{Name: "e2e", Untouched: []string{"x"}}}}
 
 	add := func(name, group string, st State) {
@@ -312,6 +332,8 @@ func TestManySlicesFoldIntoGroups(t *testing.T) {
 }
 
 func TestGroupOf(t *testing.T) {
+	t.Parallel()
+
 	re := regexp.MustCompile(`^e2e/([a-z]+)/`)
 
 	for _, c := range [][3]string{
@@ -333,6 +355,8 @@ func TestGroupOf(t *testing.T) {
 }
 
 func TestRefPathsHoldAnyFileName(t *testing.T) {
+	t.Parallel()
+
 	names := []string{
 		"e2e/console/checkout/pays.spec.ts", "a b/c~d.ts", ".hidden/x..y.lock", "dir/.env.spec.ts", "x.", "100%.ts", "lint.go",
 		"a/=", "a/%3D", "e2e/a", "e2e/a/b.ts",
@@ -363,6 +387,8 @@ func TestRefPathsHoldAnyFileName(t *testing.T) {
 }
 
 func TestEveryRefIsValidAndNoneIsAnothersDirectory(t *testing.T) {
+	t.Parallel()
+
 	refs := map[string]bool{}
 
 	for _, id := range []ID{
@@ -403,6 +429,8 @@ func TestEveryRefIsValidAndNoneIsAnothersDirectory(t *testing.T) {
 }
 
 func TestInputReasonsRead(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		r    Reason
 		want string
@@ -437,6 +465,8 @@ func causeRun(reasoning bool) Run {
 }
 
 func TestASharedCauseIsNamedOnce(t *testing.T) {
+	t.Parallel()
+
 	const line = "- 12 slices: target `//runner:reporter.js` changed, through `//runner:runner`\n"
 
 	for _, format := range []Format{List, Mermaid} {
@@ -466,6 +496,8 @@ func TestASharedCauseIsNamedOnce(t *testing.T) {
 }
 
 func TestConfigReasonsRead(t *testing.T) {
+	t.Parallel()
+
 	for _, c := range []struct {
 		r    Reason
 		want string

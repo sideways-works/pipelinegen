@@ -75,6 +75,8 @@ func carriedPlan(head, carriedFrom string, dropped ...string) string {
 func passNames(b Build) []string { return slices.Sorted(maps.Keys(b.Passes)) }
 
 func TestTheLastBuildIsTheNewestWithResults(t *testing.T) {
+	t.Parallel()
+
 	w := newBuildWriter(t)
 	c1, c2, c3, c4 := strings.Repeat("1", 40), strings.Repeat("2", 40), strings.Repeat("3", 40), strings.Repeat("4", 40)
 	zero := 0
@@ -126,6 +128,8 @@ func TestTheLastBuildIsTheNewestWithResults(t *testing.T) {
 }
 
 func TestACarriedSliceThatRanStandsByItsState(t *testing.T) {
+	t.Parallel()
+
 	w := newBuildWriter(t)
 	c1 := strings.Repeat("1", 40)
 
@@ -139,6 +143,8 @@ func TestACarriedSliceThatRanStandsByItsState(t *testing.T) {
 }
 
 func TestNothingIsCarriedFromABuildWithUnreadableRecords(t *testing.T) {
+	t.Parallel()
+
 	c1, c2, head := strings.Repeat("1", 40), strings.Repeat("2", 40), strings.Repeat("9", 40)
 
 	for name, broken := range map[string]func(w *buildWriter){
@@ -154,6 +160,8 @@ func TestNothingIsCarriedFromABuildWithUnreadableRecords(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
 			w := newBuildWriter(t)
 
 			// an older build with a pass: never what an unreadable newer one falls back to
@@ -170,6 +178,8 @@ func TestNothingIsCarriedFromABuildWithUnreadableRecords(t *testing.T) {
 }
 
 func TestCarriedSlicesAreCountedWithTheirBuild(t *testing.T) {
+	t.Parallel()
+
 	from := strings.Repeat("8", 40)
 	r := Run{Name: "pr", Commit: "c", Suites: []Suite{{
 		Name: "e2e", Untouched: make([]string, 3),

@@ -17,6 +17,8 @@ import (
 )
 
 func TestSweepRemovesWholeRunsOutOfKeep(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 	s := testStore(t, remote)
@@ -89,6 +91,8 @@ func TestSweepRemovesWholeRunsOutOfKeep(t *testing.T) {
 }
 
 func TestSweepCountsRunsByTheirPlansTime(t *testing.T) {
+	t.Parallel()
+
 	day := 24 * time.Hour
 	now := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 	runs := map[runKey]*sweptRun{}
@@ -113,6 +117,8 @@ func TestSweepCountsRunsByTheirPlansTime(t *testing.T) {
 }
 
 func TestKeepFromConfig(t *testing.T) {
+	t.Parallel()
+
 	week := config.Retention{For: "1w", Last: 3}
 	cfg := &config.Config{
 		Keep: config.Keep{Runs: config.Retention{For: "5d"}, Lists: config.ListsRetention{Retention: config.Retention{Last: 50}}},
@@ -127,6 +133,8 @@ func TestKeepFromConfig(t *testing.T) {
 }
 
 func TestAQuietBranchKeepsItsNewestLists(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	s := testStore(t, bareRemote(t))
 
@@ -171,6 +179,8 @@ func TestAQuietBranchKeepsItsNewestLists(t *testing.T) {
 }
 
 func TestSweepTakesTheBatchesOfARunThatNeverEnded(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 	id := ID{Run: "pr", Change: "pr-1", Commit: commit, PR: 1}
@@ -216,6 +226,8 @@ func TestSweepTakesTheBatchesOfARunThatNeverEnded(t *testing.T) {
 }
 
 func TestSweepKeepsTheDefaultBranchsLastCommitsLists(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 	s := testStore(t, remote)
@@ -269,6 +281,8 @@ func TestSweepKeepsTheDefaultBranchsLastCommitsLists(t *testing.T) {
 }
 
 func TestSweepRemovesALargeRunInChunks(t *testing.T) {
+	t.Parallel()
+
 	if storetest.OnBranch {
 		t.Skip("a ref per record is the refs store's old layout")
 	}

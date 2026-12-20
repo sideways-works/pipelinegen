@@ -19,6 +19,8 @@ import (
 )
 
 func TestAFailureFilePathStaysInTheResultDirectory(t *testing.T) {
+	t.Parallel()
+
 	for _, p := range []string{"", "/etc/passwd", "../up", "a/../../up", "a/./b", "a//b", "a/", ".git/config", "a/.GIT/x", `a\b`, "a\nb", "a\x00b"} {
 		if checkFilePath(p) == nil {
 			t.Errorf("%q passed", p)
@@ -33,6 +35,8 @@ func TestAFailureFilePathStaysInTheResultDirectory(t *testing.T) {
 }
 
 func TestOnlyFilesInsideTheResultAreRead(t *testing.T) {
+	t.Parallel()
+
 	root := t.TempDir()
 	outside := filepath.Join(t.TempDir(), "secret.txt")
 	writeFileT(t, outside, "the token")
@@ -112,6 +116,8 @@ func TestOnlyFilesInsideTheResultAreRead(t *testing.T) {
 }
 
 func TestTheLargestFilesGoFirst(t *testing.T) {
+	t.Parallel()
+
 	got := []candidate{
 		{kept: KeptFile{Path: "a", Bytes: 4}}, {kept: KeptFile{Path: "b", Bytes: 9}},
 		{kept: KeptFile{Path: "c", Bytes: 3}}, {kept: KeptFile{Path: "d", Bytes: 5}},
@@ -174,6 +180,8 @@ func filesResult(passed bool, paths ...string) string {
 }
 
 func TestFailureFilesAreKeptForFailedSlicesOnly(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "list")
@@ -253,6 +261,8 @@ func TestFailureFilesAreKeptForFailedSlicesOnly(t *testing.T) {
 }
 
 func TestFailureFilesKeepWithinTheirCaps(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r := newReporter(t, bareRemote(t), newFake(), "")
 	r.Config.Keep.Files = config.KeepFiles{Slice: "10KB", Run: "12KB"}
@@ -324,6 +334,8 @@ func TestFailureFilesKeepWithinTheirCaps(t *testing.T) {
 }
 
 func TestAStoreThatRefusesTheFilesStillGetsTheStates(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 
@@ -359,6 +371,8 @@ func TestAStoreThatRefusesTheFilesStillGetsTheStates(t *testing.T) {
 }
 
 func TestTheSweepTakesTheFilesWithTheRun(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	r := newReporter(t, bareRemote(t), newFake(), "")
 
@@ -385,6 +399,8 @@ func TestTheSweepTakesTheFilesWithTheRun(t *testing.T) {
 }
 
 func TestADriversFilesAreKeptByTheirOwnPaths(t *testing.T) {
+	t.Parallel()
+
 	if got := storedName("e2e/a.spec.ts", ".pipelinegen/files/e2e/a.spec.ts/t1/trace.zip"); got != "t1/trace.zip" {
 		t.Errorf("a driver's: %s", got)
 	}
@@ -399,6 +415,8 @@ func TestADriversFilesAreKeptByTheirOwnPaths(t *testing.T) {
 }
 
 func TestAWriteWithFilesRetriesForHalfTheTime(t *testing.T) {
+	t.Parallel()
+
 	store := &gitstore.Store{RetryFor: 10 * time.Minute}
 	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	with := []*ending{{found: []candidate{{}}}}

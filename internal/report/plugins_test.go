@@ -8,6 +8,8 @@ import (
 )
 
 func TestThePlansPluginsShowInTheStatusAndTheComment(t *testing.T) {
+	t.Parallel()
+
 	const token = "warning-leaked-0123456789abcdef"
 
 	secret.Add(token)
@@ -63,6 +65,8 @@ func TestThePlansPluginsShowInTheStatusAndTheComment(t *testing.T) {
 }
 
 func TestThePlansWarningsReachTheJobsOutput(t *testing.T) {
+	t.Parallel()
+
 	gh := newFake()
 	r := newReporter(t, bareRemote(t), gh, "list")
 

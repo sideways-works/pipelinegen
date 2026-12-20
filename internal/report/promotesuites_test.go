@@ -12,6 +12,8 @@ import (
 // A train that leaves out a suite of the branch run promotes the suites it ran and no plan: the branch run
 // plans the landed commit itself and passes there only once the suite the train left out passed too.
 func TestATrainWithFewerSuitesPromotesOnlyThose(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 

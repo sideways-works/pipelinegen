@@ -7,6 +7,8 @@ import (
 )
 
 func TestARunWithNoHostLivesInTheStore(t *testing.T) {
+	t.Parallel()
+
 	ctx := t.Context()
 	remote := bareRemote(t)
 

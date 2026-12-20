@@ -37,6 +37,8 @@ exit 1
 }
 
 func TestBatchEndsThatMeetAreAllRecorded(t *testing.T) {
+	t.Parallel()
+
 	const batches = 6
 
 	for _, remote := range []string{bareRemote(t), busyRemote(t)} {
