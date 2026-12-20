@@ -90,6 +90,8 @@ func TestRunSaysWhichSliceFailed(t *testing.T) {
 }
 
 func TestRunRecordsOnlyWhenEverySlicePassed(t *testing.T) {
+	t.Parallel()
+
 	f := drivenRepo(t, "[{run: stub, batch: true, with: {log: LOG}}]", false)
 
 	stdout, stderr, code := runAll(t, f, "--record")
@@ -140,6 +142,8 @@ func TestRunNamesTheChangesItLeavesOut(t *testing.T) {
 }
 
 func TestRunRunsOnlyTheSlicesNamed(t *testing.T) {
+	t.Parallel()
+
 	f := drivenRepo(t, "[{run: stub, batch: true, with: {log: LOG}}]", false)
 
 	stdout, stderr, code := runAll(t, f, "--slice", "e2e/pay.spec.ts")

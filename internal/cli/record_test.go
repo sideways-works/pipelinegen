@@ -311,6 +311,8 @@ func TestListsShowReadsTheLocalStore(t *testing.T) {
 }
 
 func TestRecordHoldsTheObservingStepToWhatItSees(t *testing.T) {
+	t.Parallel()
+
 	for _, tc := range []struct {
 		buildRoot string
 		ok        bool
@@ -320,6 +322,8 @@ func TestRecordHoldsTheObservingStepToWhatItSees(t *testing.T) {
 		{"prepared/tree", false},
 	} {
 		t.Run(tc.buildRoot, func(t *testing.T) {
+			t.Parallel()
+
 			root, env := recordRepoWith(t, "{build_root: "+tc.buildRoot+"}")
 
 			stdout, stderr, code := runIn(t, root, env, "record", "--no-image", "--suite", "e2e", "--root", root)

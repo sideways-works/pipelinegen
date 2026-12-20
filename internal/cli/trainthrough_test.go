@@ -1172,8 +1172,12 @@ func (w *trainThrough) noRefusals() {
 }
 
 func TestATrainLandsThroughThePipelinesCalls(t *testing.T) {
+	t.Parallel()
+
 	for _, split := range []bool{true, false} {
 		t.Run(map[bool]string{true: "a token per purpose", false: "one token"}[split], func(t *testing.T) {
+			t.Parallel()
+
 			trainLandsThroughCalls(t, split)
 		})
 	}
@@ -1327,6 +1331,8 @@ func trainLandsThroughCalls(t *testing.T, split bool) {
 // A red candidate of two is tried again with the first: with every slice selected the failure points
 // at neither pull request. The first then lands alone, and the second goes in the next train.
 func TestARedTrainTriesAgainThroughThePipelinesCalls(t *testing.T) {
+	t.Parallel()
+
 	w := newTrainThrough(t, true)
 	base := w.tip("main")
 	w.mainRan()
@@ -1387,6 +1393,8 @@ func TestARedTrainTriesAgainThroughThePipelinesCalls(t *testing.T) {
 // A pull request that conflicts with main is left at its head, told to merge the branch, and the
 // rest lands.
 func TestATrainLeavesAConflictThroughThePipelinesCalls(t *testing.T) {
+	t.Parallel()
+
 	w := newTrainThrough(t, true)
 	base := w.tip("main")
 
@@ -1443,6 +1451,8 @@ func TestATrainLeavesAConflictThroughThePipelinesCalls(t *testing.T) {
 // failed, so the train hands it to its suites again, whose second build runs only what didn't pass,
 // and it lands.
 func TestATrainHandsAnErroredRunOnAgainThroughThePipelinesCalls(t *testing.T) {
+	t.Parallel()
+
 	w := newTrainThrough(t, true)
 	base := w.tip("main")
 	w.mainRan()

@@ -215,6 +215,8 @@ func recordedLists(t *testing.T, root string) map[string]string {
 }
 
 func TestRecordRunsASuiteThroughItsDriver(t *testing.T) {
+	t.Parallel()
+
 	f := drivenRepo(t, "[{run: stub, batch: true, with: {log: LOG}}]", false)
 
 	stdout, stderr, code := runIn(t, f.root, f.env, "record", "--suite", "e2e", "--root", f.root)
@@ -235,6 +237,8 @@ func TestRecordRunsASuiteThroughItsDriver(t *testing.T) {
 }
 
 func TestWithoutBatchEverySliceIsACallOfItsOwn(t *testing.T) {
+	t.Parallel()
+
 	f := drivenRepo(t, "[{run: stub, with: {log: LOG}}]", false)
 
 	if stdout, stderr, code := runIn(t, f.root, f.env, "record", "--suite", "e2e", "--root", f.root); code != 0 {
@@ -252,6 +256,8 @@ func TestWithoutBatchEverySliceIsACallOfItsOwn(t *testing.T) {
 }
 
 func TestSlicesADeadBundleLeftRunAgainOnTheirOwn(t *testing.T) {
+	t.Parallel()
+
 	f := drivenRepo(t, "[{run: stub, batch: true, with: {log: LOG, die_after: 1}}]", false)
 
 	stdout, stderr, code := runIn(t, f.root, f.env, "record", "--suite", "e2e", "--root", f.root)
@@ -270,6 +276,8 @@ func TestSlicesADeadBundleLeftRunAgainOnTheirOwn(t *testing.T) {
 }
 
 func TestARecordedStackBundleIsMarked(t *testing.T) {
+	t.Parallel()
+
 	f := drivenRepo(t, "[{setup: stub, with: {log: LOG}}, {run: stub, batch: true, with: {log: LOG}}]", true)
 
 	stdout, stderr, code := runIn(t, f.root, f.env, "record", "--suite", "e2e", "--root", f.root)
@@ -306,6 +314,8 @@ func TestARecordedStackBundleIsMarked(t *testing.T) {
 }
 
 func TestOnlyAMarkedBundleHasTheMarksDirectory(t *testing.T) {
+	t.Parallel()
+
 	f := drivenRepo(t, "[{setup: stub, with: {log: LOG}}, {run: stub, batch: true, with: {log: LOG, die_after: 1, env: true}}]", true)
 
 	stdout, stderr, code := runIn(t, f.root, f.env, "record", "--suite", "e2e", "--root", f.root)
@@ -334,6 +344,8 @@ func TestOnlyAMarkedBundleHasTheMarksDirectory(t *testing.T) {
 }
 
 func TestARecordedStackSuiteWithoutBatchHasNoMarks(t *testing.T) {
+	t.Parallel()
+
 	f := drivenRepo(t, "[{setup: stub, with: {log: LOG}}, {run: stub, with: {log: LOG, env: true}}]", true)
 
 	stdout, stderr, code := runIn(t, f.root, f.env, "record", "--suite", "e2e", "--root", f.root)
@@ -379,6 +391,8 @@ func edgesLog(t *testing.T, steps string) []string {
 }
 
 func TestARecordingBundleCollectsAroundEachSlicesWork(t *testing.T) {
+	t.Parallel()
+
 	got := edgesLog(t, "[{run: stub, batch: true, with: {log: LOG, work: true}}]")
 
 	want := []string{
@@ -510,6 +524,8 @@ func TestTheCommandDriverRunsASuiteLikeTheExamplesSmoke(t *testing.T) {
 }
 
 func TestRecordGivesTheBatchWhatThePrepareMade(t *testing.T) {
+	t.Parallel()
+
 	steps := `[{prepare: command, with: {run: [sh, -c, 'echo built > {prepared}/server']}},
 	           {setup: command, with: {run: [test, -f, "{prepared}/server"]}},
 	           {run: stub, batch: true, with: {log: LOG}}]`

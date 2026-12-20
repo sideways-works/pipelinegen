@@ -232,6 +232,8 @@ func TestATrimDropsWhatIsExtractedFromAnArchiveItKeeps(t *testing.T) {
 }
 
 func TestGoReadsTheSameModulesAfterTheTrim(t *testing.T) {
+	t.Parallel()
+
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("no go")
 	}

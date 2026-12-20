@@ -13,6 +13,8 @@ import (
 )
 
 func TestAJobRefusesToRunWithoutItsPlan(t *testing.T) {
+	t.Parallel()
+
 	remote := storetest.Bare(t)
 	store := storetest.Open(t, remote)
 

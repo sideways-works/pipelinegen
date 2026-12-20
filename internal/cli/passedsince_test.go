@@ -53,10 +53,6 @@ untested:
 	w.r.Write(config.FileName, conf)
 	dependOnWhatTheyTest(w.r)
 
-	for k, v := range map[string]string{envGitURL: "", envAPIURL: "", envToken: "", envJobURL: "", envPR: "", envAlsoTo: ""} {
-		t.Setenv(k, v)
-	}
-
 	testrepo.Bazel(t, filepath.Join(w.cache, "tree"))
 
 	return w
@@ -177,6 +173,8 @@ func passedSinceOf(sp affected.SuitePlan) (dropped []string, reasons []string) {
 }
 
 func TestASliceComparesFromWhereItLastPassed(t *testing.T) {
+	t.Parallel()
+
 	w := newPassedRepo(t)
 	orders := "api/orders/orders.go"
 
@@ -231,6 +229,8 @@ func TestASliceComparesFromWhereItLastPassed(t *testing.T) {
 }
 
 func TestPassedSinceIsOffFromItsLevel(t *testing.T) {
+	t.Parallel()
+
 	repo := t.TempDir()
 	for _, args := range [][]string{
 		{"init", "-q", "-b", "main", repo},

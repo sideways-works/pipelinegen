@@ -152,6 +152,8 @@ files: [LICENSE]
 // plugin build packs the plugin as its manifest says, plugin add --zip pins that zip, and a run
 // fetches, checks and runs it.
 func TestABuiltZipIsPinnedAndRuns(t *testing.T) {
+	t.Parallel()
+
 	needBuildImage(t, shBuildImage)
 
 	f, stub, _ := fetchingDriver(t, "commit: 0123456789abcdef0123456789abcdef01234567")
@@ -430,6 +432,8 @@ func TestPipelineUnpacksAZipPinnedRunner(t *testing.T) {
 // plugin build stamps the build with the commit checked out and --version, as the manifest's
 // {commit} and {version}.
 func TestPluginBuildStampsTheCommitAndVersion(t *testing.T) {
+	t.Parallel()
+
 	needBuildImage(t, shBuildImage)
 
 	dir := t.TempDir()

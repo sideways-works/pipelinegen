@@ -67,10 +67,6 @@ untested:
 	dependOnWhatTheyTest(w.r)
 	w.commit(t, "main runs the pull requests' e2e and backend")
 
-	for k, v := range map[string]string{envGitURL: "", envAPIURL: "", envToken: "", envJobURL: "", envPR: "", envAlsoTo: ""} {
-		t.Setenv(k, v)
-	}
-
 	testrepo.Bazel(t, filepath.Join(w.cache, "tree"))
 
 	return w
@@ -200,6 +196,8 @@ func wantRound(t *testing.T, round string, p *affected.Plan, ran, carried []stri
 }
 
 func TestAPullRequestRoundRunsOnlyWhatChangedSinceItsLastBuild(t *testing.T) {
+	t.Parallel()
+
 	w := newPRRounds(t, 0)
 	main0 := revParse(t, w.r.Dir, "HEAD")
 
@@ -292,6 +290,8 @@ func TestAPullRequestRoundRunsOnlyWhatChangedSinceItsLastBuild(t *testing.T) {
 }
 
 func TestFromLevel4APullRequestRoundCarriesNothingOver(t *testing.T) {
+	t.Parallel()
+
 	w := newPRRounds(t, 4)
 
 	w.r.Git("checkout", "-q", "-b", "feature")

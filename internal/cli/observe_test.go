@@ -232,6 +232,8 @@ func TestAnObserveThatFailsInTheBatchIsTheBatchsEnds(t *testing.T) {
 }
 
 func TestARecordKeepsTheBatchsObservations(t *testing.T) {
+	t.Parallel()
+
 	f := drivenRepo(t, "[{run: stub, batch: true, with: {log: LOG}}]", false)
 	work := filepath.Join(t.TempDir(), "w")
 
@@ -252,6 +254,8 @@ func TestARecordKeepsTheBatchsObservations(t *testing.T) {
 }
 
 func TestACorrelatorWhoseInterpreterOnlyTheBatchHasRecords(t *testing.T) {
+	t.Parallel()
+
 	f := drivenRepo(t, "[{run: stub, batch: true, with: {log: LOG}}]", false)
 
 	bin := t.TempDir()

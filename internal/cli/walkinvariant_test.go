@@ -209,6 +209,8 @@ func checkWalkLadder(t *testing.T, what string, b, h walkSpec, ss []plugins.Bind
 }
 
 func TestTheWalksNarrowedRecordHoldsOnTheLadder(t *testing.T) {
+	t.Parallel()
+
 	named, pairs, entry := 0, 0, 0
 
 	for seed := range uint64(150) {

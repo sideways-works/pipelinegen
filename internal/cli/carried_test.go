@@ -101,6 +101,8 @@ func TestCarryingOverTakesTheStricterOfTheTwoConfigs(t *testing.T) {
 }
 
 func TestFromItsLevelNothingIsCarriedOverAndNoRecordRead(t *testing.T) {
+	t.Parallel()
+
 	text := strings.Replace(prRunConfig, "/REMOTE", filepath.Join(t.TempDir(), "none.git"), 1)
 
 	for _, level := range []int{3, 4, 5} {
@@ -208,6 +210,8 @@ func TestAConfigChangedSinceTheLastBuildCarriesNothingOver(t *testing.T) {
 // TestBothPathsHonourPassedSincesSwitch plans a branch's run and a pull request's against a store no
 // read reaches: a note says the records were read, so the narrowing was on.
 func TestBothPathsHonourPassedSincesSwitch(t *testing.T) {
+	t.Parallel()
+
 	branchRun := strings.Replace(noHostConfig, "REMOTE", "file:///REMOTE", 1)
 	override := "narrowings:\n  passed-since: {off_at: 3, note: the runs' records are not to be trusted here}\n"
 
@@ -232,6 +236,8 @@ func TestBothPathsHonourPassedSincesSwitch(t *testing.T) {
 			{"off by narrowings.passed-since", override, false},
 		} {
 			t.Run(path.name+", "+c.name, func(t *testing.T) {
+				t.Parallel()
+
 				text := strings.Replace(path.config, "/REMOTE", filepath.Join(t.TempDir(), "none.git"), 1) + c.extra
 				// a commit between the base and the head, at which a branch's slice may have passed
 				repo, ids := gitRepo(t,

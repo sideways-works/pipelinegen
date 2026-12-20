@@ -68,10 +68,6 @@ untested:
 	w.r.Write(config.FileName, conf)
 	dependOnWhatTheyTest(w.r)
 
-	for k, v := range map[string]string{envGitURL: "", envAPIURL: "", envToken: "", envJobURL: "", envPR: "", envAlsoTo: ""} {
-		t.Setenv(k, v)
-	}
-
 	testrepo.Bazel(t, filepath.Join(w.cache, "tree"))
 
 	return w
@@ -203,6 +199,8 @@ func (w *roundsRepo) selected(t *testing.T, commit string) (base string, labels 
 }
 
 func TestASkippedCommitIsTestedByTheNextRound(t *testing.T) {
+	t.Parallel()
+
 	skippedCommitIsTestedByTheNextRound(t)
 }
 

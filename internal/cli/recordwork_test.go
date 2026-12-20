@@ -84,6 +84,8 @@ func readLink(t *testing.T, p string) string {
 }
 
 func TestASecondRecordReusesItsWorkDirectory(t *testing.T) {
+	t.Parallel()
+
 	f := drivenRepo(t, "[{run: stub, batch: true, with: {log: LOG}}]", false)
 	work := filepath.Join(t.TempDir(), "w")
 	build := filepath.Join(work, "build")

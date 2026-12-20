@@ -13,6 +13,8 @@ import (
 )
 
 func TestStatusSaysWhatTheRecordsHold(t *testing.T) {
+	t.Parallel()
+
 	root, env := recordRepo(t)
 
 	if _, stderr, code := runIn(t, root, env, "record", "--no-image", "--suite", "e2e", "--root", root); code != 0 {
@@ -69,6 +71,8 @@ func TestStatusOfARunThatDidNotEnd(t *testing.T) {
 }
 
 func TestStatusOnTheServer(t *testing.T) {
+	t.Parallel()
+
 	root, env := recordRepo(t)
 
 	store := filepath.Join(gitT(t, root, "rev-parse", "--path-format=absolute", "--git-common-dir"), "pipelinegen", "local.git")
@@ -89,6 +93,8 @@ func TestStatusOnTheServer(t *testing.T) {
 }
 
 func TestStatusOverSSH(t *testing.T) {
+	t.Parallel()
+
 	root, env := recordRepo(t)
 
 	store := filepath.Join(t.TempDir(), "records.git")
@@ -129,6 +135,8 @@ func TestStatusOverSSH(t *testing.T) {
 }
 
 func TestAFailedSSHShowsNoKeyPath(t *testing.T) {
+	t.Parallel()
+
 	root, env := recordRepo(t)
 
 	bin, tmp := t.TempDir(), t.TempDir()

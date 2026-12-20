@@ -179,6 +179,8 @@ func graphBoundChanges() []graphBoundChange {
 }
 
 func TestGraphBoundWalkedSelectsWhatSelectorsSelect(t *testing.T) {
+	t.Parallel()
+
 	graphBoundEquivalence(t, true, 0, graphBoundHalf)
 }
 

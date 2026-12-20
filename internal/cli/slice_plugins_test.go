@@ -32,6 +32,12 @@ func TestMain(m *testing.M) {
 		for _, k := range []string{"PIPERUN_CHANGE_NUMBER", "PIPERUN_CHANGE_BASE", "PIPERUN_CHANGE_HEAD_BRANCH", "PIPERUN_CHANGE_FORK", "PIPERUN_CHANGE_BASE_SHA", "PIPERUN_COMMIT"} {
 			os.Unsetenv(k) //nolint:errcheck // for the commands the tests start
 		}
+
+		// nor does a pipeline's host, token, job or pull request reach a test: those that want one
+		// set it, and those that run side by side need none set for them
+		for _, k := range []string{envGitURL, envAPIURL, envToken, envJobURL, envPR, envAlsoTo} {
+			os.Unsetenv(k) //nolint:errcheck // for the tests and the commands they start
+		}
 	}
 
 	// the forges download from a server of the test's, as a release

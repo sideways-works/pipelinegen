@@ -51,6 +51,8 @@ func toolOf(t *testing.T, tag string) string {
 }
 
 func TestTheReleaseBeforeReadsASuitesOwnRef(t *testing.T) {
+	t.Parallel()
+
 	if storetest.OnBranch {
 		t.Skip("a suite's own ref is the refs store's layout")
 	}

@@ -27,6 +27,8 @@ func newFullPassedRepo(t *testing.T) *roundsRepo {
 }
 
 func TestAFullRunKeepsWhatPassedWithinItsWindow(t *testing.T) {
+	t.Parallel()
+
 	w := newFullPassedRepo(t)
 	orders := "api/orders/orders.go"
 
