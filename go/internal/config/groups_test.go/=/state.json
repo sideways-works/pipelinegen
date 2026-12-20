@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/groups_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T17:43:02.841669722Z",
+  "seconds": 0.05,
+  "recorded": true,
+  "cpu_seconds": 0.4053109999999833,
+  "cpu_wall": 0.265391856,
+  "cpu_stall": 0.021692999999999074,
+  "peak_mb": 381
+}
