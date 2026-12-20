@@ -227,13 +227,13 @@ func (r *Reporter) recordPeaks(ctx context.Context, run Run, suite string) {
 }
 
 // AddPeaks adds a peak, cores and seconds per slice measured at commit to a suite's peaks, the last
-// PeaksKept of each; a slice that has one of the commit from the same run already keeps it.
+// PeaksKept of each; one already there of the same commit gives way to it.
 func AddPeaks(ctx context.Context, store *gitstore.Store, suite, commit string, measured map[string]Peak) error {
 	return addPeaksAt(ctx, store, PeaksRef(suite), "peaks of "+suite, commit, measured)
 }
 
 // AddStepPeak adds what a step of the pipeline's own used at commit, its peak, cores and seconds, to the
-// steps' peaks, the last PeaksKept of each step; a step that has one of the commit already keeps it.
+// steps' peaks, the last PeaksKept of each step; one already there of the same commit gives way to it.
 func AddStepPeak(ctx context.Context, store *gitstore.Store, step, commit string, used Peak) error {
 	return addPeaksAt(ctx, store, StepPeaksRef, "peak of "+step, commit, map[string]Peak{step: used})
 }
@@ -259,12 +259,17 @@ func addPeaks(ctx context.Context, store *gitstore.Store, at, what, full string,
 	commit, added := short(full), false
 
 	for _, name := range slices.Sorted(maps.Keys(measured)) {
-		samples, m := doc.Slices[name], measured[name]
-		if slices.ContainsFunc(samples, func(s peakSample) bool { return s.Commit == commit && s.Run == m.Run }) {
+		// a commit counts once, as the run that measured it last saw it: a commit run twice weighs no
+		// more, and the same end told again changes nothing
+		m := measured[name]
+		sample := peakSample{MB: m.MB, Commit: commit, Cores: m.Cores, Seconds: m.Seconds, Run: m.Run}
+
+		if slices.Contains(doc.Slices[name], sample) {
 			continue
 		}
 
-		samples = append(samples, peakSample{MB: m.MB, Commit: commit, Cores: m.Cores, Seconds: m.Seconds, Run: m.Run})
+		samples := slices.DeleteFunc(doc.Slices[name], func(s peakSample) bool { return s.Commit == commit })
+		samples = append(samples, sample)
 		doc.Slices[name], added = samples[max(len(samples)-PeaksKept, 0):], true
 	}
 

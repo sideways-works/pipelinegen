@@ -4,7 +4,8 @@ import (
 	"testing"
 )
 
-// A step's peaks are kept by step, the last PeaksKept, one per commit, apart from any suite's.
+// A step's peaks are kept by step, the last PeaksKept, one per commit (the last told), apart from any
+// suite's.
 func TestAStepKeepsItsOwnRecentPeaks(t *testing.T) {
 	ctx := t.Context()
 	s := testStore(t, bareRemote(t))
@@ -16,8 +17,8 @@ func TestAStepKeepsItsOwnRecentPeaks(t *testing.T) {
 		}
 	}
 
-	// the same commit's peak told again adds nothing
-	if err := AddStepPeak(ctx, s, "plan main", "l000000000000000000000000000000000000000", Peak{MB: 999}); err != nil {
+	// the same commit's peak told again takes its place, and adds none
+	if err := AddStepPeak(ctx, s, "plan main", "l000000000000000000000000000000000000000", Peak{MB: 999, Cores: 1.5, Seconds: 71}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -35,7 +36,7 @@ func TestAStepKeepsItsOwnRecentPeaks(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if p := got["plan main"]; len(p.MB) != PeaksKept || p.MB[0] != 102 || p.MB[len(p.MB)-1] != 111 ||
+	if p := got["plan main"]; len(p.MB) != PeaksKept || p.MB[0] != 102 || p.MB[len(p.MB)-1] != 999 ||
 		len(p.Cores) != PeaksKept || p.Cores[0] != 1.5 || len(p.Seconds) != PeaksKept || p.Seconds[0] != 62 {
 		t.Errorf("plan main: %+v", p)
 	}

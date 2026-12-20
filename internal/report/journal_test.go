@@ -628,3 +628,65 @@ func TestASuiteEndKeepsEachSlicesOwnTime(t *testing.T) {
 		t.Fatalf("failed orders kept a time: %v", got["e2e.orders"])
 	}
 }
+
+// A proposed change's run keeps no time and no peak at its suite's end: only a trusted run's measures
+// deal later batches.
+func TestAProposedRunsSuiteEndKeepsNoTimesOrPeaks(t *testing.T) {
+	ctx := t.Context()
+	r, _, c, j := journalSetup(t)
+	r.ID.Proposed = true
+
+	a := sliceEv(t, "e2e.checkout", `{"passed": true}`)
+
+	if err := r.Started(ctx, j, a, false, time.Hour); err != nil {
+		t.Fatal(err)
+	}
+
+	c.t = c.t.Add(7 * time.Second)
+
+	if _, err := r.Ended(ctx, j, a, time.Hour); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := r.Flush(ctx, j); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := r.Suite(ctx, "e2e"); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, err := SliceSeconds(ctx, r.Store, "e2e"); err != nil || len(got) != 0 {
+		t.Fatalf("times %v %v", got, err)
+	}
+
+	if got, err := Peaks(ctx, r.Store, "e2e"); err != nil || len(got) != 0 {
+		t.Fatalf("peaks %v %v", got, err)
+	}
+}
+
+// A commit counts once among a slice's samples: a second run of it takes the first's place.
+func TestASecondRunOfACommitTakesItsSamplesPlace(t *testing.T) {
+	ctx := t.Context()
+	s := testStore(t, bareRemote(t))
+	commit := "a000000000000000000000000000000000000000"
+
+	for _, p := range []Peak{{MB: 100, Seconds: 30, Run: "main"}, {MB: 200, Seconds: 90, Run: "everything"}, {MB: 200, Seconds: 90, Run: "everything"}} {
+		if err := AddPeaks(ctx, s, "e2e", commit, map[string]Peak{"e2e/a.spec.ts": p}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	times, err := SliceSeconds(ctx, s, "e2e")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []Timed{{Run: "everything", Seconds: 90}}; !slices.Equal(times["e2e/a.spec.ts"], want) {
+		t.Fatalf("times %v, want %v", times["e2e/a.spec.ts"], want)
+	}
+
+	if peaks, err := Peaks(ctx, s, "e2e"); err != nil || !slices.Equal(peaks["e2e/a.spec.ts"], []int64{200}) {
+		t.Fatalf("peaks %v %v", peaks, err)
+	}
+}
