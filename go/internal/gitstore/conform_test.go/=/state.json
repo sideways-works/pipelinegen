@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitstore/conform_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T15:01:58.582984664Z",
+  "seconds": 5.55,
+  "recorded": true,
+  "cpu_seconds": 17.229483999999957,
+  "cpu_wall": 10.348587661,
+  "cpu_stall": 0.3500139999999874,
+  "peak_mb": 276
+}

@@ -1,0 +1,10 @@
+{
+  "label": "example/text/upper_test.sh",
+  "state": "passed",
+  "updated": "2026-12-20T14:08:58.348774302Z",
+  "seconds": 0.006706405,
+  "cpu_seconds": 0.017403000000000002,
+  "cpu_wall": 0.017357915,
+  "cpu_stall": 0.001584000000000002,
+  "peak_mb": 25
+}

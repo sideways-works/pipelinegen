@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/overlap_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T15:20:34.852143853Z",
+  "seconds": 1.89,
+  "recorded": true,
+  "cpu_seconds": 2.364125000000058,
+  "cpu_wall": 2.102095742,
+  "cpu_stall": 0.05921100000000479,
+  "peak_mb": 327
+}

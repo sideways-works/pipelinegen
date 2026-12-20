@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/rounds_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T15:20:34.852312611Z",
+  "seconds": 0.1,
+  "recorded": true,
+  "cpu_seconds": 0.4687469999998939,
+  "cpu_wall": 0.406548462,
+  "cpu_stall": 0.0417370000000119,
+  "peak_mb": 325
+}
