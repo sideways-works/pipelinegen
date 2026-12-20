@@ -188,8 +188,8 @@ func (r *run) run(ctx context.Context) error {
 	r.env = setEnv(os.Environ(), "GOTOOLCHAIN=local")
 
 	version, err := r.output(ctx, work, r.env, "go", "env", "GOVERSION")
-	if err != nil || version != "go1.27.1" {
-		return fmt.Errorf("%w: put Go 1.27.1 first on PATH", ErrUsage)
+	if err != nil || version != "go1.27.5" {
+		return fmt.Errorf("%w: put Go 1.27.5 first on PATH", ErrUsage)
 	}
 
 	for _, d := range []string{"bin", "tmp", "gotmp", "cache", "bazel", "remote/example", "record", "plans"} {
