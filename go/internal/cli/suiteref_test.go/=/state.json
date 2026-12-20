@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/suiteref_test.go",
+  "state": "passed",
+  "updated": "2026-12-20T17:40:19.503433971Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.5854830000000675,
+  "cpu_wall": 0.447997228,
+  "cpu_stall": 0.02117500000001371,
+  "peak_mb": 361
+}
