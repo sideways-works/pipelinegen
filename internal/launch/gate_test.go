@@ -54,6 +54,24 @@ func main() {
 	}
 }
 `,
+	"internal/report/month_test.go": `package report
+
+import (
+	"fmt"
+	"os"
+	"testing"
+)
+
+func TestAMonthOfRunsStaysBounded(t *testing.T) {
+	if os.Getenv("PIPELINEGEN_TEST_MONTH") != "small" {
+		t.Skip("not asked")
+	}
+	fmt.Println("the month ran")
+	if _, err := os.Stat("../../month-fails"); err == nil {
+		t.Fatal("asked to fail")
+	}
+}
+`,
 	"pkg/pkg_test.go": `package pkg
 
 import (
@@ -145,7 +163,7 @@ func TestGatePassesAndRemovesTheProofsWorkDirectory(t *testing.T) {
 		t.Fatalf("exit %d\n%s", code, out)
 	}
 
-	for _, want := range []string{"== build ok", "== vet ok", "== lint ok", "== tests ok", "== packages ok: 1, failed: 0", "== proof ok", "proof --source in "} {
+	for _, want := range []string{"== build ok", "== vet ok", "== lint ok", "== tests ok", "== packages ok: 2, failed: 0", "the month ran", "== month ok", "== proof ok", "proof --source in "} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("no %q in\n%s", want, out)
 		}

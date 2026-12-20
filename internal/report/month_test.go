@@ -586,16 +586,23 @@ func (n dayNumbers) String() string {
 		float64(n.planFetchBytes)/1e6, n.planTime.Round(time.Millisecond), float64(n.coldFetchBytes)/1e6, n.cacheEntries, n.asked)
 }
 
-// PIPELINEGEN_TEST_MONTH=adopter runs it at a large adopter's size and
-// prints the numbers.
+// The month takes minutes, so the package's tests leave it out and the gate runs it as a stage of its
+// own: PIPELINEGEN_TEST_MONTH=small runs it at the gate's size, adopter at a large adopter's, printing the
+// numbers.
 func TestAMonthOfRunsStaysBounded(t *testing.T) {
 	if storetest.OnBranch {
 		t.Skip("the month measures the refs store")
 	}
 
-	sc := smallScale
-	if os.Getenv("PIPELINEGEN_TEST_MONTH") == "adopter" {
+	var sc monthScale
+
+	switch os.Getenv("PIPELINEGEN_TEST_MONTH") {
+	case "small":
+		sc = smallScale
+	case "adopter":
 		sc = adopterScale
+	default:
+		t.Skip("the month runs only with PIPELINEGEN_TEST_MONTH=small or adopter")
 	}
 
 	m := newMonth(t, sc)

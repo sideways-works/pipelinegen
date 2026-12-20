@@ -146,7 +146,26 @@ func (l *Launch) Gate(ctx context.Context, work string, pkgs []string) error {
 		sayf(l.Stdout, "%s\n", line)
 	}
 
-	return errors.Join(errTests, l.stage("proof", func() error { return l.proof(ctx, work) }))
+	// the month runs where the gate runs every package, in a repository that has it
+	var errMonth error
+	if _, err := os.Stat(filepath.Join(l.workspace, "internal", "report")); err == nil && slices.Contains(pkgs, "./...") {
+		errMonth = l.stage("month", func() error { return l.month(ctx) })
+	}
+
+	return errors.Join(errTests, errMonth, l.stage("proof", func() error { return l.proof(ctx, work) }))
+}
+
+// monthTest simulates a month of runs against the refs store and checks that it stays bounded; it takes
+// minutes, so the package's tests skip it and the gate runs it here, at its small size, with its day by
+// day numbers in the log.
+const monthTest = "^TestAMonthOfRunsStaysBounded$"
+
+func (l *Launch) month(ctx context.Context) error {
+	cmd := l.command(ctx, l.workspace, append(l.env(), "PIPELINEGEN_TEST_MONTH=small"), l.goTool,
+		"test", "-v", "-run", monthTest, "-timeout", "30m", "./internal/report/")
+	cmd.Stdout = l.Stdout
+
+	return cmd.Run() //nolint:wrapcheck // the stage names it
 }
 
 // booking asks the worker's broker for the gate's memory and cores, or with release hands them back. A
