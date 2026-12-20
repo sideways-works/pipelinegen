@@ -826,6 +826,12 @@ func TestABatchHoldsItsCoresForAsLongAsItsSuiteMayRun(t *testing.T) {
 		t.Fatalf("unpredicted: %+v", req)
 	}
 
+	// a suite longer than the broker's longest wait asks for that, which the broker accepts
+	g.minutes = 48 * 60
+	if req := g.ask(1000, 30*time.Hour, prediction{MB: 1000, Cores: 2.5, Seconds: 600}); req.LeaseSeconds != membroker.MaxWait.Seconds() || req.WaitSeconds != membroker.MaxWait.Seconds() {
+		t.Fatalf("a two-day suite: %+v", req)
+	}
+
 	g.cpu = false
 	if req := g.ask(1000, time.Hour, prediction{MB: 1000, Cores: 2.5, Seconds: 600}); req.CPU || req.Cores != 0 || req.LeaseSeconds != 0 {
 		t.Fatalf("no cpu.wait: %+v", req)

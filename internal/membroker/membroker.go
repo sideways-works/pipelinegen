@@ -38,6 +38,9 @@ import (
 	"github.com/sideways-works/pipelinegen/internal/memory"
 )
 
+// MaxWait is the longest wait, or lease of cores, a request may ask for; the broker refuses a longer one.
+const MaxWait = 24 * time.Hour
+
 // Request is a batch's ask: MB of memory, waiting at most WaitSeconds; Who names it in the broker's log.
 type Request struct {
 	MB          int64   `json:"mb"`
@@ -887,8 +890,6 @@ const (
 	// maxRequest bounds a request line: a few numbers and a name.
 	maxRequest = 4096
 	maxWho     = 256
-	// maxWait is the longest wait a request may ask for: a suite's time limit is shorter.
-	maxWait = 24 * time.Hour
 	// maxConns bounds the connections served at once; more wait to be accepted.
 	maxConns = 512
 )
@@ -904,8 +905,8 @@ func (b *Broker) handle(ctx context.Context, c net.Conn) {
 	}
 
 	var req Request
-	if json.Unmarshal(line, &req) != nil || req.MB < 0 || req.WaitSeconds < 0 || req.WaitSeconds > maxWait.Seconds() || len(req.Who) > maxWho ||
-		req.Cores < 0 || req.LeaseSeconds < 0 || req.LeaseSeconds > maxWait.Seconds() {
+	if json.Unmarshal(line, &req) != nil || req.MB < 0 || req.WaitSeconds < 0 || req.WaitSeconds > MaxWait.Seconds() || len(req.Who) > maxWho ||
+		req.Cores < 0 || req.LeaseSeconds < 0 || req.LeaseSeconds > MaxWait.Seconds() {
 		answer(c, Answer{Why: "a request is one line of JSON: {\"mb\": <n>, \"wait_seconds\": <n>, \"who\": \"...\"}"})
 
 		return
