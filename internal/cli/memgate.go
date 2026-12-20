@@ -414,17 +414,16 @@ func (g gate) memoryNeed(r memory.Reading, pressure float64, p prediction, ok bo
 }
 
 // ask is the batch's request of the broker: need, waiting at most limit, and under cpu.wait its cores,
-// held for half again its expected time, else for as long as it may wait.
+// held for as long as the suite may run. A batch slowed past its expected time still holds them, so the
+// broker grants no other batch the cores it is still using; its release at its end, or its task gone
+// from the worker's network, hands them back.
 func (g gate) ask(need int64, limit time.Duration, p prediction) membroker.Request {
 	req := membroker.Request{MB: need, WaitSeconds: limit.Seconds(), Who: g.who(), IO: g.io, Spare: g.spare}
 	if !g.cpu {
 		return req
 	}
 
-	req.CPU, req.Cores, req.LeaseSeconds = true, g.coresOf(p), limit.Seconds()
-	if p.Seconds > 0 {
-		req.LeaseSeconds = p.Seconds * 1.5
-	}
+	req.CPU, req.Cores, req.LeaseSeconds = true, g.coresOf(p), max(limit, time.Duration(g.minutes)*time.Minute).Seconds()
 
 	return req
 }

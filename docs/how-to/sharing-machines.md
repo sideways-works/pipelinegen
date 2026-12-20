@@ -220,9 +220,9 @@ and for as long as it could still finish within its time limit:
   cores: the batches asking after it start only while their cores fit
   beside those and the ones held, so on a worker whose cores free a few
   at a time an ask for many still starts. A grant's cores
-  count for the
-  batch's expected time half again (for as long as it may wait, when its
-  time is unknown); a suite of steps (`slice run`) releases them at its
+  count for as long as the batch's suite may run, so a batch a busy worker
+  slows past its expected time keeps them and the broker grants no other
+  batch the cores it still uses; a suite of steps (`slice run`) releases them at its
   batch's end, so the next batch starts at once. A task file's batch,
   which asked from `slice memory` before its setup, releases them by
   `tools/pipelinegen slice release` in its exit trap. Without that, the

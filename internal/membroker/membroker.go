@@ -5,8 +5,8 @@
 //
 // Under cpu.wait a batch asks for its cores too: the broker grants it once the worker's CPU pressure is
 // below its hold and the cores its grants' leases hold leave room for the batch's. A grant's cores count
-// until the batch releases them at its end, until its task is gone, or until its lease, the batch's
-// expected time and half again, runs out. A batch that waits before its setup (slice memory) releases
+// until the batch releases them at its end, until its task is gone, or until its lease, as long as its
+// suite may run, runs out. A batch that waits before its setup (slice memory) releases
 // nothing itself: its cores count while its task answers on the worker's network.
 //
 // The pipeline's own steps (a plan, a suite job's bookkeeping, a suite's prepare or whole-suite check)

@@ -811,16 +811,18 @@ func TestWaitJobRefusesABadName(t *testing.T) {
 	}
 }
 
-// A batch asks the broker for its predicted cores, held for half again its expected time, and without a
-// prediction for the suite's cpu.cores, held for as long as it may wait.
-func TestABatchAsksForItsCoresForHalfAgainItsTime(t *testing.T) {
+// A batch asks the broker for its predicted cores, held for as long as its suite may run: a batch that a
+// busy worker slows past its expected time keeps its cores until its release, so the broker grants them
+// to no other batch meanwhile. Without a prediction it asks for the suite's cpu.cores.
+func TestABatchHoldsItsCoresForAsLongAsItsSuiteMayRun(t *testing.T) {
 	g := cpuGate("", "")
+	g.minutes = 300
 
-	if req := g.ask(1000, time.Hour, prediction{MB: 1000, Cores: 2.5, Seconds: 600}); !req.CPU || req.Cores != 2.5 || req.LeaseSeconds != 900 || req.MB != 1000 {
+	if req := g.ask(1000, time.Hour, prediction{MB: 1000, Cores: 2.5, Seconds: 600}); !req.CPU || req.Cores != 2.5 || req.LeaseSeconds != 300*60 || req.MB != 1000 {
 		t.Fatalf("predicted: %+v", req)
 	}
 
-	if req := g.ask(0, time.Hour, prediction{}); !req.CPU || req.Cores != 1 || req.LeaseSeconds != 3600 {
+	if req := g.ask(0, time.Hour, prediction{}); !req.CPU || req.Cores != 1 || req.LeaseSeconds != 300*60 {
 		t.Fatalf("unpredicted: %+v", req)
 	}
 
