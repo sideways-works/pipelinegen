@@ -1,10 +1,12 @@
 package memory
 
 import (
+	"bytes"
 	"fmt"
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -64,22 +66,88 @@ func TestTheCoresOutsideTheTasksLeaveTheTasksOut(t *testing.T) {
 	}
 }
 
-// A machine whose CPU time can't be read says so, and one with no tasks counts all of it outside.
-func TestTheCoresOutsideWithoutATasksGroup(t *testing.T) {
-	o := &Outside{Root: t.TempDir(), Tasks: "/worker/tasks"}
+// A machine whose CPU time can't be read, or whose tasks' group is gone, counts nothing outside (-1)
+// rather than every task as outside, and says so once.
+func TestNoTasksGroupCountsNothingOutside(t *testing.T) {
+	var log bytes.Buffer
+
+	o := &Outside{Root: t.TempDir(), Tasks: "/worker/tasks", Log: &log}
 	if got := o.Cores(time.Now()); got != -1 {
 		t.Fatalf("no cpu.stat: %v", got)
 	}
 
 	root := t.TempDir()
-	o = &Outside{Root: root, Tasks: "/none"}
+	o = &Outside{Root: root, Tasks: "/none", Log: &log}
 	t0 := time.Now()
 
 	write(t, root, map[string]string{"sys/fs/cgroup/cpu.stat": "usage_usec 1000000000\n"})
 	o.Cores(t0)
 	write(t, root, map[string]string{"sys/fs/cgroup/cpu.stat": "usage_usec 1020000000\n"})
 
-	if got := o.Cores(t0.Add(10 * time.Second)); !near(got, 2) {
-		t.Fatalf("no tasks: %v cores outside, want 2", got)
+	if got := o.Cores(t0.Add(10 * time.Second)); got != -1 {
+		t.Fatalf("no tasks group: %v cores outside, want -1", got)
+	}
+
+	if n := strings.Count(log.String(), "no cores counted busy outside the tasks"); n != 2 {
+		t.Fatalf("said %d times for two Outsides, want once each:\n%s", n, log.String())
+	}
+}
+
+// A reading after a gap longer than the window starts the count afresh: the tasks that ended in the gap
+// would otherwise count as outside.
+func TestAReadingAfterALongGapIsANewStart(t *testing.T) {
+	root := t.TempDir()
+	o := &Outside{Root: root, Tasks: "/worker/tasks", Window: time.Minute}
+	t0 := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+
+	cpuAt(t, root, 1000, map[string]float64{"a": 100})
+	o.Cores(t0)
+
+	// ten minutes on, task a gone after using 3000 core-seconds: none of it is outside
+	cpuAt(t, root, 4000, map[string]float64{"b": 10})
+
+	if got := o.Cores(t0.Add(10 * time.Minute)); got != -1 {
+		t.Fatalf("after the gap: %v, want -1 (a new start)", got)
+	}
+
+	cpuAt(t, root, 4010, map[string]float64{"b": 20})
+
+	if got := o.Cores(t0.Add(10*time.Minute + 10*time.Second)); !near(got, 0) {
+		t.Fatalf("the next reading: %v cores outside, want 0", got)
+	}
+}
+
+// A task's group made anew under the same name reads less than before: it counts from its start, never
+// as a negative that would hide cores used outside.
+func TestATaskGroupMadeAnewCountsFromItsStart(t *testing.T) {
+	root := t.TempDir()
+	o := &Outside{Root: root, Tasks: "/worker/tasks"}
+	t0 := time.Now()
+
+	cpuAt(t, root, 1000, map[string]float64{"a": 500})
+	o.Cores(t0)
+
+	// a made anew has used 20 of the 50 core-seconds; 30 were outside
+	cpuAt(t, root, 1050, map[string]float64{"a": 20})
+
+	if got := o.Cores(t0.Add(10 * time.Second)); !near(got, 3) {
+		t.Fatalf("%v cores outside, want 3", got)
+	}
+}
+
+// The machine's cores are those its root cgroup may run on, else the CPUs its /proc/stat lists.
+func TestTheMachinesCoresFromItsRoot(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, map[string]string{"sys/fs/cgroup/cpuset.cpus.effective": "0-7,16-23\n", "proc/stat": "cpu  1 2 3\ncpu0 1\ncpu1 1\n"})
+
+	if got := Cores(root); got != 16 {
+		t.Fatalf("cpuset: %d cores, want 16", got)
+	}
+
+	root = t.TempDir()
+	write(t, root, map[string]string{"proc/stat": "cpu  1 2 3\ncpu0 1\ncpu1 1\ncpu2 1\nintr 5\n"})
+
+	if got := Cores(root); got != 3 {
+		t.Fatalf("proc/stat: %d cores, want 3", got)
 	}
 }

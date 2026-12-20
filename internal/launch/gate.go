@@ -162,7 +162,7 @@ const monthTest = "^TestAMonthOfRunsStaysBounded$"
 
 func namesReport(pkg string) bool {
 	switch strings.TrimSuffix(pkg, "/") {
-	case "./...", "./internal/report", "./internal/report/...":
+	case "./...", "./internal/...", "./internal/report", "./internal/report/...":
 		return true
 	}
 

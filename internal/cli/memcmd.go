@@ -11,7 +11,6 @@ import (
 	"os/signal"
 	"path"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -81,7 +80,7 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 	textVar(fs, &state, "state", brokerState(), "the file the broker keeps its grants in, so a restart forgets none; \"\" keeps none (default grants.json in systemd's STATE_DIRECTORY, else none)")
 	textVar(fs, &root, "root", "/", "where the machine's /proc and /sys are")
 	textVar(fs, &cgroup, "cgroup", "", "the cgroup v2 path whose limit holds the worker's tasks, for a broker outside it: the first line of /proc/<the worker's pid>/cgroup less its 0::, such as /system.slice/docker-<id>.scope (default the broker's own)")
-	textVar(fs, &tasks, "tasks-cgroup", "", "the cgroup v2 path with a child group per task of the worker; the cores the machine keeps busy outside them hold cores as grants do; \"none\" counts none (default the Concourse worker's garden under --cgroup, where it has one)")
+	textVar(fs, &tasks, "tasks-cgroup", "", "the cgroup v2 path with a child group per task of the worker; the cores the machine keeps busy outside them hold cores as grants do; \"none\" counts none (default the Concourse worker's garden under --cgroup, or under the broker's own cgroup without one, where it has one)")
 
 	if err := parse(ctx, fs, args); err != nil {
 		return err
@@ -117,7 +116,7 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 		MaxGrant: maxGrant,
 		Log:      stdout,
 		// the broker runs on the worker's host, whose cores its tasks share
-		CPUs:      float64(runtime.NumCPU()) * cpuFactor,
+		CPUs:      float64(memory.Cores(root)) * cpuFactor,
 		CPUHold:   cpuHold,
 		ReadCPU:   func() float64 { return memory.CPUPressure(root) },
 		IOHold:    ioHold,
@@ -128,8 +127,8 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 	}
 
 	if tasks != "" {
-		outside := &memory.Outside{Root: root, Tasks: tasks}
-		b.ReadOutside, b.Machine = outside.Cores, float64(runtime.NumCPU())
+		outside := &memory.Outside{Root: root, Tasks: tasks, Log: stdout}
+		b.ReadOutside, b.Machine = outside.Cores, float64(memory.Cores(root))
 	}
 
 	if probe > 0 {
@@ -150,7 +149,8 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 }
 
 // tasksCgroup is the cgroup whose child groups are the worker's tasks: the one named, none for "none",
-// else the garden the Concourse worker in cgroup keeps its containers in, where it has one.
+// else the garden the Concourse worker keeps its containers in under cgroup, or under the broker's own
+// cgroup when cgroup is "", where it has one.
 func tasksCgroup(root, cgroup, named string) string {
 	switch named {
 	case "none":
@@ -158,6 +158,10 @@ func tasksCgroup(root, cgroup, named string) string {
 	case "":
 	default:
 		return named
+	}
+
+	if cgroup == "" {
+		cgroup = memory.OwnCgroup(root)
 	}
 
 	if cgroup == "" {

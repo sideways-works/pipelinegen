@@ -1001,29 +1001,52 @@ func (l lockedWriter) Write(p []byte) (int, error) {
 }
 
 // Cores the machine keeps busy outside its tasks, another runner's steps say, hold cores as grants do:
-// on 16 cores counted as 24, 14.5 busy outside (half a core of it the machine's own) leave no room for 4,
-// and 2 busy outside do.
+// on 16 cores counted as 24, with one batch's 2 held, 14.5 busy outside (half a core of it the machine's
+// own) leave no room for 4, and 2 busy outside do.
 func TestCoresBusyOutsideTheTasksHoldAnAskBack(t *testing.T) {
 	var outside atomic.Int64
 
 	b, _ := cpuBroker(t, 24, 0)
-	b.Machine = 16
 
 	b.mu.Lock()
-	b.ReadOutside = func(time.Time) float64 { return float64(outside.Load()) / 10 }
+	b.Machine, b.ReadOutside = 16, func(time.Time) float64 { return float64(outside.Load()) / 10 }
 	b.mu.Unlock()
+
+	if ans := b.ask(t.Context(), Request{MB: 1000, WaitSeconds: 0.1, Who: "e2e batch 0", CPU: true, Cores: 2, LeaseSeconds: 60}, "10.80.0.6"); !ans.Granted {
+		t.Fatalf("the first batch: %+v", ans)
+	}
 
 	outside.Store(145)
 
 	batch := Request{MB: 1000, WaitSeconds: 0.1, Who: "e2e batch 1", CPU: true, Cores: 4, LeaseSeconds: 60}
-	if ans := b.ask(t.Context(), batch, "10.80.0.7"); ans.Granted || !strings.Contains(ans.Why, "0.0 of 24.0 cores granted lately and 21.0 busy outside the tasks") {
+	if ans := b.ask(t.Context(), batch, "10.80.0.7"); ans.Granted || !strings.Contains(ans.Why, "2.0 of 24.0 cores granted lately and 21.0 busy outside the tasks") {
 		t.Fatalf("beside 14 cores busy outside: %+v", ans)
 	}
 
 	outside.Store(20)
 
-	if ans := b.ask(t.Context(), batch, "10.80.0.7"); !ans.Granted || ans.HeldCores != 4 || ans.FreeCores != 21.75 {
+	if ans := b.ask(t.Context(), batch, "10.80.0.7"); !ans.Granted || ans.HeldCores != 6 || ans.FreeCores != 19.75 {
 		t.Fatalf("beside 2 cores busy outside: %+v", ans)
+	}
+}
+
+// A load outside the tasks that never ends doesn't hold the first in line back for good: while no grant
+// holds cores, an ask is granted whatever is busy outside.
+func TestAnAskStartsBesideAnyLoadOutsideWhileNoGrantHoldsCores(t *testing.T) {
+	b, _ := cpuBroker(t, 24, 0)
+
+	b.mu.Lock()
+	b.Machine, b.ReadOutside = 16, func(time.Time) float64 { return 16 }
+	b.mu.Unlock()
+
+	batch := Request{MB: 1000, WaitSeconds: 0.5, Who: "e2e batch 1", CPU: true, Cores: 4, LeaseSeconds: 60}
+	if ans := b.ask(t.Context(), batch, "10.80.0.7"); !ans.Granted {
+		t.Fatalf("the only ask, beside a full machine outside the tasks: %+v", ans)
+	}
+
+	batch.Who, batch.WaitSeconds = "e2e batch 2", 0.1
+	if ans := b.ask(t.Context(), batch, "10.80.0.8"); ans.Granted {
+		t.Fatalf("a second ask beside the first's cores and the load outside: %+v", ans)
 	}
 }
 

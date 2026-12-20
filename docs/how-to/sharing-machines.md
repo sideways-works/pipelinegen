@@ -236,12 +236,17 @@ and for as long as it could still finish within its time limit:
   batches that ask no broker, another runner's steps on the same machine
   and the machine's own services take cores no grant knows of. A broker
   that knows where the worker keeps its tasks (`--tasks-cgroup`, by
-  default the Concourse worker's `garden` under `--cgroup`) reads the
+  default the Concourse worker's `garden` under `--cgroup`, or under its
+  own cgroup) reads the
   machine's CPU time less its tasks' every time it looks at its queue, and
   counts what was used outside them over the last minute, less half a core
   for the machine's own services, as held: on a machine of 16 cores
   counted as 24, 10 busy outside the tasks hold 14.25 of them, and an ask
-  for cores fits only beside those and the grants' own. A granted batch's
+  for cores fits only beside those and the grants' own, while any grant
+  holds cores: with none held the first in line starts, so a load outside
+  that never ends can't hold it back for good. A reading after a gap
+  longer than the minute starts the count afresh, and a broker that can't
+  read the tasks' group counts nothing outside and says so. A granted batch's
   use is inside its task, so it counts once, as the cores its grant
   holds, and a worker busy with granted work alone grants the next ask as
   soon as a batch ends. The refusal says both: "20.0 of 24.0 cores granted

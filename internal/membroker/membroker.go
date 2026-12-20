@@ -342,8 +342,8 @@ func (b *Broker) freeCores(cores float64) float64 {
 // ask before it keeps.
 func (b *Broker) cpuSaid(st reading, a *ask, now time.Time) string {
 	said := fmt.Sprintf("; %.1f of %.1f cores granted lately", st.cores, b.CPUs)
-	if st.outside > 0 {
-		said += fmt.Sprintf(" and %.1f busy outside the tasks", st.outside)
+	if busy := b.busyOutside(st); busy > 0 {
+		said += fmt.Sprintf(" and %.1f busy outside the tasks", busy)
 	}
 
 	said += fmt.Sprintf(", CPU pressure %s, for %.1f cores asked", cpuPSI(st.cpu), a.req.Cores)
@@ -491,7 +491,7 @@ func (b *Broker) ended(a *ask, wait time.Duration, anyway bool) Answer {
 		return ans
 	}
 
-	ans := Answer{FreeMB: st.r.Free() - st.held, HeldMB: st.held, HeldCores: st.cores, FreeCores: b.freeCores(st.cores + st.outside), Why: why}
+	ans := Answer{FreeMB: st.r.Free() - st.held, HeldMB: st.held, HeldCores: st.cores, FreeCores: b.freeCores(st.cores + b.busyOutside(st)), Why: why}
 
 	b.logf("refused %q: %s after %s\n", req.Who, ans.Why, wait.Round(time.Second))
 
@@ -699,7 +699,7 @@ func (b *Broker) grant(a *ask, st reading, now time.Time, what string) Answer {
 	b.logf("%s %q %d MB, %.1f cores: %d MB free less %d MB granted lately, pressure %.1f%%, %.1f cores granted lately, CPU pressure %s, I/O pressure %s%s\n",
 		what, a.req.Who, a.req.MB, g.cores, st.r.Free(), st.held, st.pressure, st.cores, cpuPSI(st.cpu), cpuPSI(st.io), taskAt(a.from))
 
-	return Answer{Granted: true, FreeMB: st.r.Free() - st.held, HeldMB: st.held + a.req.MB, HeldCores: st.cores + g.cores, FreeCores: b.freeCores(st.cores + st.outside)}
+	return Answer{Granted: true, FreeMB: st.r.Free() - st.held, HeldMB: st.held + a.req.MB, HeldCores: st.cores + g.cores, FreeCores: b.freeCores(st.cores + b.busyOutside(st))}
 }
 
 // grantOf is the grant of a, its memory counting for the ramp and its cores, when it waits for CPU, for
@@ -822,10 +822,21 @@ func (b *Broker) cpuFits(a *ask, st reading, keep *ask) bool {
 	case b.CPUHold > 0 && st.cpu >= b.CPUHold:
 		return false
 	case b.CPUs > 0 && a.req.Cores > 0 && b.kept(a, keep) > 0:
-		return st.cores+st.outside+min(a.req.Cores, b.CPUs)+b.kept(a, keep) <= b.CPUs
+		return st.cores+b.busyOutside(st)+min(a.req.Cores, b.CPUs)+b.kept(a, keep) <= b.CPUs
 	default:
-		return b.CPUs <= 0 || a.req.Cores <= 0 || a.req.Cores > b.CPUs || st.cores+st.outside+a.req.Cores <= b.CPUs
+		return b.CPUs <= 0 || a.req.Cores <= 0 || a.req.Cores > b.CPUs || st.cores+b.busyOutside(st)+a.req.Cores <= b.CPUs
 	}
+}
+
+// busyOutside is the cores busy outside the tasks that an ask for cores must fit beside: none while no
+// grant holds cores, so a load outside that never ends still lets the first in line start, as one ask
+// at a time.
+func (b *Broker) busyOutside(st reading) float64 {
+	if st.cores <= 0 {
+		return 0
+	}
+
+	return st.outside
 }
 
 // ioFits is whether an ask that waits for I/O may start: the I/O pressure, where it can be read, below

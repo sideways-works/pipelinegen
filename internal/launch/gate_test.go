@@ -231,7 +231,7 @@ func TestGateRunsTheProofAfterFailedTestsAndKeepsItsWork(t *testing.T) {
 
 func TestTheMonthRunsWhereTheGateRunsTheReportPackage(t *testing.T) {
 	for pkgs, runs := range map[string]bool{
-		"./internal/report/...": true, "./internal/report": true, "./internal/report/": true, "./...": true,
+		"./internal/report/...": true, "./internal/report": true, "./internal/report/": true, "./...": true, "./internal/...": true,
 		"./pkg/...": false, "./internal/reporter/...": false,
 	} {
 		_, l, out := gateWorkspace(t)
