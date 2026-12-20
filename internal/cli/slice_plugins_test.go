@@ -337,12 +337,23 @@ func logLines(t *testing.T, b *pluginBatch, p string) []string {
 		t.Fatal(err)
 	}
 
-	wd := b.dir
-
-	text := strings.ReplaceAll(string(data), filepath.ToSlash(wd)+"/", "")
+	text := string(data)
+	for _, wd := range []string{b.dir, resolved(b.dir)} {
+		text = strings.ReplaceAll(text, filepath.ToSlash(wd)+"/", "")
+	}
 
 	// the collect calls; describes are counted on their own.
 	return slices.DeleteFunc(strings.Split(strings.TrimSpace(text), "\n"), func(l string) bool { return l == "describe" })
+}
+
+// resolved is p with its symbolic links followed, as the code under test may hand a path on, so a
+// temporary directory under a linked one compares equal.
+func resolved(p string) string {
+	if r, err := filepath.EvalSymlinks(p); err == nil {
+		return r
+	}
+
+	return p
 }
 
 func describes(t *testing.T, p string) int {

@@ -135,14 +135,15 @@ func TestASuiteRunsInItsImageAsCIRunsIt(t *testing.T) {
 		t.Errorf("this machine's environment: %q", env)
 	}
 
-	common := filepath.Join(b.root, ".git")
-	if resolved, err := filepath.EvalSymlinks(common); err == nil {
-		common = resolved
-	}
+	common := resolved(filepath.Join(b.root, ".git"))
 
 	vols := argPairs(args, "--volume")
+	for i, v := range vols {
+		vols[i] = resolvedVolume(v)
+	}
+
 	for _, want := range []string{filepath.Dir(b.dir) + ":" + filepath.Dir(b.dir), common + ":" + common + ":ro", b.box.linux[config.Platform()] + ":" + b.box.linux[config.Platform()] + ":ro"} {
-		if !slices.Contains(vols, want) {
+		if want = resolvedVolume(want); !slices.Contains(vols, want) {
 			t.Errorf("no --volume %s in %q", want, vols)
 		}
 	}
@@ -227,4 +228,17 @@ func TestAnImageTheRootFileDoesntDeclareIsRefused(t *testing.T) {
 	if _, err := b.image(t.Context(), "batch", ""); err == nil || !strings.Contains(err.Error(), "suites.unit.image: no such image: it names node, which ci/root.yml doesn't declare") {
 		t.Fatalf("err = %v", err)
 	}
+}
+
+// resolvedVolume follows the links in both paths of a --volume value (host:container[:ro]): the host
+// side is handed on resolved, the container side as named.
+func resolvedVolume(v string) string {
+	parts := strings.Split(v, ":")
+	for i, p := range parts {
+		if filepath.IsAbs(p) {
+			parts[i] = resolved(p)
+		}
+	}
+
+	return strings.Join(parts, ":")
 }

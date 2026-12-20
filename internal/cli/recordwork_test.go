@@ -152,7 +152,7 @@ func TestASecondRecordReusesItsWorkDirectory(t *testing.T) {
 		}
 	}
 
-	if got := readLink(t, filepath.Join(build, "tools", "pipelinegen")); got != second {
+	if got := readLink(t, filepath.Join(build, "tools", "pipelinegen")); resolved(got) != resolved(second) {
 		t.Fatalf("tools/pipelinegen after the second: %s, want %s", got, second)
 	}
 
