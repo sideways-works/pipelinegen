@@ -1040,7 +1040,10 @@ for CPU too (`cpu.wait`) is granted once the CPU pressure is below
 whose leases run; its batch's end releases them, and so does its task's
 going, for a batch that waited before its setup. A batch or step that
 waits for I/O (`io.wait`) is granted once the I/O pressure is below
-`--io-pressure`. Every line of its log starts with the worker's name
+`--io-pressure`. The cores the machine keeps busy outside the worker's
+tasks (`--tasks-cgroup`) over the last minute count as held beside the
+grants' own, so another runner's work, or a repository whose batches ask no
+broker, takes cores from the grants too. Every line of its log starts with the worker's name
 (`--name`), so the logs of several workers read together say where each
 grant was. The pipeline's own steps
 (a plan, a suite job's tree and batches, the reports, a suite's prepare
@@ -1054,7 +1057,7 @@ Concourse worker, in its container, so it reads the worker's memory:
 
 ```
 $ docker exec concourse-worker-worker-1 /opt/pipelinegen/pipelinegen memory serve
-memory broker of sw-ci-worker-4 on [::]:7480, grants counting 5m0s, 20.0 cores, holding back at 40% CPU and 40% I/O pressure
+memory broker of sw-ci-worker-4 on [::]:7480, grants counting 5m0s, 20.0 cores, no cores counted busy outside the tasks, holding back at 40% CPU and 40% I/O pressure
 2026-11-25T09:12:03Z sw-ci-worker-4: granted "pr pr-240 e2e batch 3" 3200 MB, 2.0 cores: 41200 MB free less 6400 MB granted lately, pressure 0.4%, 4.0 cores granted lately, CPU pressure 12.5%, I/O pressure 3.1%; task at 10.80.3.17
 ```
 
@@ -1072,6 +1075,7 @@ memory broker of sw-ci-worker-4 on [::]:7480, grants counting 5m0s, 20.0 cores, 
 | `--probe-every` | `30s` | How often it asks whether the task of each grant holding cores is still there: a connection to the task's address that is refused at once is a task there, while no route to it (no host answers for the address) is one gone; a connection that times out, as behind a firewall that drops the refusal, counts as there. A grant whose task is gone on two probes in a row holds its cores no longer. 0 never asks, and a grant's cores count until its release or its lease's end. |
 | `--state` | `grants.json` in `$STATE_DIRECTORY`, else none | The file it keeps its grants in, so a restart forgets none: the batches it granted run on, and their memory and cores still count. systemd sets `STATE_DIRECTORY` for a unit with `StateDirectory=`. `""` keeps none. |
 | `--cgroup` | the broker's own | The cgroup v2 path whose limit holds the worker's tasks, for a broker outside it: the line of `/proc/<the worker's pid>/cgroup` less its `0::`, such as `/system.slice/docker-<id>.scope`. |
+| `--tasks-cgroup` | the Concourse worker's `garden` under `--cgroup`, where it has one | The cgroup v2 path with a child group per task of the worker. The cores the machine used outside them over the last minute, less half a core for its own services, count as held beside the grants' (in `--cpu-factor` cores per core), so an ask for cores fits only beside both; a granted batch's own use is in its task and counts once. Run on the host for it to see the whole machine. `none` counts none. |
 | `--root` | `/` | Where the machine's `/proc` and `/sys` are. |
 
 A request is one line of JSON from any batch on the worker, a proposed

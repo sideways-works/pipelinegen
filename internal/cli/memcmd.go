@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -60,6 +61,7 @@ func runMemory(ctx context.Context, args []string, stdout io.Writer) error {
 func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 	var (
 		listen, root, cgroup, state, name string
+		tasks                             string
 		ramp, firstFor, probe, settle     time.Duration
 		maxGrant                          int64
 		cpuFactor, cpuHold, ioHold        float64
@@ -79,6 +81,7 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 	textVar(fs, &state, "state", brokerState(), "the file the broker keeps its grants in, so a restart forgets none; \"\" keeps none (default grants.json in systemd's STATE_DIRECTORY, else none)")
 	textVar(fs, &root, "root", "/", "where the machine's /proc and /sys are")
 	textVar(fs, &cgroup, "cgroup", "", "the cgroup v2 path whose limit holds the worker's tasks, for a broker outside it: the first line of /proc/<the worker's pid>/cgroup less its 0::, such as /system.slice/docker-<id>.scope (default the broker's own)")
+	textVar(fs, &tasks, "tasks-cgroup", "", "the cgroup v2 path with a child group per task of the worker; the cores the machine keeps busy outside them hold cores as grants do; \"none\" counts none (default the Concourse worker's garden under --cgroup, where it has one)")
 
 	if err := parse(ctx, fs, args); err != nil {
 		return err
@@ -95,6 +98,8 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGTERM, os.Interrupt)
 	defer stop()
+
+	tasks = tasksCgroup(root, cgroup, tasks)
 
 	b := &membroker.Broker{
 		Read: func() (memory.Reading, float64, error) {
@@ -122,16 +127,49 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 		Name:      name,
 	}
 
+	if tasks != "" {
+		outside := &memory.Outside{Root: root, Tasks: tasks}
+		b.ReadOutside, b.Machine = outside.Cores, float64(runtime.NumCPU())
+	}
+
 	if probe > 0 {
 		b.Gone, b.ProbeEvery = membroker.TaskGone, probe
 	}
 
-	if err := say(stdout, "memory broker of %s on %s, grants counting %s, %.1f cores, holding back at %.0f%% CPU and %.0f%% I/O pressure\n",
-		cmp.Or(name, "this worker"), l.Addr(), ramp, b.CPUs, cpuHold, ioHold); err != nil {
+	outside := ", no cores counted busy outside the tasks"
+	if tasks != "" {
+		outside = ", cores busy outside the tasks in " + tasks + " counted"
+	}
+
+	if err := say(stdout, "memory broker of %s on %s, grants counting %s, %.1f cores%s, holding back at %.0f%% CPU and %.0f%% I/O pressure\n",
+		cmp.Or(name, "this worker"), l.Addr(), ramp, b.CPUs, outside, cpuHold, ioHold); err != nil {
 		return err
 	}
 
 	return b.Serve(ctx, l)
+}
+
+// tasksCgroup is the cgroup whose child groups are the worker's tasks: the one named, none for "none",
+// else the garden the Concourse worker in cgroup keeps its containers in, where it has one.
+func tasksCgroup(root, cgroup, named string) string {
+	switch named {
+	case "none":
+		return ""
+	case "":
+	default:
+		return named
+	}
+
+	if cgroup == "" {
+		return ""
+	}
+
+	garden := path.Join(cgroup, "garden")
+	if fi, err := os.Stat(filepath.Join(root, "sys", "fs", "cgroup", filepath.FromSlash(garden))); err != nil || !fi.IsDir() {
+		return ""
+	}
+
+	return garden
 }
 
 // workerName is the broker's worker by default: the Concourse worker's name where the broker runs

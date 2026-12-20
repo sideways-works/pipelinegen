@@ -232,6 +232,20 @@ and for as long as it could still finish within its time limit:
   behind a firewall that drops the refusal, ends nothing, and nor does a
   finished task whose container the worker keeps a while. A batch predicted more
   cores than the broker counts starts once the pressure allows.
+- **Cores busy outside the tasks hold cores too.** Another repository's
+  batches that ask no broker, another runner's steps on the same machine
+  and the machine's own services take cores no grant knows of. A broker
+  that knows where the worker keeps its tasks (`--tasks-cgroup`, by
+  default the Concourse worker's `garden` under `--cgroup`) reads the
+  machine's CPU time less its tasks' every time it looks at its queue, and
+  counts what was used outside them over the last minute, less half a core
+  for the machine's own services, as held: on a machine of 16 cores
+  counted as 24, 10 busy outside the tasks hold 14.25 of them, and an ask
+  for cores fits only beside those and the grants' own. A granted batch's
+  use is inside its task, so it counts once, as the cores its grant
+  holds, and a worker busy with granted work alone grants the next ask as
+  soon as a batch ends. The refusal says both: "20.0 of 24.0 cores granted
+  lately and 3.0 busy outside the tasks".
 
 A batch still short of CPU when its wait ends leaves its slices not run as
 one short of memory does, and says so: "not run: the worker's CPU pressure
@@ -334,7 +348,10 @@ Concourse can't see across pipelines, and pipelinegen no longer takes a
 lock between them. What replaced the lock is the wait for memory above:
 the room a batch waits for is the worker's, whichever pipeline holds the
 rest, so another repository's batches that fill the machine keep this
-one's waiting as its own would. Nothing is reserved: two batches that read
+one's waiting as its own would. Their cores count too: those of a
+repository whose batches ask the same broker as grants, and those of one
+that asks none as cores busy outside the tasks, so a worker shared with
+it still grants no more cores than it has. Nothing is reserved: two batches that read
 the same free memory at once both start, and a suite not yet measured
 starts without waiting. Placement that puts the two pipelines' heavy
 suites on different workers keeps them apart outright.

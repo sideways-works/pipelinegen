@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -997,4 +998,127 @@ func (l lockedWriter) Write(p []byte) (int, error) {
 	defer l.mu.Unlock()
 
 	return l.w.Write(p) //nolint:wrapcheck // a test's log
+}
+
+// Cores the machine keeps busy outside its tasks, another runner's steps say, hold cores as grants do:
+// on 16 cores counted as 24, 14.5 busy outside (half a core of it the machine's own) leave no room for 4,
+// and 2 busy outside do.
+func TestCoresBusyOutsideTheTasksHoldAnAskBack(t *testing.T) {
+	var outside atomic.Int64
+
+	b, _ := cpuBroker(t, 24, 0)
+	b.Machine = 16
+
+	b.mu.Lock()
+	b.ReadOutside = func(time.Time) float64 { return float64(outside.Load()) / 10 }
+	b.mu.Unlock()
+
+	outside.Store(145)
+
+	batch := Request{MB: 1000, WaitSeconds: 0.1, Who: "e2e batch 1", CPU: true, Cores: 4, LeaseSeconds: 60}
+	if ans := b.ask(t.Context(), batch, "10.80.0.7"); ans.Granted || !strings.Contains(ans.Why, "0.0 of 24.0 cores granted lately and 21.0 busy outside the tasks") {
+		t.Fatalf("beside 14 cores busy outside: %+v", ans)
+	}
+
+	outside.Store(20)
+
+	if ans := b.ask(t.Context(), batch, "10.80.0.7"); !ans.Granted || ans.HeldCores != 4 || ans.FreeCores != 21.75 {
+		t.Fatalf("beside 2 cores busy outside: %+v", ans)
+	}
+}
+
+// A worker busy with granted work alone, at the most its grants may hold, grants the next ask as soon as
+// a batch ends: the batches' own use is in their tasks, so the machine's busy cores count once, as the
+// grants they hold, and never again as cores used outside the tasks.
+func TestAWorkerFullOfGrantedWorkGrantsTheNextAskOnceABatchEnds(t *testing.T) {
+	root := t.TempDir()
+	o := &memory.Outside{Root: root, Tasks: "/worker/tasks"}
+
+	var (
+		mu    sync.Mutex
+		used  float64
+		start = time.Now()
+	)
+
+	// every core of the machine busy in the tasks' own groups, as six batches that fill it use them
+	busy := func(now time.Time) float64 {
+		mu.Lock()
+		defer mu.Unlock()
+
+		used = now.Sub(start).Seconds() * 16
+
+		files := map[string]string{"sys/fs/cgroup/cpu.stat": fmt.Sprintf("usage_usec %d\n", int64(used*1e6))}
+		for i := range 6 {
+			files[fmt.Sprintf("sys/fs/cgroup/worker/tasks/batch-%d/cpu.stat", i)] = fmt.Sprintf("usage_usec %d\n", int64(used/6*1e6))
+		}
+
+		for p, body := range files {
+			p = filepath.Join(root, filepath.FromSlash(p))
+			if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+				t.Error(err)
+			}
+
+			if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+				t.Error(err)
+			}
+		}
+
+		return o.Cores(now)
+	}
+
+	b, _ := cpuBroker(t, 24, 0)
+
+	b.mu.Lock()
+	b.Machine, b.ReadOutside = 16, busy
+	b.mu.Unlock()
+
+	for i := range 6 {
+		batch := Request{MB: 100, WaitSeconds: 1, Who: fmt.Sprintf("e2e batch %d", i), CPU: true, Cores: 4, LeaseSeconds: 60}
+		if ans := b.ask(t.Context(), batch, fmt.Sprintf("10.80.0.%d", 10+i)); !ans.Granted {
+			t.Fatalf("batch %d: %+v", i, ans)
+		}
+	}
+
+	time.Sleep(50 * time.Millisecond)
+
+	next := Request{MB: 100, WaitSeconds: 0.1, Who: "e2e batch 6", CPU: true, Cores: 4, LeaseSeconds: 60}
+	if ans := b.ask(t.Context(), next, "10.80.0.16"); ans.Granted || !strings.Contains(ans.Why, "24.0 of 24.0 cores granted lately, CPU") {
+		t.Fatalf("a seventh batch beside six that fill the worker: %+v", ans)
+	}
+
+	b.drop(Request{Release: true, Who: "e2e batch 0"}, "10.80.0.10")
+
+	next.WaitSeconds = 0.5
+
+	if ans := b.ask(t.Context(), next, "10.80.0.16"); !ans.Granted || ans.HeldCores != 24 {
+		t.Fatalf("the seventh once a batch ended: %+v", ans)
+	}
+}
+
+// Steps granted anyway can hold more cores than the worker's: while they do, no batch's ask is granted,
+// and one is once enough of them have ended to leave room for it.
+func TestStepsGrantedAnywayOverTheWorkersCoresHoldTheBatchesBack(t *testing.T) {
+	b, psi := cpuBroker(t, 4, 40)
+	psi.Store(70)
+
+	for i, who := range []string{"plan pr", "plan train"} {
+		step := Request{MB: 100, WaitSeconds: 0.05, Who: who, CPU: true, Cores: 3, LeaseSeconds: 60, Step: true, Anyway: true}
+		if ans := b.ask(t.Context(), step, fmt.Sprintf("10.80.0.%d", 7+i)); !ans.Granted || !ans.Anyway {
+			t.Fatalf("%s: %+v", who, ans)
+		}
+	}
+
+	psi.Store(0)
+
+	batch := Request{MB: 100, WaitSeconds: 0.1, Who: "e2e batch 1", CPU: true, Cores: 1, LeaseSeconds: 60}
+	if ans := b.ask(t.Context(), batch, "10.80.0.9"); ans.Granted || !strings.Contains(ans.Why, "6.0 of 4.0 cores granted lately") {
+		t.Fatalf("a batch beside 6 of 4 cores held: %+v", ans)
+	}
+
+	// one step ended: 3 of 4 held leave room for 1
+	b.drop(Request{Release: true, Who: "plan pr"}, "10.80.0.7")
+
+	if ans := b.ask(t.Context(), batch, "10.80.0.9"); !ans.Granted || ans.HeldCores != 4 {
+		t.Fatalf("a batch once a step ended: %+v", ans)
+	}
 }

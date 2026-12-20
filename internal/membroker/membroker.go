@@ -4,7 +4,8 @@
 // worker's memory until its ramp ends, by when the batch's own use shows in the free memory itself.
 //
 // Under cpu.wait a batch asks for its cores too: the broker grants it once the worker's CPU pressure is
-// below its hold and the cores its grants' leases hold leave room for the batch's. A grant's cores count
+// below its hold and the cores its grants' leases hold, with those the machine keeps busy outside its
+// tasks, leave room for the batch's. A grant's cores count
 // until the batch releases them at its end, until its task is gone, or until its lease, as long as its
 // suite may run, runs out. A batch that waits before its setup (slice memory) releases
 // nothing itself: its cores count while its task answers on the worker's network.
@@ -84,6 +85,10 @@ type Answer struct {
 	Anyway bool `json:"anyway,omitempty"`
 }
 
+// outsideSlack is the cores used outside the tasks that count as none: a machine's own services keep a
+// little busy all the time, and a worker of granted work alone still fills to what its grants may hold.
+const outsideSlack = 0.5
+
 // admitPressure is the memory pressure (PSI "some avg10", percent) at or above which nothing is granted.
 const admitPressure = 10
 
@@ -119,6 +124,14 @@ type Broker struct {
 	IOHold float64
 	// ReadIO reads the worker's I/O pressure now, -1 where it can't; nil reads none.
 	ReadIO func() float64
+	// ReadOutside reads the cores the machine used lately outside the tasks it grants to (another
+	// runner's steps, its own services), in the machine's cores, -1 where it can't; nil reads none.
+	// Those cores are busy as a grant's are, so an ask for cores fits only beside them too, while a
+	// granted batch's own use, inside its task, never counts twice.
+	ReadOutside func(now time.Time) float64
+	// Machine is the machine's own cores, by which CPUs turns those used outside the tasks into cores
+	// as the grants count them; 0 counts none outside.
+	Machine float64
 	// Name is the worker's, at the start of every line of the log, so logs of several workers read
 	// together say which worker each grant was on; "" names none.
 	Name string
@@ -245,6 +258,8 @@ type reading struct {
 	io       float64
 	held     int64
 	cores    float64
+	// outside is the cores used outside the tasks, as the grants count cores, 0 where unread.
+	outside float64
 }
 
 func (b *Broker) read(now time.Time) reading {
@@ -263,6 +278,12 @@ func (b *Broker) read(now time.Time) reading {
 	}
 
 	st.held, st.cores = b.held(now)
+
+	if b.ReadOutside != nil && b.Machine > 0 && b.CPUs > 0 {
+		if used := b.ReadOutside(now); used >= 0 {
+			st.outside = max(used-outsideSlack, 0) * b.CPUs / b.Machine
+		}
+	}
 
 	return st
 }
@@ -320,7 +341,12 @@ func (b *Broker) freeCores(cores float64) float64 {
 // cpuSaid is what the broker read of the CPU, for a refusal of an ask that waits for it, and the cores an
 // ask before it keeps.
 func (b *Broker) cpuSaid(st reading, a *ask, now time.Time) string {
-	said := fmt.Sprintf("; %.1f of %.1f cores granted lately, CPU pressure %s, for %.1f cores asked", st.cores, b.CPUs, cpuPSI(st.cpu), a.req.Cores)
+	said := fmt.Sprintf("; %.1f of %.1f cores granted lately", st.cores, b.CPUs)
+	if st.outside > 0 {
+		said += fmt.Sprintf(" and %.1f busy outside the tasks", st.outside)
+	}
+
+	said += fmt.Sprintf(", CPU pressure %s, for %.1f cores asked", cpuPSI(st.cpu), a.req.Cores)
 
 	if keep := b.keeping(now); a.req.Cores > 0 && b.kept(a, keep) > 0 {
 		said += fmt.Sprintf(", %.1f kept for %q, waiting %s", b.kept(a, keep), keep.req.Who, now.Sub(keep.at).Round(time.Second))
@@ -465,7 +491,7 @@ func (b *Broker) ended(a *ask, wait time.Duration, anyway bool) Answer {
 		return ans
 	}
 
-	ans := Answer{FreeMB: st.r.Free() - st.held, HeldMB: st.held, HeldCores: st.cores, FreeCores: b.freeCores(st.cores), Why: why}
+	ans := Answer{FreeMB: st.r.Free() - st.held, HeldMB: st.held, HeldCores: st.cores, FreeCores: b.freeCores(st.cores + st.outside), Why: why}
 
 	b.logf("refused %q: %s after %s\n", req.Who, ans.Why, wait.Round(time.Second))
 
@@ -673,7 +699,7 @@ func (b *Broker) grant(a *ask, st reading, now time.Time, what string) Answer {
 	b.logf("%s %q %d MB, %.1f cores: %d MB free less %d MB granted lately, pressure %.1f%%, %.1f cores granted lately, CPU pressure %s, I/O pressure %s%s\n",
 		what, a.req.Who, a.req.MB, g.cores, st.r.Free(), st.held, st.pressure, st.cores, cpuPSI(st.cpu), cpuPSI(st.io), taskAt(a.from))
 
-	return Answer{Granted: true, FreeMB: st.r.Free() - st.held, HeldMB: st.held + a.req.MB, HeldCores: st.cores + g.cores, FreeCores: b.freeCores(st.cores)}
+	return Answer{Granted: true, FreeMB: st.r.Free() - st.held, HeldMB: st.held + a.req.MB, HeldCores: st.cores + g.cores, FreeCores: b.freeCores(st.cores + st.outside)}
 }
 
 // grantOf is the grant of a, its memory counting for the ramp and its cores, when it waits for CPU, for
@@ -785,7 +811,8 @@ func (b *Broker) kept(a, keep *ask) float64 {
 }
 
 // cpuFits is whether an ask that waits for CPU may start: the CPU pressure, where it can be read, below
-// the hold, and its cores beside those held, and those keep keeps, within the worker's. An ask for more
+// the hold, and its cores beside those held, those keep keeps and those busy outside the tasks, within
+// the worker's. An ask for more
 // cores than the worker has starts at once, as one for more memory than it has does, unless an ask
 // before it keeps cores.
 func (b *Broker) cpuFits(a *ask, st reading, keep *ask) bool {
@@ -795,9 +822,9 @@ func (b *Broker) cpuFits(a *ask, st reading, keep *ask) bool {
 	case b.CPUHold > 0 && st.cpu >= b.CPUHold:
 		return false
 	case b.CPUs > 0 && a.req.Cores > 0 && b.kept(a, keep) > 0:
-		return st.cores+min(a.req.Cores, b.CPUs)+b.kept(a, keep) <= b.CPUs
+		return st.cores+st.outside+min(a.req.Cores, b.CPUs)+b.kept(a, keep) <= b.CPUs
 	default:
-		return b.CPUs <= 0 || a.req.Cores <= 0 || a.req.Cores > b.CPUs || st.cores+a.req.Cores <= b.CPUs
+		return b.CPUs <= 0 || a.req.Cores <= 0 || a.req.Cores > b.CPUs || st.cores+st.outside+a.req.Cores <= b.CPUs
 	}
 }
 
