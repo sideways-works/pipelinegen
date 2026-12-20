@@ -609,8 +609,12 @@ type Suite struct {
 	Batches int `yaml:"batches"`
 	// BatchMinutes deals the selected slices into batches of about this many minutes by their
 	// recorded durations, Batches at most.
-	BatchMinutes int  `yaml:"batch_minutes"`
-	Privileged   bool `yaml:"privileged"`
+	BatchMinutes int `yaml:"batch_minutes"`
+	// BatchLimit is the most minutes a batch's task may run (its own timeout): the slices go into at
+	// least as many batches as keep each within a third of it by their recorded times, whatever
+	// Batches says, so a batch slowed by a busy worker still ends in time.
+	BatchLimit int  `yaml:"batch_limit"`
+	Privileged bool `yaml:"privileged"`
 	// Stack says the batches run long-lived processes whose coverage only a correlator's
 	// collect can take: a recording run of the suite refuses to start without one.
 	Stack bool `yaml:"stack"`
@@ -1384,6 +1388,10 @@ func validateSuiteSettings(name string, s Suite, bad func(string, ...any)) {
 
 	if s.BatchMinutes < 0 {
 		bad("suite %s: batch_minutes must be at least 1", name)
+	}
+
+	if s.BatchLimit < 0 {
+		bad("suite %s: batch_limit must be at least 1", name)
 	}
 
 	if s.Parallel < 0 || s.Batches < 0 || s.RunOn.MaxInFlight < 0 || s.Sample < 0 || s.Narrowing < 0 || s.Narrowing > MaxNarrowing {

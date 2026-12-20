@@ -1830,20 +1830,29 @@ func dealPlanned(ctx context.Context, cfg *config.Config, store *gitstore.Store,
 		}
 	}
 
-	dealt := deal(root, s, todo)
+	recorded, err := report.SliceSeconds(ctx, store, suite)
+	if err != nil {
+		warnf(os.Stderr, "pipelinegen batches: %v; %s's batches are dealt by its durations file\n", err, suite)
+	}
+
+	times := sliceTimes(root, s, todo, recorded, ch.Run)
+	dealt := deal(s, todo, times)
 
 	if err := writeBatches(out, ch, todo, dealt); err != nil {
 		return err
 	}
 
-	if err := writePredictions(ctx, store, out, suite, dealt, batchSeconds(root, s, todo, dealt), os.Stderr); err != nil {
+	if err := writePredictions(ctx, store, out, suite, dealt, batchSeconds(todo, dealt, times), os.Stderr); err != nil {
 		return err
 	}
 
 	return say(stdout, "%s %s: %d slices of %s in %d batches\n", ch.Run, ch.ID, len(todo), suite, len(dealt))
 }
 
-func deal(root string, s config.Suite, todo []bazel.Slice) [][]string {
+// sliceTimes is each slice's time, in seconds, by what it took lately: the 90th percentile of its own
+// time in the trusted runs' records, those of run itself when it has any, else in every run; a slice
+// with none of them by the durations file. A slice with neither has no time here.
+func sliceTimes(root string, s config.Suite, todo []bazel.Slice, recorded map[string][]report.Timed, run string) map[string]float64 {
 	var file *durations.File
 
 	if s.Durations != "" {
@@ -1852,10 +1861,14 @@ func deal(root string, s config.Suite, todo []bazel.Slice) [][]string {
 		}
 	}
 
-	in := make([]batch.Slice, 0, len(todo))
+	out := map[string]float64{}
 
 	for _, sl := range todo {
-		bs := batch.Slice{Name: sl.Name}
+		if v, ok := recentTime(recorded[sl.Name], run); ok {
+			out[sl.Name] = v
+
+			continue
+		}
 
 		for _, src := range sl.Sources {
 			if file == nil {
@@ -1863,12 +1876,45 @@ func deal(root string, s config.Suite, todo []bazel.Slice) [][]string {
 			}
 
 			if v, ok := file.Seconds(src, nil); ok {
-				bs.Secs += v
-				bs.Recorded = true
+				out[sl.Name] += v
 			}
 		}
+	}
 
-		in = append(in, bs)
+	return out
+}
+
+// recentTime is the 90th percentile of a slice's recorded times in run, else in every run.
+func recentTime(timed []report.Timed, run string) (float64, bool) {
+	var own []float64
+
+	all := make([]float64, 0, len(timed))
+
+	for _, t := range timed {
+		all = append(all, t.Seconds)
+
+		if t.Run == run {
+			own = append(own, t.Seconds)
+		}
+	}
+
+	if len(own) > 0 {
+		return p90(own), true
+	}
+
+	if len(all) > 0 {
+		return p90(all), true
+	}
+
+	return 0, false
+}
+
+func deal(s config.Suite, todo []bazel.Slice, times map[string]float64) [][]string {
+	in := make([]batch.Slice, 0, len(todo))
+
+	for _, sl := range todo {
+		v, ok := times[sl.Name]
+		in = append(in, batch.Slice{Name: sl.Name, Secs: v, Recorded: ok})
 	}
 
 	n := s.BatchCount()
@@ -1876,33 +1922,16 @@ func deal(root string, s config.Suite, todo []bazel.Slice) [][]string {
 		n = batch.Count(in, s.BatchMinutes, s.ParallelOrDefault(), s.Batches)
 	}
 
-	return batch.Deal(in, n)
+	return batch.Deal(in, batch.Within(in, n, s.BatchLimit))
 }
 
-// batchSeconds is how long each dealt batch should take by the durations file, a slice without a
-// recorded time at the median of those with one; none when the suite has no durations.
-func batchSeconds(root string, s config.Suite, todo []bazel.Slice, dealt [][]string) []float64 {
-	if s.Durations == "" {
-		return nil
-	}
-
-	file, err := durations.Read(filepath.Join(root, s.Durations))
-	if err != nil {
-		return nil
-	}
-
-	secs := map[string]float64{}
-
+// batchSeconds is how long each dealt batch should take by the slices' times, a slice without one at
+// the median of those with one; none when no slice has a time.
+func batchSeconds(todo []bazel.Slice, dealt [][]string, times map[string]float64) []float64 {
 	var known []float64
 
 	for _, sl := range todo {
-		for _, src := range sl.Sources {
-			if v, ok := file.Seconds(src, nil); ok {
-				secs[sl.Name] += v
-			}
-		}
-
-		if v, ok := secs[sl.Name]; ok {
+		if v, ok := times[sl.Name]; ok {
 			known = append(known, v)
 		}
 	}
@@ -1918,7 +1947,7 @@ func batchSeconds(root string, s config.Suite, todo []bazel.Slice, dealt [][]str
 
 	for i, names := range dealt {
 		for _, n := range names {
-			if v, ok := secs[n]; ok {
+			if v, ok := times[n]; ok {
 				out[i] += v
 			} else {
 				out[i] += median

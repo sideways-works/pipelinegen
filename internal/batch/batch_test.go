@@ -93,3 +93,35 @@ func TestCountByMinutes(t *testing.T) {
 		}
 	}
 }
+
+// A batch limit deals at least as many batches as keep each within a third of it, above what the
+// minutes and the upper bound say; it never deals more batches than slices.
+func TestWithinKeepsEachBatchInsideAThirdOfItsLimit(t *testing.T) {
+	in := make([]Slice, 30)
+	for i := range in {
+		in[i] = Slice{Name: fmt.Sprintf("s%02d", i), Secs: 120, Recorded: true}
+	}
+
+	// 60 minutes of slices, a 24-minute limit: batches of at most 8 minutes, so 8 of them
+	if n := Within(in, 4, 24); n != 8 {
+		t.Fatalf("limit 24: %d batches, want 8", n)
+	}
+
+	for _, b := range Deal(in, Within(in, 4, 24)) {
+		if mins := float64(len(b)) * 120 / 60; mins > 24.0/LimitShare {
+			t.Fatalf("a batch of %.0f minutes under a 24-minute limit", mins)
+		}
+	}
+
+	if n := Within(in, 12, 24); n != 12 {
+		t.Fatalf("more batches than the limit asks: %d, want 12", n)
+	}
+
+	if n := Within(in, 4, 0); n != 4 {
+		t.Fatalf("no limit: %d, want 4", n)
+	}
+
+	if n := Within(in[:3], 1, 1); n != 3 {
+		t.Fatalf("three slices under a tiny limit: %d, want 3", n)
+	}
+}

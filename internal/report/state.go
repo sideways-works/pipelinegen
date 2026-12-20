@@ -546,7 +546,7 @@ func buildRun(id ID, snap snapshot, groups map[string]*regexp.Regexp) Run {
 			sl.Recorded, sl.CannotTell, sl.Files, sl.PeakMB = sf.Recorded, sf.CannotTell, len(sf.Files), sf.PeakMB
 			sl.Reused = sf.Reused
 
-			sl.Cores = sf.cores()
+			sl.Cores, sl.Seconds = sf.cores(), sf.Seconds
 
 			if over && (sl.State == Pending || sl.State == Running) && !sf.Updated.After(ended) {
 				f := noResult

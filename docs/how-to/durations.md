@@ -2,8 +2,8 @@
 
 A run deals each suite's selected slices into batches, so that each batch
 sets up once and the batches take about the same time. It deals by how long
-each test file took before, from the suite's durations file, checked
-in:
+each slice took before: from the trusted runs' own records (below), and for a
+slice none has timed yet from the suite's durations file, checked in:
 
 ```json
 {"version": 1, "files": {
@@ -22,6 +22,36 @@ suites:
     durations: ci/durations/e2e.json
     parallel: 3
 ```
+
+## Times from the runs themselves
+
+A trusted run (one of a branch, never a proposed change's) keeps each
+passed slice's own time at its suite's end, beside its memory peak and
+cores: the time its batch's journal gave that slice's own parts, which
+leaves out the other slices of the batch. It keeps the last ten per slice,
+with the run that took each. A run then deals by those:
+a slice's time is the 90th percentile of its recent times in the same run,
+else in every trusted run (a proposed change's run takes them from there),
+and only a slice with none of them by the durations file. So the
+durations follow what slices take now, busy workers included, after every
+run of the branch, and the file is only the start for a slice no run has
+timed yet.
+
+## A batch's limit
+
+A batch whose task has a timeout of its own names it as the suite's
+`batch_limit`, in minutes:
+
+```yaml
+suites:
+  e2e:
+    batch_minutes: 6
+    batch_limit: 25
+```
+
+The slices then go into at least as many batches as keep each within a
+third of the limit by their times, whatever `batches` says: a batch a busy
+worker slows to three times its time still ends in time.
 
 ## How batches are dealt
 

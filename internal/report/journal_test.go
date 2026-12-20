@@ -577,3 +577,54 @@ func TestAForgottenSliceStartsAnew(t *testing.T) {
 		t.Fatalf("flushed: %v %v", states, err)
 	}
 }
+
+// The suite's end keeps each passed slice's own time beside its peak, as its batch's journal timed its
+// parts, not the batch's: the batch's other slices' time is in none of it, and a slice stopped before its
+// end keeps none.
+func TestASuiteEndKeepsEachSlicesOwnTime(t *testing.T) {
+	ctx := t.Context()
+	r, _, c, j := journalSetup(t)
+
+	a := sliceEv(t, "e2e.checkout", `{"passed": true}`)
+	b := sliceEv(t, "e2e.orders", `{"passed": false, "failures": [{"test": "t", "tail": "x"}]}`)
+
+	for _, st := range []struct {
+		d time.Duration
+		f func() error
+	}{
+		{0, func() error { return r.Started(ctx, j, a, false, time.Hour) }},
+		{4 * time.Second, func() error { return r.Started(ctx, j, b, false, time.Hour) }},
+		{3 * time.Second, func() error { return r.Started(ctx, j, a, false, time.Hour) }},
+		{3 * time.Second, func() error { _, err := r.Ended(ctx, j, a, time.Hour); return err }},
+		{0, func() error { return r.Started(ctx, j, b, false, time.Hour) }},
+		{2 * time.Second, func() error { _, err := r.Ended(ctx, j, b, time.Hour); return err }},
+	} {
+		c.t = c.t.Add(st.d)
+
+		if err := st.f(); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if _, err := r.Flush(ctx, j); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := r.Suite(ctx, "e2e"); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := SliceSeconds(ctx, r.Store, "e2e")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// the batch took 12 seconds: checkout's own parts 7, orders' 5
+	if want := []Timed{{Run: r.ID.Run, Seconds: 7}}; !slices.Equal(got["e2e.checkout"], want) {
+		t.Fatalf("checkout %v, want %v", got["e2e.checkout"], want)
+	}
+
+	if len(got["e2e.orders"]) != 0 {
+		t.Fatalf("failed orders kept a time: %v", got["e2e.orders"])
+	}
+}

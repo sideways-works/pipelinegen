@@ -15,6 +15,7 @@ import (
 	"github.com/bazelbuild/buildtools/build"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/sideways-works/pipelinegen/internal/batch"
 	"github.com/sideways-works/pipelinegen/internal/buildfile"
 	"github.com/sideways-works/pipelinegen/internal/config"
 )
@@ -542,6 +543,13 @@ func floodingBatches(cfg *config.Config) []Finding {
 				Problem: fmt.Sprintf("suite %s: batches (%d) is more than %d times parallel (%d): every batch of a build runs at once, so a build of everything runs %d batch tasks at the same time",
 					name, s.Batches, batchesFlood, parallel, s.Batches),
 				Fix: "lower batches to how many batch tasks the workers should run at once for one build, or raise parallel to say so",
+			})
+		case s.BatchLimit > 0 && s.BatchMinutes*batch.LimitShare > s.BatchLimit:
+			out = append(out, Finding{
+				Kind: KindBadConfig, Path: config.FileName, Warning: true,
+				Problem: fmt.Sprintf("suite %s: batch_minutes (%d) is more than 1/%d of batch_limit (%d): a batch dealt that long ends past its limit once a busy worker slows it",
+					name, s.BatchMinutes, batch.LimitShare, s.BatchLimit),
+				Fix: fmt.Sprintf("lower batch_minutes to %d or less", s.BatchLimit/batch.LimitShare),
 			})
 		case s.BatchMinutes > 0 && s.Batches == 0:
 			out = append(out, Finding{

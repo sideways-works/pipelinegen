@@ -31,16 +31,20 @@ type peakSample struct {
 	Commit string `json:"commit"`
 	// Cores is the slice's CPU seconds over its seconds: the cores it kept busy on average.
 	Cores float64 `json:"cores,omitempty"`
-	// Seconds is how long a step of the pipeline's own took from its start; a slice's are its durations'.
+	// Seconds is how long a step of the pipeline's own took from its start, or a slice its own parts, as
+	// its batch's journal timed them; the batch's other slices' time is not in it.
 	Seconds float64 `json:"seconds,omitempty"`
+	// Run is the run that measured it: the same slice takes longer in a run of more parameter sets.
+	Run string `json:"run,omitempty"`
 }
 
-// Peak is what a slice or a step used at one commit: the most memory, in MB, its cores and, for a step,
-// its seconds, each 0 when unmeasured.
+// Peak is what a slice or a step used at one commit in Run: the most memory, in MB, its cores and its
+// seconds, each 0 when unmeasured.
 type Peak struct {
 	MB      int64
 	Cores   float64
 	Seconds float64
+	Run     string
 }
 
 type peaksDoc struct {
@@ -159,6 +163,33 @@ func Cores(ctx context.Context, store *gitstore.Store, suite string) (map[string
 	return out, nil
 }
 
+// Timed is a slice's own time in one run, in seconds.
+type Timed struct {
+	Run     string
+	Seconds float64
+}
+
+// SliceSeconds reads a suite's recent times, oldest first, by slice: each slice's own time in a trusted
+// run, as its batch's journal timed it.
+func SliceSeconds(ctx context.Context, store *gitstore.Store, suite string) (map[string][]Timed, error) {
+	doc, _, err := readPeaks(ctx, store, PeaksRef(suite))
+	if err != nil {
+		return nil, fmt.Errorf("times of %s: %w", suite, err)
+	}
+
+	out := map[string][]Timed{}
+
+	for name, samples := range doc.Slices {
+		for _, s := range samples {
+			if s.Seconds > 0 {
+				out[name] = append(out[name], Timed{Run: s.Run, Seconds: s.Seconds})
+			}
+		}
+	}
+
+	return out, nil
+}
+
 // recordPeaks adds a trusted run's peaks, one per slice and commit, so a suite's end told again adds
 // nothing; a proposed change's run never writes them, and a failed write only warns.
 func (r *Reporter) recordPeaks(ctx context.Context, run Run, suite string) {
@@ -174,8 +205,14 @@ func (r *Reporter) recordPeaks(ctx context.Context, run Run, suite string) {
 		}
 
 		for _, sl := range s.Slices {
-			if sl.PeakMB > 0 || sl.Cores > 0 {
-				measured[sl.display()] = Peak{MB: sl.PeakMB, Cores: sl.Cores}
+			// a slice stopped before its end ran only part of its time
+			secs := sl.Seconds
+			if sl.State != Passed {
+				secs = 0
+			}
+
+			if sl.PeakMB > 0 || sl.Cores > 0 || secs > 0 {
+				measured[sl.display()] = Peak{MB: sl.PeakMB, Cores: sl.Cores, Seconds: secs, Run: r.ID.Run}
 			}
 		}
 	}
@@ -189,8 +226,8 @@ func (r *Reporter) recordPeaks(ctx context.Context, run Run, suite string) {
 	}
 }
 
-// AddPeaks adds a peak and cores per slice measured at commit to a suite's peaks, the last PeaksKept of
-// each; a slice that has one of the commit already keeps it.
+// AddPeaks adds a peak, cores and seconds per slice measured at commit to a suite's peaks, the last
+// PeaksKept of each; a slice that has one of the commit from the same run already keeps it.
 func AddPeaks(ctx context.Context, store *gitstore.Store, suite, commit string, measured map[string]Peak) error {
 	return addPeaksAt(ctx, store, PeaksRef(suite), "peaks of "+suite, commit, measured)
 }
@@ -222,13 +259,12 @@ func addPeaks(ctx context.Context, store *gitstore.Store, at, what, full string,
 	commit, added := short(full), false
 
 	for _, name := range slices.Sorted(maps.Keys(measured)) {
-		samples := doc.Slices[name]
-		if slices.ContainsFunc(samples, func(s peakSample) bool { return s.Commit == commit }) {
+		samples, m := doc.Slices[name], measured[name]
+		if slices.ContainsFunc(samples, func(s peakSample) bool { return s.Commit == commit && s.Run == m.Run }) {
 			continue
 		}
 
-		m := measured[name]
-		samples = append(samples, peakSample{MB: m.MB, Commit: commit, Cores: m.Cores, Seconds: m.Seconds})
+		samples = append(samples, peakSample{MB: m.MB, Commit: commit, Cores: m.Cores, Seconds: m.Seconds, Run: m.Run})
 		doc.Slices[name], added = samples[max(len(samples)-PeaksKept, 0):], true
 	}
 

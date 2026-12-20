@@ -1041,3 +1041,22 @@ func TestATestFileNoTargetListsCoversNothing(t *testing.T) {
 	c.Suites["unit"] = config.Suite{Tests: []string{"web/**/*.test.ts"}, Bind: config.BindRecorded}
 	expect(t, Find(c, m.tree(), nil), "uncovered-file web/styles.css")
 }
+
+// A batch dealt for more than a third of its limit ends past it once a busy worker slows it.
+func TestBatchMinutesAboveAThirdOfTheBatchLimitWarn(t *testing.T) {
+	for minutes, want := range map[int]bool{8: false, 9: true} {
+		c := cfg()
+		e2e := c.Suites["e2e"]
+		e2e.BatchMinutes, e2e.BatchLimit, e2e.Batches = minutes, 25, 4
+		c.Suites["e2e"] = e2e
+
+		got := Find(c, good(t).tree(), nil)
+		if len(Failures(got)) != 0 || (len(got) == 1) != want {
+			t.Fatalf("batch_minutes %d: %v", minutes, got)
+		}
+
+		if want && (!strings.Contains(got[0].Problem, "suite e2e: batch_minutes (9) is more than 1/3 of batch_limit (25)") || got[0].Fix != "lower batch_minutes to 8 or less") {
+			t.Errorf("the warning: %+v", got[0])
+		}
+	}
+}

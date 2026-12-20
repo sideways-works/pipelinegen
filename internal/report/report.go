@@ -211,6 +211,9 @@ type Slice struct {
 	// Cores is the slice's CPU seconds over its seconds, 0 when either is unknown: the suite's end
 	// keeps it with its peak, and the report doesn't show it.
 	Cores float64 `json:"-"`
+	// Seconds is the slice's own time, its parts' as its batch's journal timed them: the suite's end
+	// keeps it with its peak, and the report doesn't show it.
+	Seconds float64 `json:"-"`
 	// Files is how many failure files the slice's ref keeps.
 	Files int `json:"files,omitempty"`
 	// Reused is the run whose pass at the same tree stands for this slice's (runs.<name>.reuse).

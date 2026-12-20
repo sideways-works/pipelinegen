@@ -79,6 +79,27 @@ func Count(in []Slice, minutes, parallel, upper int) int {
 	return min(n, max(len(in), 1))
 }
 
+// LimitShare is the share of a batch's time limit its slices' recorded time may fill: a batch on a busy
+// worker runs well past its recorded time and must still end within its limit.
+const LimitShare = 3
+
+// Within is n raised to as many batches as keep each within a LimitShare-th of limit minutes by the
+// slices' total time; a limit of 0 leaves n as it is. It can't help a single slice longer than that.
+func Within(in []Slice, n, limit int) int {
+	if limit <= 0 {
+		return n
+	}
+
+	total := 0.0
+	for _, s := range withMedian(in) {
+		total += s.Secs
+	}
+
+	need := int(math.Ceil(total * LimitShare / float64(limit*60)))
+
+	return min(max(n, need), max(len(in), 1))
+}
+
 func withMedian(in []Slice) []Slice {
 	var known []float64
 
