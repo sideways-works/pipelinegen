@@ -229,6 +229,24 @@ func TestGateRunsTheProofAfterFailedTestsAndKeepsItsWork(t *testing.T) {
 	}
 }
 
+func TestTheMonthRunsWhereTheGateRunsTheReportPackage(t *testing.T) {
+	for pkgs, runs := range map[string]bool{
+		"./internal/report/...": true, "./internal/report": true, "./internal/report/": true, "./...": true,
+		"./pkg/...": false, "./internal/reporter/...": false,
+	} {
+		_, l, out := gateWorkspace(t)
+
+		code := l.Main(t.Context(), append(gateArgsFixed, pkgs))
+		if code != 0 && runs {
+			t.Fatalf("%s: exit %d\n%s", pkgs, code, out)
+		}
+
+		if got := strings.Contains(out.String(), "== month ok"); got != runs {
+			t.Errorf("%s: the month ran %v, want %v\n%s", pkgs, got, runs, out)
+		}
+	}
+}
+
 func TestABookedGateAsksTheWorkersBrokerFirstAndReleasesAtItsEnd(t *testing.T) {
 	_, l, out := gateWorkspace(t)
 
