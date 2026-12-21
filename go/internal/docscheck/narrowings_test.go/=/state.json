@@ -1,0 +1,11 @@
+{
+  "label": "internal/docscheck/narrowings_test.go",
+  "state": "passed",
+  "updated": "2026-12-21T00:49:06.774897141Z",
+  "seconds": 10.858828695,
+  "recorded": true,
+  "cpu_seconds": 21.422965000000204,
+  "cpu_wall": 10.858828695,
+  "cpu_stall": 2.58458499999999,
+  "peak_mb": 527
+}

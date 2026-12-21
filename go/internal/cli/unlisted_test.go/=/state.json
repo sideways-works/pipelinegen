@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/unlisted_test.go",
+  "state": "passed",
+  "updated": "2026-12-21T00:49:06.774216442Z",
+  "seconds": 0.593890975,
+  "recorded": true,
+  "cpu_seconds": 0.6013189999998758,
+  "cpu_wall": 0.593890975,
+  "cpu_stall": 0.05969100000000083,
+  "peak_mb": 141
+}

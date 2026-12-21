@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/endstopped_test.go",
+  "state": "passed",
+  "updated": "2026-12-21T00:49:06.768221884Z",
+  "seconds": 1.57,
+  "recorded": true,
+  "cpu_seconds": 2.368777000000023,
+  "cpu_wall": 2.070520925,
+  "cpu_stall": 0.05212999999999823,
+  "peak_mb": 140
+}
