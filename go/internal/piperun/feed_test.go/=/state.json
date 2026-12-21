@@ -1,0 +1,11 @@
+{
+  "label": "internal/piperun/feed_test.go",
+  "state": "passed",
+  "updated": "2026-12-21T09:14:58.032590692Z",
+  "seconds": 0.07,
+  "recorded": true,
+  "cpu_seconds": 2.450629999999819,
+  "cpu_wall": 1.160686065,
+  "cpu_stall": 0.05742100000000505,
+  "peak_mb": 333
+}
