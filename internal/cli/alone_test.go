@@ -84,9 +84,8 @@ func aloneRepo(t *testing.T) *testrepo.Repo {
 }
 
 func TestTestFilesNothingHoldsRunOnEveryChange(t *testing.T) {
-	t.Parallel()
-
-	// The switch is package-wide: no other test may run while it is on.
+	// The switch is package-wide: no other test may run while it is on, so a test that sets it never runs
+	// in parallel.
 	before := forward.Load()
 
 	t.Cleanup(func() { forward.Store(before) })

@@ -179,8 +179,6 @@ func graphBoundChanges() []graphBoundChange {
 }
 
 func TestGraphBoundWalkedSelectsWhatSelectorsSelect(t *testing.T) {
-	t.Parallel()
-
 	graphBoundEquivalence(t, true, 0, graphBoundHalf)
 }
 
@@ -197,7 +195,8 @@ var (
 func graphBoundEquivalence(t *testing.T, withPlugins bool, from, to int) {
 	t.Helper()
 
-	// The switch is package-wide: no other test may run while it is on.
+	// The switch is package-wide: no other test may run while it is on, so a test that sets it never runs
+	// in parallel.
 	before := forward.Load()
 
 	t.Cleanup(func() { forward.Store(before) })
