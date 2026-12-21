@@ -182,3 +182,49 @@ func TestAProcessFindsItsGroupByItsPID(t *testing.T) {
 		t.Fatalf("group %q for a PID no group lists", got)
 	}
 }
+
+// Without its tasks' group the count is none, and Find is asked again at each reading: once it names the
+// group, the count starts from there.
+func TestTheTasksGroupIsLookedForUntilFound(t *testing.T) {
+	root := t.TempDir()
+	cpuAt(t, root, 100, map[string]float64{})
+
+	var (
+		log  bytes.Buffer
+		asks int
+		made bool
+	)
+
+	o := &Outside{Cgroupfs: filepath.Join(root, "sys", "fs", "cgroup"), Log: &log, Find: func() string {
+		asks++
+
+		if made {
+			return "/worker/tasks"
+		}
+
+		return ""
+	}}
+
+	t0 := time.Now()
+	if got := o.Cores(t0); got != -1 {
+		t.Fatalf("%v cores without the tasks' group, want -1", got)
+	}
+
+	if got := o.Cores(t0.Add(10 * time.Second)); got != -1 || asks != 2 {
+		t.Fatalf("%v cores, %d asks, want -1 and 2", got, asks)
+	}
+
+	made = true
+
+	cpuAt(t, root, 110, map[string]float64{"a": 4})
+	o.Cores(t0.Add(20 * time.Second))
+	cpuAt(t, root, 130, map[string]float64{"a": 14})
+
+	if got := o.Cores(t0.Add(30 * time.Second)); !near(got, 1) || o.Tasks != "/worker/tasks" {
+		t.Fatalf("%v cores in %q, want 1 in /worker/tasks", got, o.Tasks)
+	}
+
+	if !strings.Contains(log.String(), "counted again") {
+		t.Fatalf("log %q", log.String())
+	}
+}

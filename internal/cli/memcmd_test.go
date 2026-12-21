@@ -31,7 +31,7 @@ func TestTheBrokersTasksAreTheWorkersGardenByDefault(t *testing.T) {
 		{"/system.slice/docker-1.scope", "none", ""},
 		{"/system.slice/docker-1.scope", "/tasks", "/tasks"},
 	} {
-		if got := tasksCgroup(root, filepath.Join(root, "sys", "fs", "cgroup"), tc.cgroup, tc.named, false, 1); got != tc.want {
+		if got := tasksCgroup(root, filepath.Join(root, "sys", "fs", "cgroup"), tc.cgroup, tc.named, false, 1).find(); got != tc.want {
 			t.Errorf("--cgroup %q --tasks-cgroup %q: %q, want %q", tc.cgroup, tc.named, got, tc.want)
 		}
 	}
@@ -61,7 +61,7 @@ func TestABrokerInTheWorkersContainerFindsTheGardenAboveItsGroup(t *testing.T) {
 	root := t.TempDir()
 	writeFiles(t, root, map[string]string{"proc/self/cgroup": "0::/init\n", "sys/fs/cgroup/garden/task-1/cpu.stat": "usage_usec 1\n"})
 
-	if got := tasksCgroup(root, filepath.Join(root, "sys", "fs", "cgroup"), "", "", false, 1); got != "/garden" {
+	if got := tasksCgroup(root, filepath.Join(root, "sys", "fs", "cgroup"), "", "", false, 1).find(); got != "/garden" {
 		t.Fatalf("tasks %q, want /garden", got)
 	}
 }
@@ -91,12 +91,61 @@ func TestABrokerReadingTheHostsHierarchyFindsItsGardenThere(t *testing.T) {
 		{"", 42, "/system.slice/docker-9.scope/garden"},
 		{"/", 7, ""},
 	} {
-		if got := tasksCgroup(root, host, tc.cgroup, "", true, tc.pid); got != tc.want {
+		if got := tasksCgroup(root, host, tc.cgroup, "", true, tc.pid).find(); got != tc.want {
 			t.Errorf("--cgroup %q, pid %d: tasks %q, want %q", tc.cgroup, tc.pid, got, tc.want)
 		}
 	}
 
-	if got := tasksCgroup(root, host, "/", "/system.slice/docker-8.scope/garden", true, 42); got != "/system.slice/docker-8.scope/garden" {
+	if got := tasksCgroup(root, host, "/", "/system.slice/docker-8.scope/garden", true, 42).find(); got != "/system.slice/docker-8.scope/garden" {
 		t.Errorf("named: tasks %q", got)
+	}
+}
+
+// In the host's hierarchy the search for the garden stops at the root of the broker's container: a garden
+// above it is another worker's, whose tasks would count as this worker's busy cores outside its own.
+func TestABrokerReadingTheHostsHierarchyLooksNoHigherThanItsContainer(t *testing.T) {
+	t.Parallel()
+
+	root, host := t.TempDir(), t.TempDir()
+	writeFiles(t, root, map[string]string{"proc/self/cgroup": "0::/init\n"})
+	writeFiles(t, host, map[string]string{
+		"system.slice/docker-9.scope/init/cgroup.procs": "42\n",
+		"system.slice/garden/task-1/cpu.stat":           "usage_usec 1\n",
+		"garden/task-2/cpu.stat":                        "usage_usec 1\n",
+	})
+
+	if got := tasksCgroup(root, host, "/", "", true, 42).find(); got != "" {
+		t.Fatalf("tasks %q above the container, want none", got)
+	}
+
+	writeFiles(t, host, map[string]string{"system.slice/docker-9.scope/garden/task-3/cpu.stat": "usage_usec 1\n"})
+
+	if got := tasksCgroup(root, host, "/", "", true, 42).find(); got != "/system.slice/docker-9.scope/garden" {
+		t.Fatalf("tasks %q, want the container's garden", got)
+	}
+}
+
+// A worker that makes its garden after the broker started has it found at the broker's next look, the
+// broker searching each time until it is there.
+func TestAGardenMadeAfterTheBrokerStartedIsFound(t *testing.T) {
+	t.Parallel()
+
+	root, host := t.TempDir(), t.TempDir()
+	writeFiles(t, root, map[string]string{"proc/self/cgroup": "0::/init\n"})
+	writeFiles(t, host, map[string]string{"system.slice/docker-9.scope/init/cgroup.procs": "42\n"})
+
+	search := tasksCgroup(root, host, "/", "", true, 42)
+	if search == (gardenSearch{}) {
+		t.Fatal("no search")
+	}
+
+	if got := search.find(); got != "" {
+		t.Fatalf("tasks %q before the garden", got)
+	}
+
+	writeFiles(t, host, map[string]string{"system.slice/docker-9.scope/garden/task-1/cpu.stat": "usage_usec 1\n"})
+
+	if got := search.find(); got != "/system.slice/docker-9.scope/garden" {
+		t.Fatalf("tasks %q after the garden was made", got)
 	}
 }

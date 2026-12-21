@@ -139,65 +139,104 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 	return b.Serve(ctx, l)
 }
 
-// countOutside has the broker count the cores busy outside the worker's tasks where it finds them, and
-// is how the broker's first line says so.
+// countOutside has the broker count the cores busy outside the worker's tasks where it can look for them,
+// and is how the broker's first line says so.
 func countOutside(b *membroker.Broker, root, cgroup, named, hostfs string, log io.Writer) string {
 	cgroupfs := filepath.Join(root, "sys", "fs", "cgroup")
 	if hostfs != "" {
 		cgroupfs = hostfs
 	}
 
-	tasks := tasksCgroup(root, cgroupfs, cgroup, named, hostfs != "", os.Getpid())
-	if tasks == "" {
+	search := tasksCgroup(root, cgroupfs, cgroup, named, hostfs != "", os.Getpid())
+	if search == (gardenSearch{}) {
 		return ", no cores counted busy outside the tasks"
 	}
 
-	outside := &memory.Outside{Cgroupfs: cgroupfs, Tasks: tasks, Log: log}
+	tasks := search.find()
+	outside := &memory.Outside{Cgroupfs: cgroupfs, Tasks: tasks, Find: search.find, Log: log}
 	b.ReadOutside, b.Machine = outside.Cores, float64(memory.CoresIn(cgroupfs, root))
 
-	if hostfs != "" {
-		return ", cores busy outside the tasks in " + tasks + " of " + hostfs + " counted"
+	where := "in " + tasks
+	if tasks == "" {
+		where = "in the garden at or above " + search.from + ", once there is one,"
 	}
 
-	return ", cores busy outside the tasks in " + tasks + " counted"
+	if hostfs != "" {
+		where += " of " + hostfs
+	}
+
+	return ", cores busy outside the tasks " + where + " counted"
 }
 
-// tasksCgroup is the cgroup, in the hierarchy mounted at cgroupfs, whose child groups are the worker's
-// tasks: the one named, none for "none", else the garden the Concourse worker keeps its containers in.
-// That is under cgroup where one is given and cgroupfs is the broker's own hierarchy; else the nearest
-// garden at or above the broker's own group (pid's in the host's hierarchy), since a broker started
-// beside the worker in its container sits in a group of its own below the worker's root.
-func tasksCgroup(root, cgroupfs, cgroup, named string, host bool, pid int) string {
-	switch named {
-	case "none":
-		return ""
-	case "":
-	default:
-		return named
+// gardenSearch looks for the worker's tasks: the group named, else the garden the Concourse worker keeps
+// its containers in, in from or the nearest group above it up to to, a stat per group. The zero search
+// looks nowhere.
+type gardenSearch struct {
+	cgroupfs, named, from, to string
+}
+
+func (s gardenSearch) find() string {
+	if s.named != "" || s.from == "" {
+		return s.named
 	}
 
-	if cgroup != "" && !host {
-		return gardenIn(cgroupfs, path.Join(cgroup, "garden"))
-	}
-
-	own := memory.OwnCgroup(root)
-	if host {
-		own = memory.GroupOf(cgroupfs, pid)
-	}
-
-	if own == "" {
-		return ""
-	}
-
-	for p := own; ; p = path.Dir(p) {
-		if g := gardenIn(cgroupfs, path.Join(p, "garden")); g != "" {
+	for p := s.from; ; p = path.Dir(p) {
+		if g := gardenIn(s.cgroupfs, path.Join(p, "garden")); g != "" {
 			return g
 		}
 
-		if p == "/" {
+		if p == s.to || p == "/" {
 			return ""
 		}
 	}
+}
+
+// tasksCgroup is where the broker looks for the worker's tasks in the hierarchy mounted at cgroupfs: the
+// group named, nowhere for "none", else the garden under cgroup where one is given and cgroupfs is the
+// broker's own hierarchy, else the nearest garden at or above the broker's own group, since a broker
+// started beside the worker in its container sits in a group of its own below the container's root. In
+// the host's hierarchy that group is pid's, and the search stops at the container's root: a garden
+// above it is another worker's.
+func tasksCgroup(root, cgroupfs, cgroup, named string, host bool, pid int) gardenSearch {
+	switch named {
+	case "none":
+		return gardenSearch{}
+	case "":
+	default:
+		return gardenSearch{named: named}
+	}
+
+	if cgroup != "" && !host {
+		return gardenSearch{cgroupfs: cgroupfs, from: cgroup, to: cgroup}
+	}
+
+	own := memory.OwnCgroup(root)
+	if !host {
+		if own == "" {
+			return gardenSearch{}
+		}
+
+		return gardenSearch{cgroupfs: cgroupfs, from: own, to: "/"}
+	}
+
+	group := memory.GroupOf(cgroupfs, pid)
+	if group == "" {
+		return gardenSearch{}
+	}
+
+	// the broker's own cgroup namespace names its group by the tail of the host's path below the
+	// container's root; where the two don't line up, the search keeps to the broker's own group
+	top := group
+
+	switch {
+	case own == "/":
+	case own == group:
+		top = "/"
+	case own != "" && strings.HasSuffix(group, own):
+		top = strings.TrimSuffix(group, own)
+	}
+
+	return gardenSearch{cgroupfs: cgroupfs, from: group, to: top}
 }
 
 // gardenIn is p where it is a group in the hierarchy mounted at cgroupfs, else "".

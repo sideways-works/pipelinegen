@@ -27,6 +27,9 @@ type Outside struct {
 	// Tasks is the cgroup v2 path whose child groups are the tasks, such as
 	// /system.slice/docker-<id>.scope/garden.
 	Tasks string
+	// Find, when set, names Tasks while it is "": it is asked again at each reading until it does, so a
+	// group the worker makes after the broker started is found.
+	Find func() string
 	// Window is how far back the cores are averaged, a minute when 0.
 	Window time.Duration
 	// Log, when set, gets one line when the CPU time or the tasks can't be read, and one when they can
@@ -131,6 +134,14 @@ func (o *Outside) Cores(now time.Time) float64 {
 // read is the machine's CPU seconds and each task's, by its group's name.
 func (o *Outside) read() (float64, map[string]float64, error) {
 	cg := o.Cgroupfs
+
+	if o.Tasks == "" && o.Find != nil {
+		o.Tasks = o.Find()
+	}
+
+	if o.Tasks == "" {
+		return 0, nil, errNoTasks
+	}
 
 	all, ok := cpuSeconds(cg)
 	if !ok {
