@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugincache/cache_test.go",
+  "state": "passed",
+  "updated": "2026-12-21T09:03:01.593334055Z",
+  "seconds": 3.6899999999999995,
+  "recorded": true,
+  "cpu_seconds": 8.975288999999975,
+  "cpu_wall": 6.419209798,
+  "cpu_stall": 0.03665499999999611,
+  "peak_mb": 391
+}
