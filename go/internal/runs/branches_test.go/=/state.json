@@ -1,0 +1,11 @@
+{
+  "label": "internal/runs/branches_test.go",
+  "state": "passed",
+  "updated": "2026-12-21T00:49:06.778013923Z",
+  "seconds": 0.23,
+  "recorded": true,
+  "cpu_seconds": 0.5241639999999279,
+  "cpu_wall": 0.599737157,
+  "cpu_stall": 0.09557100000000673,
+  "peak_mb": 288
+}

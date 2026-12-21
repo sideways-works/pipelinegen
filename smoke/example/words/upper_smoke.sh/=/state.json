@@ -1,0 +1,10 @@
+{
+  "label": "example/words/upper_smoke.sh",
+  "state": "passed",
+  "updated": "2026-12-21T01:18:06.070018469Z",
+  "seconds": 0.005195853,
+  "cpu_seconds": 0.022558000000000022,
+  "cpu_wall": 0.022940774,
+  "cpu_stall": 0.001355000000000002,
+  "peak_mb": 23
+}

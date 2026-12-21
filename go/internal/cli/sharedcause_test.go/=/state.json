@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/sharedcause_test.go",
+  "state": "passed",
+  "updated": "2026-12-21T00:43:47.971262184Z",
+  "seconds": 193.69,
+  "recorded": true,
+  "cpu_seconds": 447.6404440000001,
+  "cpu_wall": 107.557300792,
+  "cpu_stall": 17.749205000000003,
+  "peak_mb": 2665
+}
