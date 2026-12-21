@@ -60,7 +60,7 @@ func runMemory(ctx context.Context, args []string, stdout io.Writer) error {
 func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 	var (
 		listen, root, cgroup, state, name string
-		tasks                             string
+		tasks, hostfs                     string
 		ramp, firstFor, probe, settle     time.Duration
 		maxGrant                          int64
 		cpuFactor, cpuHold, ioHold        float64
@@ -80,7 +80,8 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 	textVar(fs, &state, "state", brokerState(), "the file the broker keeps its grants in, so a restart forgets none; \"\" keeps none (default grants.json in systemd's STATE_DIRECTORY, else none)")
 	textVar(fs, &root, "root", "/", "where the machine's /proc and /sys are")
 	textVar(fs, &cgroup, "cgroup", "", "the cgroup v2 path whose limit holds the worker's tasks, for a broker outside it: the first line of /proc/<the worker's pid>/cgroup less its 0::, such as /system.slice/docker-<id>.scope (default the broker's own)")
-	textVar(fs, &tasks, "tasks-cgroup", "", "the cgroup v2 path with a child group per task of the worker; the cores the machine keeps busy outside them hold cores as grants do; \"none\" counts none (default the Concourse worker's garden under --cgroup, or under the broker's own cgroup without one, where it has one)")
+	textVar(fs, &tasks, "tasks-cgroup", "", "the cgroup v2 path with a child group per task of the worker; the cores the machine keeps busy outside them hold cores as grants do; \"none\" counts none (default the Concourse worker's garden under --cgroup, else the nearest at or above the broker's own cgroup, where there is one)")
+	textVar(fs, &hostfs, "host-cgroupfs", "", "the host's cgroup v2 hierarchy as mounted for a broker in a container with its own cgroup namespace, such as /host/sys/fs/cgroup; only the cores busy outside the tasks are read from it, and --tasks-cgroup names a path in it (default the garden nearest at or above the broker's own group in it); memory and pressure are still read under --root and --cgroup")
 
 	if err := parse(ctx, fs, args); err != nil {
 		return err
@@ -97,8 +98,6 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGTERM, os.Interrupt)
 	defer stop()
-
-	tasks = tasksCgroup(root, cgroup, tasks)
 
 	b := &membroker.Broker{
 		Read: func() (memory.Reading, float64, error) {
@@ -126,19 +125,11 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 		Name:      name,
 	}
 
-	if tasks != "" {
-		outside := &memory.Outside{Root: root, Tasks: tasks, Log: stdout}
-		b.ReadOutside, b.Machine = outside.Cores, float64(memory.Cores(root))
-	}
-
 	if probe > 0 {
 		b.Gone, b.ProbeEvery = membroker.TaskGone, probe
 	}
 
-	outside := ", no cores counted busy outside the tasks"
-	if tasks != "" {
-		outside = ", cores busy outside the tasks in " + tasks + " counted"
-	}
+	outside := countOutside(b, root, cgroup, tasks, hostfs, stdout)
 
 	if err := say(stdout, "memory broker of %s on %s, grants counting %s, %.1f cores%s, holding back at %.0f%% CPU and %.0f%% I/O pressure\n",
 		cmp.Or(name, "this worker"), l.Addr(), ramp, b.CPUs, outside, cpuHold, ioHold); err != nil {
@@ -148,10 +139,35 @@ func memoryServe(ctx context.Context, args []string, stdout io.Writer) error {
 	return b.Serve(ctx, l)
 }
 
-// tasksCgroup is the cgroup whose child groups are the worker's tasks: the one named, none for "none",
-// else the garden the Concourse worker keeps its containers in under cgroup, or under the broker's own
-// cgroup when cgroup is "", where it has one.
-func tasksCgroup(root, cgroup, named string) string {
+// countOutside has the broker count the cores busy outside the worker's tasks where it finds them, and
+// is how the broker's first line says so.
+func countOutside(b *membroker.Broker, root, cgroup, named, hostfs string, log io.Writer) string {
+	cgroupfs := filepath.Join(root, "sys", "fs", "cgroup")
+	if hostfs != "" {
+		cgroupfs = hostfs
+	}
+
+	tasks := tasksCgroup(root, cgroupfs, cgroup, named, hostfs != "", os.Getpid())
+	if tasks == "" {
+		return ", no cores counted busy outside the tasks"
+	}
+
+	outside := &memory.Outside{Cgroupfs: cgroupfs, Tasks: tasks, Log: log}
+	b.ReadOutside, b.Machine = outside.Cores, float64(memory.CoresIn(cgroupfs, root))
+
+	if hostfs != "" {
+		return ", cores busy outside the tasks in " + tasks + " of " + hostfs + " counted"
+	}
+
+	return ", cores busy outside the tasks in " + tasks + " counted"
+}
+
+// tasksCgroup is the cgroup, in the hierarchy mounted at cgroupfs, whose child groups are the worker's
+// tasks: the one named, none for "none", else the garden the Concourse worker keeps its containers in.
+// That is under cgroup where one is given and cgroupfs is the broker's own hierarchy; else the nearest
+// garden at or above the broker's own group (pid's in the host's hierarchy), since a broker started
+// beside the worker in its container sits in a group of its own below the worker's root.
+func tasksCgroup(root, cgroupfs, cgroup, named string, host bool, pid int) string {
 	switch named {
 	case "none":
 		return ""
@@ -160,20 +176,37 @@ func tasksCgroup(root, cgroup, named string) string {
 		return named
 	}
 
-	if cgroup == "" {
-		cgroup = memory.OwnCgroup(root)
+	if cgroup != "" && !host {
+		return gardenIn(cgroupfs, path.Join(cgroup, "garden"))
 	}
 
-	if cgroup == "" {
+	own := memory.OwnCgroup(root)
+	if host {
+		own = memory.GroupOf(cgroupfs, pid)
+	}
+
+	if own == "" {
 		return ""
 	}
 
-	garden := path.Join(cgroup, "garden")
-	if fi, err := os.Stat(filepath.Join(root, "sys", "fs", "cgroup", filepath.FromSlash(garden))); err != nil || !fi.IsDir() {
+	for p := own; ; p = path.Dir(p) {
+		if g := gardenIn(cgroupfs, path.Join(p, "garden")); g != "" {
+			return g
+		}
+
+		if p == "/" {
+			return ""
+		}
+	}
+}
+
+// gardenIn is p where it is a group in the hierarchy mounted at cgroupfs, else "".
+func gardenIn(cgroupfs, p string) string {
+	if fi, err := os.Stat(filepath.Join(cgroupfs, filepath.FromSlash(p))); err != nil || !fi.IsDir() {
 		return ""
 	}
 
-	return garden
+	return p
 }
 
 // workerName is the broker's worker by default: the Concourse worker's name where the broker runs

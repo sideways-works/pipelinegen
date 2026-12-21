@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -18,8 +20,10 @@ import (
 // is the broker's to grant; the rest (another runner's steps, the machine's own services, the runner's
 // own work beside its tasks) takes cores no grant knows of.
 type Outside struct {
-	// Root is where the machine's /sys is.
-	Root string
+	// Cgroupfs is where the machine's cgroup v2 hierarchy is mounted, its root the machine's: /sys/fs/cgroup,
+	// or the host's mounted into a container with its own cgroup namespace, whose /sys/fs/cgroup is only
+	// the container's group.
+	Cgroupfs string
 	// Tasks is the cgroup v2 path whose child groups are the tasks, such as
 	// /system.slice/docker-<id>.scope/garden.
 	Tasks string
@@ -126,7 +130,7 @@ func (o *Outside) Cores(now time.Time) float64 {
 
 // read is the machine's CPU seconds and each task's, by its group's name.
 func (o *Outside) read() (float64, map[string]float64, error) {
-	cg := filepath.Join(o.Root, "sys", "fs", "cgroup")
+	cg := o.Cgroupfs
 
 	all, ok := cpuSeconds(cg)
 	if !ok {
@@ -172,8 +176,11 @@ func cpuSeconds(dir string) (float64, bool) {
 
 // Cores is the cores of the machine under root: those its root cgroup may run on
 // (cpuset.cpus.effective), else the cpuN lines of its /proc/stat, else the Go runtime's count.
-func Cores(root string) int {
-	if data, err := os.ReadFile(filepath.Join(root, "sys", "fs", "cgroup", "cpuset.cpus.effective")); err == nil { //nolint:gosec // the machine's own file
+func Cores(root string) int { return CoresIn(filepath.Join(root, "sys", "fs", "cgroup"), root) }
+
+// CoresIn is Cores with the root cgroup of the hierarchy mounted at cgroupfs.
+func CoresIn(cgroupfs, root string) int {
+	if data, err := os.ReadFile(filepath.Join(cgroupfs, "cpuset.cpus.effective")); err == nil { //nolint:gosec // the machine's own file
 		if n := cpuList(strings.TrimSpace(string(data))); n > 0 {
 			return n
 		}
@@ -231,4 +238,39 @@ func OwnCgroup(root string) string {
 	}
 
 	return p
+}
+
+// GroupOf is the path, in the cgroup v2 hierarchy mounted at cgroupfs, of the group whose cgroup.procs
+// lists pid; "" where none does. The kernel numbers the processes of cgroup.procs in the reader's PID
+// namespace, so a process in a container finds its own group in the host's hierarchy by its own PID,
+// though its own /proc/self/cgroup names that group only relative to the container's cgroup namespace.
+func GroupOf(cgroupfs string, pid int) string {
+	want := strconv.Itoa(pid)
+	found := ""
+
+	walked := filepath.WalkDir(cgroupfs, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			// a group that can't be read holds no process the walk could find
+			return filepath.SkipDir
+		}
+
+		if !d.IsDir() {
+			return nil
+		}
+
+		data, err := os.ReadFile(filepath.Join(p, "cgroup.procs")) //nolint:gosec // the machine's own file
+		if err == nil && slices.Contains(strings.Split(string(data), "\n"), want) {
+			rel, _ := filepath.Rel(cgroupfs, p) //nolint:errcheck // p is under cgroupfs
+			found = path.Clean("/" + filepath.ToSlash(rel))
+
+			return filepath.SkipAll
+		}
+
+		return nil
+	})
+	if walked != nil {
+		return ""
+	}
+
+	return found
 }

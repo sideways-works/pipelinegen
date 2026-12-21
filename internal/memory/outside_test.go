@@ -34,7 +34,7 @@ func near(a, b float64) bool { return math.Abs(a-b) < 0.01 }
 // starts counts from its start, and the readings before the window count no longer.
 func TestTheCoresOutsideTheTasksLeaveTheTasksOut(t *testing.T) {
 	root := t.TempDir()
-	o := &Outside{Root: root, Tasks: "/worker/tasks", Window: time.Minute}
+	o := &Outside{Cgroupfs: filepath.Join(root, "sys", "fs", "cgroup"), Tasks: "/worker/tasks", Window: time.Minute}
 	t0 := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 
 	cpuAt(t, root, 1000, map[string]float64{"a": 100})
@@ -71,13 +71,13 @@ func TestTheCoresOutsideTheTasksLeaveTheTasksOut(t *testing.T) {
 func TestNoTasksGroupCountsNothingOutside(t *testing.T) {
 	var log bytes.Buffer
 
-	o := &Outside{Root: t.TempDir(), Tasks: "/worker/tasks", Log: &log}
+	o := &Outside{Cgroupfs: t.TempDir(), Tasks: "/worker/tasks", Log: &log}
 	if got := o.Cores(time.Now()); got != -1 {
 		t.Fatalf("no cpu.stat: %v", got)
 	}
 
 	root := t.TempDir()
-	o = &Outside{Root: root, Tasks: "/none", Log: &log}
+	o = &Outside{Cgroupfs: filepath.Join(root, "sys", "fs", "cgroup"), Tasks: "/none", Log: &log}
 	t0 := time.Now()
 
 	write(t, root, map[string]string{"sys/fs/cgroup/cpu.stat": "usage_usec 1000000000\n"})
@@ -97,7 +97,7 @@ func TestNoTasksGroupCountsNothingOutside(t *testing.T) {
 // would otherwise count as outside.
 func TestAReadingAfterALongGapIsANewStart(t *testing.T) {
 	root := t.TempDir()
-	o := &Outside{Root: root, Tasks: "/worker/tasks", Window: time.Minute}
+	o := &Outside{Cgroupfs: filepath.Join(root, "sys", "fs", "cgroup"), Tasks: "/worker/tasks", Window: time.Minute}
 	t0 := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 
 	cpuAt(t, root, 1000, map[string]float64{"a": 100})
@@ -121,7 +121,7 @@ func TestAReadingAfterALongGapIsANewStart(t *testing.T) {
 // as a negative that would hide cores used outside.
 func TestATaskGroupMadeAnewCountsFromItsStart(t *testing.T) {
 	root := t.TempDir()
-	o := &Outside{Root: root, Tasks: "/worker/tasks"}
+	o := &Outside{Cgroupfs: filepath.Join(root, "sys", "fs", "cgroup"), Tasks: "/worker/tasks"}
 	t0 := time.Now()
 
 	cpuAt(t, root, 1000, map[string]float64{"a": 500})
@@ -149,5 +149,36 @@ func TestTheMachinesCoresFromItsRoot(t *testing.T) {
 
 	if got := Cores(root); got != 3 {
 		t.Fatalf("proc/stat: %d cores, want 3", got)
+	}
+}
+
+// With the host's hierarchy mounted elsewhere, the machine's cores are those of its root, not of the
+// container's own /sys/fs/cgroup.
+func TestTheMachinesCoresFromTheHostsHierarchy(t *testing.T) {
+	root, host := t.TempDir(), t.TempDir()
+	write(t, root, map[string]string{"sys/fs/cgroup/cpuset.cpus.effective": "0-3\n"})
+	write(t, host, map[string]string{"cpuset.cpus.effective": "0-15\n"})
+
+	if got := CoresIn(host, root); got != 16 {
+		t.Fatalf("%d cores, want 16", got)
+	}
+}
+
+// A process finds its own group in a hierarchy by its PID in the group's cgroup.procs, and none where no
+// group lists it.
+func TestAProcessFindsItsGroupByItsPID(t *testing.T) {
+	host := t.TempDir()
+	write(t, host, map[string]string{
+		"cgroup.procs":                                  "1\n",
+		"system.slice/a.service/cgroup.procs":           "0\n420\n",
+		"system.slice/docker-9.scope/init/cgroup.procs": "42\n",
+	})
+
+	if got := GroupOf(host, 42); got != "/system.slice/docker-9.scope/init" {
+		t.Fatalf("group %q", got)
+	}
+
+	if got := GroupOf(host, 7); got != "" {
+		t.Fatalf("group %q for a PID no group lists", got)
 	}
 }

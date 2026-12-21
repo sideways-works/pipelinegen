@@ -1055,7 +1055,7 @@ func TestAnAskStartsBesideAnyLoadOutsideWhileNoGrantHoldsCores(t *testing.T) {
 // grants they hold, and never again as cores used outside the tasks.
 func TestAWorkerFullOfGrantedWorkGrantsTheNextAskOnceABatchEnds(t *testing.T) {
 	root := t.TempDir()
-	o := &memory.Outside{Root: root, Tasks: "/worker/tasks"}
+	o := &memory.Outside{Cgroupfs: filepath.Join(root, "sys", "fs", "cgroup"), Tasks: "/worker/tasks"}
 
 	var (
 		mu    sync.Mutex
