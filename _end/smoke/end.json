@@ -1,0 +1,4 @@
+{
+  "ended": "2026-12-21T05:00:21.94261588Z",
+  "why": "suite smoke stopped 61 minutes after its work began, before these slices reported: not its time limit of 120 minutes (suites.smoke.minutes); its prepare or a batch failed, or the build was aborted: the build log says which"
+}
