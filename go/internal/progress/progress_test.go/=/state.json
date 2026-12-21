@@ -1,0 +1,11 @@
+{
+  "label": "internal/progress/progress_test.go",
+  "state": "passed",
+  "updated": "2026-12-21T01:15:24.680320991Z",
+  "seconds": 0.2,
+  "recorded": true,
+  "cpu_seconds": 1.6553490000001148,
+  "cpu_wall": 1.190116647,
+  "cpu_stall": 0.1767030000000318,
+  "peak_mb": 333
+}
