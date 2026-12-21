@@ -1,0 +1,11 @@
+{
+  "label": "internal/proof/mode_test.go",
+  "state": "passed",
+  "updated": "2026-12-21T09:27:31.804980304Z",
+  "seconds": 1.834087544,
+  "recorded": true,
+  "cpu_seconds": 5.337928999999804,
+  "cpu_wall": 1.834087544,
+  "cpu_stall": 0.1925109999999961,
+  "peak_mb": 585
+}
