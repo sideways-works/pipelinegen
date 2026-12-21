@@ -766,6 +766,111 @@ func TestAnErroredRunGoesAgainAndAPullRequestThatMeetsAnotherWaits(t *testing.T)
 	}
 }
 
+// erred records the candidate's run as erred: its suite ended with its slice never run, as a build that
+// was stopped ends it.
+func (w *world) erred(c *Candidate) {
+	w.t.Helper()
+
+	id := c.ID("train")
+	r := &report.Reporter{Config: w.cfg, ID: id, Store: storetest.Open(w.t, w.store), GitHub: report.Nowhere{}, Throttle: -1}
+
+	plan := `{"head": "` + strings.Repeat("9", 40) + `", "merged": "` + id.Commit + `", "suites": [{"suite": "unit", "selected": [{"label": "//a:unit"}], "untouched": [], "whole_suite": []}]}`
+	if err := report.WritePlan(w.t.Context(), r.Store, id, []byte(plan)); err != nil {
+		w.t.Fatal(err)
+	}
+
+	if err := r.Start(w.t.Context()); err != nil {
+		w.t.Fatal(err)
+	}
+
+	// the store's records are stamped by the second: an end in a later one than the start before it
+	time.Sleep(1100 * time.Millisecond)
+
+	if _, err := r.Suite(w.t.Context(), "unit"); err != nil {
+		w.t.Fatal(err)
+	}
+}
+
+// An errored run is handed on again once for its error: until the build it went to ends its suites again,
+// the run still reads as errored, and every step handing it on once more would start builds that find
+// the suites held and leave the train after a few hand-offs that never ran.
+func TestAnErroredRunIsHandedOnOnceForItsError(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+	w.pr(1, map[string]string{"c.txt": "one\n"})
+
+	w.step()
+
+	c := w.state().Train
+	w.erred(c)
+
+	w.step()
+
+	if got := w.state().Train; got == nil || got.Times != 2 || got.Errored.IsZero() {
+		t.Fatalf("handed on again for its error: %+v\n%s", got, w.stdout.String())
+	}
+
+	// a step before the build it went to began
+	w.now = w.now.Add(time.Minute)
+	w.step()
+
+	if got := w.state().Train; got == nil || got.Times != 2 {
+		t.Fatalf("handed on a second time while its build is on its way: %+v\n%s", got, w.stdout.String())
+	}
+
+	// that build began the suite, and runs past the time a build has to begin
+	time.Sleep(1100 * time.Millisecond)
+
+	id := c.ID("train")
+	if err := report.ClaimBegan(t.Context(), storetest.Open(t, w.store), id, "unit", report.AnyBegan, report.Began{}); err != nil {
+		t.Fatal(err)
+	}
+
+	w.now = w.now.Add(time.Hour)
+	w.step()
+
+	if got := w.state().Train; got == nil || got.Times != 2 {
+		t.Fatalf("handed on again while its suites run again: %+v\n%s", got, w.stdout.String())
+	}
+
+	if !strings.Contains(w.stdout.String(), "its run errored and its suites run again") {
+		t.Errorf("no word that its suites run again:\n%s", w.stdout.String())
+	}
+
+	// that build errs too: a new error, handed on again
+	time.Sleep(1100 * time.Millisecond)
+
+	r := &report.Reporter{Config: w.cfg, ID: id, Store: storetest.Open(t, w.store), GitHub: report.Nowhere{}, Throttle: -1}
+	if _, err := r.Suite(t.Context(), "unit"); err != nil {
+		t.Fatal(err)
+	}
+
+	w.step()
+
+	if got := w.state().Train; got == nil || got.Times != 3 {
+		t.Fatalf("not handed on for its new error: %+v\n%s", got, w.stdout.String())
+	}
+}
+
+// A candidate handed on again for its errored run whose build never began is handed on once more after
+// the time a build has to begin.
+func TestAnErroredRunWhoseBuildNeverBeganIsHandedOnAgain(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+	w.pr(1, map[string]string{"c.txt": "one\n"})
+
+	w.step()
+	w.erred(w.state().Train)
+	w.step()
+
+	w.now = w.now.Add(time.Hour)
+	w.step()
+
+	if got := w.state().Train; got == nil || got.Times != 3 || !strings.Contains(w.stdout.String(), "nothing began in 1h0m0s after its run errored") {
+		t.Fatalf("not handed on once more: %+v\n%s", got, w.stdout.String())
+	}
+}
+
 // ranSlices records the candidate's run of two slices, a.unit and b.unit, the second selected for b.txt,
 // each passed or not.
 func (w *world) ranSlices(id report.ID, results map[string]bool) {

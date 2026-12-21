@@ -47,6 +47,9 @@ type Candidate struct {
 	// Handed is when the candidate was last handed to the run, Times how often.
 	Handed time.Time `json:"handed"`
 	Times  int       `json:"times"`
+	// Errored is the newest suite end of the errored run it was last handed on again for: the run reads
+	// as errored by those ends until the build it was handed to ends its suites again.
+	Errored time.Time `json:"errored,omitzero"`
 	// Landed is set once the branch holds the candidate: what follows (promotion, closing) is
 	// finished by whichever step comes next.
 	Landed bool `json:"landed,omitempty"`

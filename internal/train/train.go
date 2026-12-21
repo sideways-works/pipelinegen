@@ -523,7 +523,7 @@ func (t *Trainer) advance(ctx context.Context, r *repo, st State, tip string, op
 		return t.red(ctx, r, st, tip, description)
 	case plugin.StateError:
 		// slices not run, for want of memory or a worker: no test failed, so the train runs them again
-		return t.again(ctx, r, st, "its run errored: "+description)
+		return t.errored(ctx, r, st, description, waiting(st, open))
 	}
 
 	return t.waits(ctx, r, st, state, waiting(st, open))
@@ -627,6 +627,65 @@ func (t *Trainer) waits(ctx context.Context, r *repo, st State, state, waiting s
 	}
 
 	return t.again(ctx, r, st, fmt.Sprintf("nothing began in %s", since.Round(time.Second)))
+}
+
+// errored hands a candidate whose run errored to its run again, once for each error: its run reads as
+// errored by its suites' ends until the build it was handed to ends them again, so while that build runs,
+// or until it should have begun, the train waits for it.
+func (t *Trainer) errored(ctx context.Context, r *repo, st State, description, waiting string) error {
+	c := st.Train
+	since := t.Now().Sub(c.Handed)
+
+	ended, again, err := t.ends(ctx, c)
+	if err != nil {
+		return err
+	}
+
+	if again {
+		return t.say("train %d try %d at %s: its run errored and its suites run again, handed %s ago%s", c.N, c.Try, short(c.Commit), since.Round(time.Second), waiting)
+	}
+
+	if !c.Errored.IsZero() && !ended.After(c.Errored) {
+		if since < t.train().Missed() {
+			return t.say("train %d try %d at %s: handed on again %s ago as its run errored, its suites on their way%s", c.N, c.Try, short(c.Commit), since.Round(time.Second), waiting)
+		}
+
+		return t.again(ctx, r, st, fmt.Sprintf("nothing began in %s after its run errored", since.Round(time.Second)))
+	}
+
+	c.Errored = ended
+
+	return t.again(ctx, r, st, "its run errored: "+description)
+}
+
+// ends is when a suite of the candidate's run last ended, and whether a suite began again after its end:
+// the build the candidate was handed on to runs it.
+func (t *Trainer) ends(ctx context.Context, c *Candidate) (time.Time, bool, error) {
+	id := c.ID(t.Run)
+
+	refs, err := t.Store.List(ctx, id.Prefix())
+	if err != nil {
+		return time.Time{}, false, err
+	}
+
+	var last time.Time
+
+	for name, ref := range refs {
+		suite, ok := strings.CutPrefix(name, id.EndRef(""))
+		if !ok {
+			continue
+		}
+
+		if ref.Time.After(last) {
+			last = ref.Time
+		}
+
+		if began, ok := refs[id.BeganRef(suite)]; ok && began.Time.After(ref.Time) {
+			return last, true, nil
+		}
+	}
+
+	return last, false, nil
 }
 
 // again hands the candidate to its run again: to its planning when it has no plan, else to its suites,
