@@ -1,0 +1,12 @@
+{
+  "label": "internal/depsrepo/stub_test.go",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-go",
+  "updated": "2026-12-21T01:26:01.185728018Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 47798 MB free less 0 MB granted lately, pressure 0.0%, for 2298 MB asked; 16.2 of 24.0 cores granted lately and 4.0 busy outside the tasks, CPU pressure 35.1%, for 6.1 cores asked, 4.0 kept for \"train  e2e batch 22\", waiting 1h12m29s, after waiting 1h0m0s"
+    }
+  ]
+}
