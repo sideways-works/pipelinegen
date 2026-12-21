@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/stepmem_test.go",
+  "state": "passed",
+  "updated": "2026-12-21T00:43:47.971597134Z",
+  "seconds": 2.2399999999999998,
+  "recorded": true,
+  "cpu_seconds": 1.4503190000000359,
+  "cpu_wall": 2.649818999,
+  "cpu_stall": 0.08532300000000248,
+  "peak_mb": 147
+}
