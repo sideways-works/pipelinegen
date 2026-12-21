@@ -622,11 +622,31 @@ func (t *Trainer) waits(ctx context.Context, r *repo, st State, state, waiting s
 		return err
 	}
 
-	if began || since < t.train().Missed() {
+	switch {
+	case began && since < t.runs():
+		return t.say("train %d try %d at %s: %s, handed %s ago%s", c.N, c.Try, short(c.Commit), orPlanning(state, began), since.Round(time.Second), waiting)
+	case began:
+		return t.again(ctx, r, st, fmt.Sprintf("its suites began and never ended in %s", since.Round(time.Second)))
+	case since < t.train().Missed():
 		return t.say("train %d try %d at %s: %s, handed %s ago%s", c.N, c.Try, short(c.Commit), orPlanning(state, began), since.Round(time.Second), waiting)
 	}
 
 	return t.again(ctx, r, st, fmt.Sprintf("nothing began in %s", since.Round(time.Second)))
+}
+
+// runs is how long a candidate's run may take from its hand-off: the time its suites have to begin and the
+// longest a suite of the run may run. A build that began and was lost, its worker gone before it could end
+// its suites, never ends them: past this the candidate is handed on again.
+func (t *Trainer) runs() time.Duration {
+	longest := 0
+
+	for _, suite := range t.Config.SuiteNames() {
+		if t.Config.RunCovers(t.Run, suite) {
+			longest = max(longest, t.Config.SuiteMinutes(t.Run, suite))
+		}
+	}
+
+	return t.train().Missed() + time.Duration(longest)*time.Minute
 }
 
 // errored hands a candidate whose run errored to its run again, once for each error: its run reads as
@@ -641,8 +661,12 @@ func (t *Trainer) errored(ctx context.Context, r *repo, st State, description, w
 		return err
 	}
 
-	if again {
+	if again && since < t.runs() {
 		return t.say("train %d try %d at %s: its run errored and its suites run again, handed %s ago%s", c.N, c.Try, short(c.Commit), since.Round(time.Second), waiting)
+	}
+
+	if again {
+		return t.again(ctx, r, st, fmt.Sprintf("its suites began again and never ended in %s after its run errored", since.Round(time.Second)))
 	}
 
 	if !c.Errored.IsZero() && !ended.After(c.Errored) {

@@ -800,12 +800,14 @@ the run's train one step and exits:
 - With a candidate in flight, it waits while the candidate's run is
   planned and runs, naming the labelled pull requests outside it that
   wait for it to end; there is one train in flight at a time. When none of its suites began after `missed_after`, or
+  they began and never ended within `missed_after` and the run's longest
+  suite time limit after the hand-off (their build was lost), or
   its run errored (slices not run for want of memory or a worker), it
   hands the candidate on again, to `<out>/plan` with no plan, else to
   `<out>/handoff`. An errored run is handed on once for each error: it
   reads as errored by its suites' ends until the build it went to ends
-  them again, so the train waits while that build runs, or until
-  `missed_after` if none of its suites began again. After three
+  them again, so the train waits while that build runs, within the same
+  bound, or until `missed_after` if none of its suites began again. After three
   hand-offs it leaves its pull requests.
 - A pull request of the candidate that moved on, closed or lost its labels
   leaves the train, and the rest are built again on the branch's tip.
