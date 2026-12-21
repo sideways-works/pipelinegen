@@ -1,0 +1,10 @@
+# observed
+go:internal/memory#func:Cores
+go:internal/memory#func:CoresIn
+go:internal/memory#func:GroupOf
+go:internal/memory#func:atoi
+go:internal/memory#func:cpuList
+go:internal/memory#func:cpuSeconds
+go:internal/memory#func:fields
+go:internal/memory#method:Outside.Cores
+go:internal/memory#method:Outside.read

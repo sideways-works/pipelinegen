@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/oldertip_test.go",
+  "state": "passed",
+  "updated": "2026-12-21T09:27:31.799614639Z",
+  "seconds": 0.71,
+  "recorded": true,
+  "cpu_seconds": 1.3227430000001732,
+  "cpu_wall": 1.061179817,
+  "cpu_stall": 0.021039000000001806,
+  "peak_mb": 550
+}
