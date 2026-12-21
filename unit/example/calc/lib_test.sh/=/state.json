@@ -1,0 +1,12 @@
+{
+  "label": "example/calc/lib_test.sh",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-unit",
+  "updated": "2026-12-21T01:25:58.179144311Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 48408 MB free less 0 MB granted lately, pressure 0.0%, for 29 MB asked; 16.2 of 24.0 cores granted lately and 4.2 busy outside the tasks, CPU pressure 33.9%, for 2.0 cores asked, 4.0 kept for \"train  e2e batch 22\", waiting 1h12m23s, after waiting 1h0m0s"
+    }
+  ]
+}
