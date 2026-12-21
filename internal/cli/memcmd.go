@@ -196,7 +196,7 @@ func (s gardenSearch) find() string {
 // broker's own hierarchy, else the nearest garden at or above the broker's own group, since a broker
 // started beside the worker in its container sits in a group of its own below the container's root. In
 // the host's hierarchy that group is pid's, and the search stops at the container's root: a garden
-// above it is another worker's.
+// above it is another worker's. Nor does it climb above the first systemd unit it meets.
 func tasksCgroup(root, cgroupfs, cgroup, named string, host bool, pid int) gardenSearch {
 	switch named {
 	case "none":
@@ -216,7 +216,7 @@ func tasksCgroup(root, cgroupfs, cgroup, named string, host bool, pid int) garde
 			return gardenSearch{}
 		}
 
-		return gardenSearch{cgroupfs: cgroupfs, from: own, to: "/"}
+		return gardenSearch{cgroupfs: cgroupfs, from: own, to: unitOf(own, "/")}
 	}
 
 	group := memory.GroupOf(cgroupfs, pid)
@@ -236,7 +236,20 @@ func tasksCgroup(root, cgroupfs, cgroup, named string, host bool, pid int) garde
 		top = strings.TrimSuffix(group, own)
 	}
 
-	return gardenSearch{cgroupfs: cgroupfs, from: group, to: top}
+	return gardenSearch{cgroupfs: cgroupfs, from: group, to: unitOf(group, top)}
+}
+
+// unitOf is the first group from p up to top, p's ancestor, that is a systemd unit's (a .scope or a
+// .service), else top: a broker seeing the host's groups from a unit of its own, such as a worker's
+// container, never takes the garden of a group above that unit, which is another worker's.
+func unitOf(p, top string) string {
+	for ; p != top && p != "/"; p = path.Dir(p) {
+		if base := path.Base(p); strings.HasSuffix(base, ".scope") || strings.HasSuffix(base, ".service") {
+			return p
+		}
+	}
+
+	return top
 }
 
 // gardenIn is p where it is a group in the hierarchy mounted at cgroupfs, else "".

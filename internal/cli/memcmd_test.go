@@ -149,3 +149,31 @@ func TestAGardenMadeAfterTheBrokerStartedIsFound(t *testing.T) {
 		t.Fatalf("tasks %q after the garden was made", got)
 	}
 }
+
+// A broker that shares the host's cgroup namespace looks for the garden no higher than the systemd unit it
+// starts from: the garden of a group above that unit is another runner's.
+func TestABrokerSharingTheHostsNamespaceLooksNoHigherThanItsUnit(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	cgroupfs := filepath.Join(root, "sys", "fs", "cgroup")
+	writeFiles(t, root, map[string]string{
+		"proc/self/cgroup": "0::/system.slice/docker-9.scope/init\n",
+		"sys/fs/cgroup/system.slice/docker-9.scope/init/cgroup.procs": "42\n",
+		"sys/fs/cgroup/system.slice/garden/task-1/cpu.stat":           "usage_usec 1\n",
+	})
+
+	for _, host := range []bool{false, true} {
+		if got := tasksCgroup(root, cgroupfs, "", "", host, 42).find(); got != "" {
+			t.Errorf("host %v: tasks %q above the unit, want none", host, got)
+		}
+	}
+
+	writeFiles(t, root, map[string]string{"sys/fs/cgroup/system.slice/docker-9.scope/garden/task-2/cpu.stat": "usage_usec 1\n"})
+
+	for _, host := range []bool{false, true} {
+		if got := tasksCgroup(root, cgroupfs, "", "", host, 42).find(); got != "/system.slice/docker-9.scope/garden" {
+			t.Errorf("host %v: tasks %q, want the unit's garden", host, got)
+		}
+	}
+}

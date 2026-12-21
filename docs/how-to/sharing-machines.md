@@ -237,7 +237,7 @@ and for as long as it could still finish within its time limit:
   and the machine's own services take cores no grant knows of. A broker
   that knows where the worker keeps its tasks (`--tasks-cgroup`, by
   default the Concourse worker's `garden` under `--cgroup`, or the
-  nearest at or above its own cgroup) reads the
+  nearest at or above its own cgroup, no higher than its systemd unit) reads the
   machine's CPU time less its tasks' every time it looks at its queue, and
   counts what was used outside them over the last minute, less half a core
   for the machine's own services, as held: on a machine of 16 cores
