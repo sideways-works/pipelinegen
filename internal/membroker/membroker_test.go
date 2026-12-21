@@ -207,10 +207,7 @@ func TestATaskAsksOnceAtATimeAndHoldsOneGrant(t *testing.T) {
 
 	b := &Broker{Read: f.read, Ramp: time.Minute, Every: 10 * time.Millisecond}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-
-	go b.Run(ctx)
+	running(t, b)
 
 	// a first ask from the task waits for room
 	waiting := make(chan Answer, 1)
@@ -243,10 +240,7 @@ func TestAGrantCountsAtMostTheCap(t *testing.T) {
 
 	b := &Broker{Read: f.read, Ramp: time.Minute, Every: 10 * time.Millisecond, MaxGrant: 8000}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-
-	go b.Run(ctx)
+	running(t, b)
 
 	if ans := b.Ask(t.Context(), Request{MB: 12000, WaitSeconds: 1}); !ans.Granted || ans.HeldMB != 8000 {
 		t.Fatalf("%+v", ans)
@@ -254,6 +248,26 @@ func TestAGrantCountsAtMostTheCap(t *testing.T) {
 }
 
 // cpuBroker runs a broker of 8000 MB free, with cores and a CPU pressure the test sets.
+// running runs b until the test ends, and the test ends only once b has stopped: a reading in flight
+// would otherwise still write into the test's temporary directory while it is removed.
+func running(t *testing.T, b *Broker) {
+	t.Helper()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		b.Run(ctx)
+	}()
+
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+}
+
 func cpuBroker(t *testing.T, cpus, hold float64) (*Broker, *atomic.Int64) {
 	t.Helper()
 
@@ -264,10 +278,7 @@ func cpuBroker(t *testing.T, cpus, hold float64) (*Broker, *atomic.Int64) {
 
 	b := &Broker{Read: f.read, Ramp: time.Minute, Every: 10 * time.Millisecond, CPUs: cpus, CPUHold: hold, ReadCPU: func() float64 { return float64(psi.Load()) }}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-
-	go b.Run(ctx)
+	running(t, b)
 
 	return b, &psi
 }
@@ -645,10 +656,7 @@ func TestAStepGoesAheadOfTheFirstInLine(t *testing.T) {
 
 	b := &Broker{Read: f.read, Ramp: time.Minute, Every: 10 * time.Millisecond, FirstFor: time.Minute}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-
-	go b.Run(ctx)
+	running(t, b)
 
 	go func() {
 		_ = b.ask(t.Context(), Request{MB: 15000, WaitSeconds: 5, Who: "most of it"}, "10.80.0.7")
@@ -680,10 +688,7 @@ func TestASpareAskTakesOnlyRoomNoOtherWaitsFor(t *testing.T) {
 
 	b := &Broker{Read: f.read, Ramp: 10 * time.Millisecond, Every: 10 * time.Millisecond, FirstFor: time.Minute}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-
-	go b.Run(ctx)
+	running(t, b)
 
 	spare := make(chan Answer, 1)
 
@@ -955,10 +960,7 @@ func TestIOPressureHoldsBackAsksThatWaitForIO(t *testing.T) {
 	b := &Broker{Read: f.read, Ramp: time.Minute, Every: 10 * time.Millisecond, IOHold: 40, ReadIO: func() float64 { return float64(psi.Load()) },
 		Name: "sw-ci-worker-4", Log: lockedWriter{&mu, &log}}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-
-	go b.Run(ctx)
+	running(t, b)
 
 	if ans := b.ask(t.Context(), Request{MB: 100, WaitSeconds: 0.05, Who: "held", IO: true}, "10.80.0.7"); ans.Granted || !strings.Contains(ans.Why, "I/O pressure 55.0%") {
 		t.Fatalf("under I/O pressure: %+v", ans)
