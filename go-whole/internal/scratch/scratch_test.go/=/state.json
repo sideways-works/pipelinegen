@@ -1,0 +1,12 @@
+{
+  "label": "internal/scratch/scratch_test.go",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-go-whole",
+  "updated": "2026-12-21T01:18:04.910347195Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 47259 MB free less 0 MB granted lately, pressure 0.0%, for 175 MB asked; 6.0 of 24.0 cores granted lately and 12.8 busy outside the tasks, CPU pressure 36.8%, for 9.8 cores asked, 2.0 kept for \"nightly  smoke batch 0\", waiting 59m18s, after waiting 1h0m0s"
+    }
+  ]
+}
