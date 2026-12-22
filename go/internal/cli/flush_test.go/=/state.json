@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/flush_test.go",
+  "state": "passed",
+  "updated": "2026-12-22T00:22:30.771308763Z",
+  "seconds": 1.26,
+  "recorded": true,
+  "cpu_seconds": 1.868707000000029,
+  "cpu_wall": 1.696358559,
+  "cpu_stall": 0.03755400000000009,
+  "peak_mb": 246
+}

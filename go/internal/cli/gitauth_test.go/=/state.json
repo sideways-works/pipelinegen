@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/gitauth_test.go",
+  "state": "passed",
+  "updated": "2026-12-22T00:41:20.208438268Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.48578999999995176,
+  "cpu_wall": 0.295903518,
+  "cpu_stall": 0.002797999999998524,
+  "peak_mb": 228
+}

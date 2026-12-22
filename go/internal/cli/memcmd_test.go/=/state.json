@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/memcmd_test.go",
+  "state": "passed",
+  "updated": "2026-12-22T00:33:24.16703307Z",
+  "seconds": 0.07,
+  "recorded": true,
+  "cpu_seconds": 0.6101459999999861,
+  "cpu_wall": 0.546784654,
+  "cpu_stall": 0.06955699999999965,
+  "peak_mb": 250
+}

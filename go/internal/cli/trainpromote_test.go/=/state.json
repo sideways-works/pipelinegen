@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/trainpromote_test.go",
+  "state": "passed",
+  "updated": "2026-12-22T00:20:39.580618809Z",
+  "seconds": 0.82,
+  "recorded": true,
+  "cpu_seconds": 1.4257599999996273,
+  "cpu_wall": 1.135489086,
+  "cpu_stall": 0.007786999999993327,
+  "peak_mb": 242
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/untold_test.go",
+  "state": "passed",
+  "updated": "2026-12-22T00:20:39.591306423Z",
+  "seconds": 0.238341115,
+  "recorded": true,
+  "cpu_seconds": 0.4128449999998338,
+  "cpu_wall": 0.238341115,
+  "cpu_stall": 0.003327999999996223,
+  "peak_mb": 329
+}

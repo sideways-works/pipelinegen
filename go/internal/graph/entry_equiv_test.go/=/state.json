@@ -1,0 +1,11 @@
+{
+  "label": "internal/graph/entry_equiv_test.go",
+  "state": "passed",
+  "updated": "2026-12-22T00:20:39.585348575Z",
+  "seconds": 0.34,
+  "recorded": true,
+  "cpu_seconds": 0.7951859999998305,
+  "cpu_wall": 0.607888925,
+  "cpu_stall": 0.0737230000000011,
+  "peak_mb": 298
+}

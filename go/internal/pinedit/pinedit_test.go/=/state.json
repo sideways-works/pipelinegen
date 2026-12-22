@@ -1,0 +1,11 @@
+{
+  "label": "internal/pinedit/pinedit_test.go",
+  "state": "passed",
+  "updated": "2026-12-22T00:22:30.781841454Z",
+  "seconds": 0.5705053,
+  "recorded": true,
+  "cpu_seconds": 1.5032229999999345,
+  "cpu_wall": 0.5705053,
+  "cpu_stall": 0.017670000000002517,
+  "peak_mb": 312
+}

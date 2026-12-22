@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/whycost_test.go",
+  "state": "passed",
+  "updated": "2026-12-22T00:20:39.583140684Z",
+  "seconds": 0.296075992,
+  "recorded": true,
+  "cpu_seconds": 0.4782279999999446,
+  "cpu_wall": 0.296075992,
+  "cpu_stall": 0.0016909999999938918,
+  "peak_mb": 239
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/config_test.go",
+  "state": "passed",
+  "updated": "2026-12-22T00:41:20.213971178Z",
+  "seconds": 0.12,
+  "recorded": true,
+  "cpu_seconds": 0.5122559999999794,
+  "cpu_wall": 0.298896382,
+  "cpu_stall": 0.0014469999999988659,
+  "peak_mb": 261
+}
