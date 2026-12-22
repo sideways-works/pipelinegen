@@ -1,0 +1,11 @@
+{
+  "label": "internal/book/book_test.go",
+  "state": "passed",
+  "updated": "2026-12-22T00:41:20.206119646Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 2.811869999999999,
+  "cpu_wall": 1.177168472,
+  "cpu_stall": 0.03513199999999994,
+  "peak_mb": 278
+}
