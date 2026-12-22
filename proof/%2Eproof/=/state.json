@@ -1,0 +1,17 @@
+{
+  "label": "//:proof",
+  "state": "failed",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/nightly-proof",
+  "updated": "2026-12-22T00:04:22.229491149Z",
+  "failures": [
+    {
+      "test": ".proof",
+      "tail": "usage: put Go 1.27.5 first on PATH\nexit status 2"
+    }
+  ],
+  "seconds": 0.702806341,
+  "cpu_seconds": 0.758229,
+  "cpu_wall": 0.712498255,
+  "cpu_stall": 0.09776900000000001,
+  "peak_mb": 120
+}
