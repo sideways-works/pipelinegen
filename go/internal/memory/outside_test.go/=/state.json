@@ -1,0 +1,11 @@
+{
+  "label": "internal/memory/outside_test.go",
+  "state": "passed",
+  "updated": "2026-12-22T00:20:39.58676116Z",
+  "seconds": 0.566077591,
+  "recorded": true,
+  "cpu_seconds": 1.6927670000000035,
+  "cpu_wall": 0.566077591,
+  "cpu_stall": 0.006086999999993736,
+  "peak_mb": 329
+}
