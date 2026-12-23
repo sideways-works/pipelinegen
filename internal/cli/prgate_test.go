@@ -218,6 +218,8 @@ func TestTwoSecondStepsAtOnceHandAHeadOnOnce(t *testing.T) {
 	}
 }
 
+// A rerun of a build deals the slices without a pass: those that failed, and those its own earlier
+// attempt left running.
 func TestARerunTakesTheSlicesWithoutAPass(t *testing.T) {
 	_, _, store := runEnv(t)
 
@@ -240,7 +242,10 @@ func TestARerunTakesTheSlicesWithoutAPass(t *testing.T) {
 	writeFile(t, filepath.Join(results, "a.json"), `{"passed": true}`)
 	writeFile(t, filepath.Join(results, "b.json"), `{"passed": false}`)
 
-	rep := &report.Reporter{Config: loadConfig(t, r.Dir), ID: id, Store: store, GitHub: host(loadConfig(t, r.Dir)), Warn: io.Discard}
+	// c was left running by this build's earlier attempt, under the key it keeps across its retries
+	t.Setenv(envPiperunBuild, "build-1")
+
+	rep := &report.Reporter{Config: loadConfig(t, r.Dir), ID: id, Store: store, GitHub: host(loadConfig(t, r.Dir)), Warn: io.Discard, Build: "build-1"}
 	if _, err := rep.Slices(t.Context(), []report.SliceEvent{
 		{Suite: "e2e", Slice: "e2e/a.spec.ts", Result: filepath.Join(results, "a.json")},
 		{Suite: "e2e", Slice: "e2e/b.spec.ts", Result: filepath.Join(results, "b.json")},
