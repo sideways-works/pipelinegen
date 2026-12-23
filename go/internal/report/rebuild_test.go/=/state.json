@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/rebuild_test.go",
+  "state": "passed",
+  "updated": "2026-12-23T18:31:35.886120253Z",
+  "seconds": 0.33723162,
+  "recorded": true,
+  "cpu_seconds": 0.4449219999996785,
+  "cpu_wall": 0.33723162,
+  "cpu_stall": 0.023469000000005735,
+  "peak_mb": 377
+}
