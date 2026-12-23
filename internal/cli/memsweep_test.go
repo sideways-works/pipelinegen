@@ -2,6 +2,7 @@ package cli
 
 import (
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -142,7 +143,7 @@ func TestTheSweepHandsOnARunWhoseSuiteBuildWasLost(t *testing.T) {
 func TestTheSweepWaitsForASuiteBuildStillWithinItsTime(t *testing.T) {
 	h := handedHead(t)
 
-	if err := report.RecordBegan(t.Context(), storeAgo(t, h.store, 3*time.Hour), reportID(h.ch), "e2e", ""); err != nil {
+	if err := report.RecordBegan(t.Context(), storeAgo(t, h.store, 2*time.Hour), reportID(h.ch), "e2e", ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -227,5 +228,60 @@ func TestARunWithASliceThatBeganAndLeftNothingIsNotHandedOn(t *testing.T) {
 
 	if _, ok, err := h.store.First(t.Context(), []string{id.ShortRef()}); err != nil || ok {
 		t.Fatalf("marked for a hand-on with a slice that began and left nothing: %v %v", ok, err)
+	}
+}
+
+// A suite build lost after a slice failed leaves a failure for a person: the sweep doesn't hand the run on,
+// where a pass on the second try would hide it, and records the suite's end, so the run's statuses turn
+// red instead of pending for good.
+func TestTheSweepEndsARunWhoseLostBuildLeftAFailedSlice(t *testing.T) {
+	h := handedHead(t)
+	head := h.ch.Commit[:12]
+
+	past, id := storeAgo(t, h.store, 5*time.Hour), reportID(h.ch)
+	cfg := loadConfig(t, h.root)
+
+	if err := report.RecordBegan(t.Context(), past, id, "e2e", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	rep := &report.Reporter{Config: cfg, ID: id, Store: past, GitHub: host(cfg), Warn: io.Discard}
+
+	failed := filepath.Join(t.TempDir(), "failed.json")
+	writeFile(t, failed, `{"passed": false, "tests": 1}`)
+
+	if _, err := rep.Slices(t.Context(), []report.SliceEvent{{Suite: "e2e", Slice: "e2e/b.spec.ts", Label: "@pipelinegen_deps//slices:e2e/b.spec.ts", Result: failed}}); err != nil {
+		t.Fatal(err)
+	}
+
+	cache := t.TempDir()
+
+	stdout, out := sweepOnce(t, h.root, cache)
+	if !strings.Contains(stdout, "#7 "+head+": planned, its build of e2e was lost after e2e e2e/b.spec.ts failed: its end is recorded with the failure, and it isn't handed on\n") {
+		t.Fatalf("the sweep:\n%s", stdout)
+	}
+
+	if _, err := os.Stat(filepath.Join(out, "handoff", "7")); err == nil {
+		t.Fatal("handed on a run whose failing test would run again unasked")
+	}
+
+	state, description, err := report.RunStatusOf(t.Context(), h.store, cfg, id)
+	if err != nil || state != "error" {
+		t.Fatalf("the run's status after the sweep: %q %q %v", state, description, err)
+	}
+
+	states, err := report.States(t.Context(), h.store, id, "e2e")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string]report.State{"e2e/a.spec.ts": report.Errored, "e2e/b.spec.ts": report.Failed, "e2e/c.spec.ts": report.Errored}
+	if !maps.Equal(states, want) {
+		t.Fatalf("the suite's slices after its end: %v", states)
+	}
+
+	stdout, _ = sweepOnce(t, h.root, cache)
+	if !strings.Contains(stdout, "#7 "+head+": planned, a suite began\n") {
+		t.Fatalf("the next sweep:\n%s", stdout)
 	}
 }

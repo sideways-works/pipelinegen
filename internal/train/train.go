@@ -522,11 +522,11 @@ func (t *Trainer) advance(ctx context.Context, r *repo, st State, tip string, op
 	case plugin.StateFailure:
 		return t.red(ctx, r, st, tip, description)
 	case plugin.StateError:
-		// slices not run, for want of memory or a worker: no test failed, so the train runs them again
-		return t.errored(ctx, r, st, description, waiting(st, open))
+		// slices not run, for want of memory or a worker: the train runs them again, unless a test failed
+		return t.errored(ctx, r, st, tip, description, waiting(st, open))
 	}
 
-	return t.waits(ctx, r, st, state, waiting(st, open))
+	return t.waits(ctx, r, st, tip, state, waiting(st, open))
 }
 
 // holds tells whether the branch's tip is the candidate or grows from it: an earlier step landed it.
@@ -613,7 +613,7 @@ func waiting(st State, open map[string]plugin.Change) string {
 }
 
 // waits leaves a candidate its run is on to it, and hands one whose run never began to it again.
-func (t *Trainer) waits(ctx context.Context, r *repo, st State, state, waiting string) error {
+func (t *Trainer) waits(ctx context.Context, r *repo, st State, tip, state, waiting string) error {
 	c := st.Train
 	since := t.Now().Sub(c.Handed)
 
@@ -631,6 +631,15 @@ func (t *Trainer) waits(ctx context.Context, r *repo, st State, state, waiting s
 	case began && t.Now().Before(lost):
 		return t.say("train %d try %d at %s: %s, handed %s ago%s", c.N, c.Try, short(c.Commit), orPlanning(state, began), since.Round(time.Second), waiting)
 	case began:
+		failed, err := t.failed(ctx, c)
+		if err != nil {
+			return err
+		}
+
+		if len(failed) > 0 {
+			return t.red(ctx, r, st, tip, strings.Join(failed, ", ")+" failed; its build was lost before its suites ended")
+		}
+
 		return t.again(ctx, r, st, fmt.Sprintf("its suites began and never ended in %s", since.Round(time.Second)))
 	case since < t.train().Missed():
 		return t.say("train %d try %d at %s: %s, handed %s ago%s", c.N, c.Try, short(c.Commit), orPlanning(state, began), since.Round(time.Second), waiting)
@@ -640,8 +649,11 @@ func (t *Trainer) waits(ctx context.Context, r *repo, st State, state, waiting s
 }
 
 // lostAfter is when a build running the candidate's suites counts as lost, its worker gone before it could
-// end them: the newest start of a suite still running, plus that suite's time limit and the time a suite
-// has to begin. A start the train's clock puts in the future can't be measured from, nor can a run
+// end them. A suite begun since the candidate's last hand-off is its new build's and counts from its
+// start: the suite's time limit and the time a suite has to begin. One begun before it is a lost build's,
+// which holds the suite until its lapse (report.SuiteLapses), so the build the candidate went to runs
+// nothing before then and the candidate waits for it. Neither comes before the time a suite has to begin
+// from the hand-off. A start the train's clock puts in the future can't be measured from, nor can a run
 // without starts; then the bound runs from the hand-off.
 func (t *Trainer) lostAfter(ctx context.Context, c *Candidate) (time.Time, error) {
 	id := c.ID(t.Run)
@@ -651,13 +663,11 @@ func (t *Trainer) lostAfter(ctx context.Context, c *Candidate) (time.Time, error
 		return time.Time{}, err
 	}
 
-	var newest time.Time
-
-	lost := c.Handed.Add(t.runs())
+	var lost time.Time
 
 	for name, ref := range refs {
 		suite, ok := strings.CutPrefix(name, id.BeganRef(""))
-		if !ok || ref.Time.After(t.Now()) || !ref.Time.After(newest) {
+		if !ok || ref.Time.After(t.Now()) {
 			continue
 		}
 
@@ -665,11 +675,36 @@ func (t *Trainer) lostAfter(ctx context.Context, c *Candidate) (time.Time, error
 			continue
 		}
 
-		newest = ref.Time
-		lost = ref.Time.Add(t.train().Missed() + time.Duration(t.Config.SuiteMinutes(t.Run, suite))*time.Minute)
+		at := ref.Time.Add(t.train().Missed() + time.Duration(t.Config.SuiteMinutes(t.Run, suite))*time.Minute)
+		if ref.Time.Before(c.Handed) {
+			_, at = report.SuiteLapses(t.Config, refs, id, suite)
+		}
+
+		if at.After(lost) {
+			lost = at
+		}
+	}
+
+	if lost.IsZero() {
+		return c.Handed.Add(t.runs()), nil
+	}
+
+	if floor := c.Handed.Add(t.train().Missed()); floor.After(lost) {
+		return floor, nil
 	}
 
 	return lost, nil
+}
+
+// failed names the slices of the candidate's run that failed. A build lost after a slice failed, or a run
+// that errored beside a failed slice, is red: run again, a pass on the second try would hide the failure.
+func (t *Trainer) failed(ctx context.Context, c *Candidate) ([]string, error) {
+	states, err := report.SliceStates(ctx, t.Store, c.ID(t.Run))
+	if err != nil {
+		return nil, err
+	}
+
+	return report.FailedOf(states), nil
 }
 
 // runs is how long a candidate's run may take from its hand-off: the time its suites have to begin and the
@@ -689,10 +724,19 @@ func (t *Trainer) runs() time.Duration {
 
 // errored hands a candidate whose run errored to its run again, once for each error: its run reads as
 // errored by its suites' ends until the build it was handed to ends them again, so while that build runs,
-// or until it should have begun, the train waits for it.
-func (t *Trainer) errored(ctx context.Context, r *repo, st State, description, waiting string) error {
+// or until it should have begun, the train waits for it. A run that errored beside a failed slice is red.
+func (t *Trainer) errored(ctx context.Context, r *repo, st State, tip, description, waiting string) error {
 	c := st.Train
 	since := t.Now().Sub(c.Handed)
+
+	failed, err := t.failed(ctx, c)
+	if err != nil {
+		return err
+	}
+
+	if len(failed) > 0 {
+		return t.red(ctx, r, st, tip, description)
+	}
 
 	ended, again, err := t.ends(ctx, c)
 	if err != nil {

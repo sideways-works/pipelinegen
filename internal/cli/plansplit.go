@@ -246,9 +246,9 @@ func handAgain(ctx context.Context, cfg *config.Config, ch runs.Change, store *g
 		return false, err
 	}
 
-	sw := sweep{cfg: cfg, refs: refs, now: time.Now(), wait: pr.Missed()}
+	sw := sweep{cfg: cfg, store: store, refs: refs, now: time.Now(), wait: pr.Missed()}
 
-	again, why := sw.stalled(id)
+	again, why, _ := sw.stalled(ctx, id)
 
 	if lately, waits := sw.lately(mark); again && lately {
 		again, why = false, waits

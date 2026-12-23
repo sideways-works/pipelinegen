@@ -94,7 +94,7 @@ func sweepHeads(ctx context.Context, cfg *config.Config, run, out, cache string,
 	}
 
 	sw := sweep{
-		cfg: cfg, gh: gh, refs: refs, marks: marks, out: out, stdout: stdout, now: time.Now(), wait: pr.Missed(), unplanned: pr.Unplanned(),
+		cfg: cfg, gh: gh, store: store, refs: refs, marks: marks, out: out, stdout: stdout, now: time.Now(), wait: pr.Missed(), unplanned: pr.Unplanned(),
 		planning: time.Duration(cfg.PlanningLength()) * time.Minute, byForge: cfg.ChangesFromForge(),
 	}
 
@@ -148,11 +148,11 @@ func stillToHandOn(ctx context.Context, cfg *config.Config, run, dir, cache stri
 		return err
 	}
 
-	sw := sweep{cfg: cfg, refs: refs, now: time.Now(), wait: cfg.Runs[run].Trigger.PullRequests.Missed()}
+	sw := sweep{cfg: cfg, store: store, refs: refs, now: time.Now(), wait: cfg.Runs[run].Trigger.PullRequests.Missed()}
 
 	for _, name := range slices.Sorted(maps.Keys(heads)) {
 		h := heads[name]
-		if again, why := sw.stalled(headID(run, h)); !again {
+		if again, why, _ := sw.stalled(ctx, headID(run, h)); !again {
 			if err := os.RemoveAll(filepath.Join(dir, name)); err != nil {
 				return fmt.Errorf("unplanned: %w", err)
 			}
@@ -342,6 +342,7 @@ func goneMarks(run string, heads []runs.Head, marks map[string]swept) []gitstore
 type sweep struct {
 	cfg    *config.Config
 	gh     *gitHubHost
+	store  *gitstore.Store
 	refs   map[string]gitstore.Ref
 	marks  map[string]swept
 	out    string
@@ -412,19 +413,9 @@ func (sw sweep) take(ctx context.Context, run string, h runs.Head) ([]gitstore.U
 			return []gitstore.Update{sw.marked(markRef, mark)}, err == nil, err
 		}
 	default:
-		again, why := sw.stalled(id)
-		if !again {
-			return nil, false, say(sw.stdout, "%s %s: %s\n", h.Label(), short12(h.Commit), why)
-		}
-
-		if sw.byForge {
-			err = handOff(sw.cfg, id, h, filepath.Join(sw.out, sweepHandOffDir, dir))
-		} else {
-			err = h.Files(filepath.Join(sw.out, sweepHandOffDir, dir))
-		}
-
-		if err == nil {
-			err = say(sw.stdout, "%s %s: %s\n", h.Label(), short12(h.Commit), why)
+		var handed bool
+		if handed, err = sw.handOnPlanned(ctx, id, h, dir); !handed {
+			return nil, false, err
 		}
 	}
 
@@ -458,30 +449,90 @@ func (sw sweep) lately(mark swept) (bool, string) {
 	return false, ""
 }
 
+// handOnPlanned hands a planned head that stalled to its suites again, into the sweep's hand-off directory;
+// false when the head is left as it is, and nothing is to be marked.
+func (sw sweep) handOnPlanned(ctx context.Context, id report.ID, h runs.Head, dir string) (bool, error) {
+	again, why, lost := sw.stalled(ctx, id)
+	if len(lost) > 0 {
+		return false, sw.endLost(ctx, id, h, lost, why)
+	}
+
+	if !again {
+		return false, say(sw.stdout, "%s %s: %s\n", h.Label(), short12(h.Commit), why)
+	}
+
+	var err error
+	if sw.byForge {
+		err = handOff(sw.cfg, id, h, filepath.Join(sw.out, sweepHandOffDir, dir))
+	} else {
+		err = h.Files(filepath.Join(sw.out, sweepHandOffDir, dir))
+	}
+
+	if err == nil {
+		err = say(sw.stdout, "%s %s: %s\n", h.Label(), short12(h.Commit), why)
+	}
+
+	return true, err
+}
+
 // The sweep and a planning build that finds its head planned both decide by stalled, so a head is
-// handed on again by one rule.
-func (sw sweep) stalled(id report.ID) (bool, string) {
+// handed on again by one rule. A run whose lost build left a failed slice isn't handed on, as a pass on
+// the second try would hide the failure: stalled names the lost suites, which the sweep ends.
+func (sw sweep) stalled(ctx context.Context, id report.ID) (bool, string, []string) {
 	switch {
 	case begun(sw.refs, id):
-		if suite, ok := lostSuite(sw.cfg, sw.refs, id, sw.now); ok {
-			return true, "planned, its build of " + suite + " began and wrote nothing for twice the suite's time limit: hand it off again"
+		if lost := lostSuites(sw.cfg, sw.refs, id, sw.now); len(lost) > 0 {
+			gone := "planned, its build of " + strings.Join(lost, " and ")
+
+			states, err := report.SliceStates(ctx, sw.store, id)
+			if err != nil {
+				return false, gone + " was lost, and whether a slice failed can't be read: not handed on (" + err.Error() + ")", nil
+			}
+
+			if failed := report.FailedOf(states); len(failed) > 0 {
+				return false, gone + " was lost after " + strings.Join(failed, ", ") + " failed: its end is recorded with the failure, and it isn't handed on", lost
+			}
+
+			return true, gone + " began and wrote nothing for twice the suite's time limit: hand it off again", nil
 		}
 
 		short, ok := shortOfMemory(sw.refs, id)
 		if !ok {
-			return false, "planned, a suite began"
+			return false, "planned, a suite began", nil
 		}
 
 		if sw.now.Sub(short) < sw.wait {
-			return false, "planned, its run ended with slices not run for want of memory or a worker: waits for the workers"
+			return false, "planned, its run ended with slices not run for want of memory or a worker: waits for the workers", nil
 		}
 
-		return true, "planned, its run ended with slices not run for want of memory or a worker: hand it off again"
+		return true, "planned, its run ended with slices not run for want of memory or a worker: hand it off again", nil
 	case sw.now.Sub(sw.refs[id.PlanRef()].Time) < sw.wait:
-		return false, "planned, its suites on their way"
+		return false, "planned, its suites on their way", nil
 	}
 
-	return true, "planned, no suite began: hand it off again"
+	return true, "planned, no suite began: hand it off again", nil
+}
+
+// lostEnd is what the slices a lost build left without a result say, and the statuses with them.
+const lostEnd = "its build was lost before the suite ended"
+
+// endLost records the end of each suite a lost build left after a slice failed, so the run's statuses
+// show the failure instead of pending for good.
+func (sw sweep) endLost(ctx context.Context, id report.ID, h runs.Head, suites []string, why string) error {
+	var gh report.GitHub = sw.gh
+	if sw.byForge {
+		gh = host(sw.cfg)
+	}
+
+	rep := &report.Reporter{Config: sw.cfg, ID: id, Store: sw.store, GitHub: gh, Warn: os.Stderr, Stopped: lostEnd}
+
+	for _, suite := range suites {
+		if _, err := rep.Suite(ctx, suite); err != nil {
+			return fmt.Errorf("unplanned: %s: %w", h.Label(), err)
+		}
+	}
+
+	return say(sw.stdout, "%s %s: %s\n", h.Label(), short12(h.Commit), why)
 }
 
 // giveUp says once, on the head's run status, that the sweep leaves it, so a head that can never start
@@ -659,10 +710,12 @@ func shortOfMemory(refs map[string]gitstore.Ref, id report.ID) (time.Time, bool)
 	return short.Time, true
 }
 
-// lostSuite names a suite of id whose build began it and is gone: the suite has no end after its start, and
-// its build has written nothing for so long that it holds the suite no longer, as when its worker was lost
-// with the steps that would have ended it.
-func lostSuite(cfg *config.Config, refs map[string]gitstore.Ref, id report.ID, now time.Time) (string, bool) {
+// lostSuites names, sorted, the suites of id whose build began them and is gone: the suite has no end
+// after its start, and its build has written nothing for so long that it holds the suite no longer, as
+// when its worker was lost with the steps that would have ended it.
+func lostSuites(cfg *config.Config, refs map[string]gitstore.Ref, id report.ID, now time.Time) []string {
+	var lost []string
+
 	for name, ref := range refs {
 		suite, ok := strings.CutPrefix(name, id.BeganRef(""))
 		if !ok {
@@ -673,12 +726,14 @@ func lostSuite(cfg *config.Config, refs map[string]gitstore.Ref, id report.ID, n
 			continue
 		}
 
-		if _, lapses := suiteLapses(cfg, refs, id, suite); !now.Before(lapses) {
-			return suite, true
+		if _, lapses := report.SuiteLapses(cfg, refs, id, suite); !now.Before(lapses) {
+			lost = append(lost, suite)
 		}
 	}
 
-	return "", false
+	slices.Sort(lost)
+
+	return lost
 }
 
 func begun(refs map[string]gitstore.Ref, id report.ID) bool {

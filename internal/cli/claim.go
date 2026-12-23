@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/sideways-works/pipelinegen/internal/affected"
@@ -75,24 +74,10 @@ func claimOf(ctx context.Context, cfg *config.Config, store *gitstore.Store, id 
 	}
 
 	c.began = b
-	c.last, c.lapses = suiteLapses(cfg, refs, id, suite)
+	c.last, c.lapses = report.SuiteLapses(cfg, refs, id, suite)
 	c.held = now.Before(c.lapses)
 
 	return c, nil
-}
-
-// suiteLapses is the newest record of suite of id, its start or any slice's start or end, and when the
-// build that began the suite stops holding it if it writes nothing more: twice the suite's time limit later.
-func suiteLapses(cfg *config.Config, refs map[string]gitstore.Ref, id report.ID, suite string) (time.Time, time.Time) {
-	last := refs[id.BeganRef(suite)].Time
-
-	for name, r := range refs {
-		if strings.HasPrefix(name, id.Prefix()+suite+"/") && r.Time.After(last) {
-			last = r.Time
-		}
-	}
-
-	return last, last.Add(2 * time.Duration(cfg.SuiteMinutes(id.Run, suite)) * time.Minute)
 }
 
 // claim writes this build's start record of suite over the one it read, or tells the suite another

@@ -711,7 +711,12 @@ the longest wait of a suite build for a worker:
   has no end after its start, and nothing of it was written for twice
   the suite's time limit, as when the build's worker was lost with the
   steps that would have ended the suite. By then the build holds the
-  suite no longer, so the suite build the hand-off starts runs it.
+  suite no longer, so the suite build the hand-off starts runs it. When
+  a slice of the run failed, the head isn't handed on, as a pass on the
+  second try would hide the failure: the sweep records the end of each
+  such suite, its slices without a result errored ("its build was lost
+  before the suite ended"), so the run's statuses turn red and the head
+  is left to a person.
 
 A suite build counts as begun from the moment its start step opens its
 gate (`pipelinegen tree` writes the build's start record then), not from
@@ -807,10 +812,7 @@ the run's train one step and exits:
 - With a candidate in flight, it waits while the candidate's run is
   planned and runs, naming the labelled pull requests outside it that
   wait for it to end; there is one train in flight at a time. When none of its suites began after `missed_after`, or
-  a suite began and never ended within its time limit and `missed_after`
-  after the newest start of a suite still running (its build was lost;
-  without such a start, or one the train's clock puts ahead of it, the
-  run's longest limit from the hand-off), or
+  a suite still running never ended in time (its build was lost), or
   its run errored (slices not run for want of memory or a worker), it
   hands the candidate on again, to `<out>/plan` with no plan, else to
   `<out>/handoff`. An errored run is handed on once for each error: it
@@ -818,6 +820,17 @@ the run's train one step and exits:
   them again, so the train waits while that build runs, within the same
   bound, or until `missed_after` if none of its suites began again. After three
   hand-offs it leaves its pull requests.
+  - A suite begun since the candidate's last hand-off has its time limit
+    and `missed_after` from its start. One begun before it is a lost
+    build's, which holds the suite until twice the suite's time limit
+    after its last record, so the candidate waits for that instead of
+    handing on builds that would run nothing. Neither comes before
+    `missed_after` from the hand-off. Without such a start, or with one
+    the train's clock puts ahead of it, the run's longest limit runs
+    from the hand-off.
+  - A lost build or an errored run with a failed slice is a red try,
+    as a failed run is: the train never hands it on, where a pass on the
+    second try would land the failing test.
 - A pull request of the candidate that moved on, closed or lost its labels
   leaves the train, and the rest are built again on the branch's tip.
 - A green candidate whose branch moved is built again on the new tip.

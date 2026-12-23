@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/sideways-works/pipelinegen/internal/config"
+	"github.com/sideways-works/pipelinegen/internal/gitstore"
 	"github.com/sideways-works/pipelinegen/internal/gitstore/storetest"
 	"github.com/sideways-works/pipelinegen/internal/report"
 	"github.com/sideways-works/pipelinegen/internal/runs"
@@ -914,8 +915,24 @@ func TestALateStartedBuildHasItsSuitesTimeFromItsStart(t *testing.T) {
 func (w *world) ranSlices(id report.ID, results map[string]bool) {
 	w.t.Helper()
 
+	r := w.slicesRan(id, storetest.Open(w.t, w.store), results)
+
+	if _, err := r.Suite(w.t.Context(), "unit"); err != nil {
+		w.t.Fatal(err)
+	}
+
+	if _, err := r.Finish(w.t.Context()); err != nil {
+		w.t.Fatal(err)
+	}
+}
+
+// slicesRan records what ranSlices does short of the suite's end: the slices of results, each passed or
+// not, as a build leaves them that was lost before it ended the suite.
+func (w *world) slicesRan(id report.ID, store *gitstore.Store, results map[string]bool) *report.Reporter {
+	w.t.Helper()
+
 	ctx := w.t.Context()
-	r := &report.Reporter{Config: w.cfg, ID: id, Store: storetest.Open(w.t, w.store), GitHub: report.Nowhere{}, Throttle: -1}
+	r := &report.Reporter{Config: w.cfg, ID: id, Store: store, GitHub: report.Nowhere{}, Throttle: -1}
 
 	plan := `{"head": "` + strings.Repeat("9", 40) + `", "merged": "` + id.Commit + `", "suites": [{"suite": "unit", ` +
 		`"selected": [{"name": "a.unit", "label": "//a:unit"}, {"name": "b.unit", "label": "//b:unit"}], ` +
@@ -940,12 +957,76 @@ func (w *world) ranSlices(id report.ID, results map[string]bool) {
 		}
 	}
 
-	if _, err := r.Suite(ctx, "unit"); err != nil {
-		w.t.Fatal(err)
+	return r
+}
+
+// A build lost after a slice of the candidate's run failed leaves a failure: the train counts the try
+// red and leaves the pull request, where handing it on would run the failing test again and a pass on
+// the second try would land it.
+func TestALostBuildWithAFailedSliceIsARedTry(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+	head := w.pr(1, map[string]string{"b.txt": "b1\n"})
+
+	w.step()
+
+	c := w.state().Train
+	handed := w.now
+
+	store := storetest.Open(t, w.store)
+	store.Clock = func() time.Time { return w.now }
+
+	// the build begins the suite and b.unit fails; then its worker is lost before a.unit ends
+	w.now = handed.Add(5 * time.Minute)
+
+	if err := report.ClaimBegan(t.Context(), store, c.ID("train"), "unit", report.AnyBegan, report.Began{}); err != nil {
+		t.Fatal(err)
 	}
 
-	if _, err := r.Finish(ctx); err != nil {
-		w.t.Fatal(err)
+	w.slicesRan(c.ID("train"), store, map[string]bool{"b.unit": false})
+
+	w.now = handed.Add(140 * time.Minute)
+	w.step()
+
+	st := w.state()
+	if st.Train != nil && st.Train.Times > 1 {
+		t.Fatalf("handed on again, its failed slice to run again: %+v\n%s", st.Train, w.stdout.String())
+	}
+
+	if why := st.Left[leftKey("pr-1", head)]; !strings.Contains(why, "unit b.unit failed; its build was lost before its suites ended") {
+		t.Fatalf("not left for its failed slice: %q\n%s", why, w.stdout.String())
+	}
+}
+
+// A run that errored beside a failed slice is red: its slices without a result are run again only with
+// the failing one, and a pass on the second try would land it.
+func TestAnErroredRunWithAFailedSliceIsARedTry(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+	head := w.pr(1, map[string]string{"b.txt": "b1\n"})
+
+	w.step()
+
+	c := w.state().Train
+
+	// b.unit fails and a.unit never says how it ended: the suite's end reads errored
+	r := w.slicesRan(c.ID("train"), storetest.Open(t, w.store), map[string]bool{"b.unit": false})
+
+	time.Sleep(1100 * time.Millisecond)
+
+	if _, err := r.Suite(t.Context(), "unit"); err != nil {
+		t.Fatal(err)
+	}
+
+	w.step()
+
+	st := w.state()
+	if st.Train != nil && st.Train.Times > 1 {
+		t.Fatalf("handed on again for its error, its failed slice to run again: %+v\n%s", st.Train, w.stdout.String())
+	}
+
+	if why := st.Left[leftKey("pr-1", head)]; !strings.Contains(why, "failed in train") {
+		t.Fatalf("not left for its failed slice: %q\n%s", why, w.stdout.String())
 	}
 }
 
