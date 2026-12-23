@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/replay_test.go",
+  "state": "passed",
+  "updated": "2026-12-23T18:45:18.810021932Z",
+  "seconds": 0.338648747,
+  "recorded": true,
+  "cpu_seconds": 0.5095989999999802,
+  "cpu_wall": 0.338648747,
+  "cpu_stall": 0.004531999999983327,
+  "peak_mb": 268
+}
