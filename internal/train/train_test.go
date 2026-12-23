@@ -1041,6 +1041,47 @@ func TestALostBuildWithAFailedSliceIsARedTry(t *testing.T) {
 	}
 }
 
+// A build lost while a slice of the candidate's run ran past its suite's time limit leaves it to a
+// person: no build is dealt a running slice again, so the train counts the try red and leaves the pull
+// request, never running it on its own.
+func TestALostBuildWithASliceRunningPastItsLimitIsARedTry(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+	head := w.pr(1, map[string]string{"b.txt": "b1\n"})
+
+	w.step()
+
+	c := w.state().Train
+	handed := w.now
+
+	store := storetest.Open(t, w.store)
+	store.Clock = func() time.Time { return w.now }
+
+	// the build begins the suite and b.unit starts; then its worker is lost
+	w.now = handed.Add(5 * time.Minute)
+
+	if err := report.ClaimBegan(t.Context(), store, c.ID("train"), "unit", report.AnyBegan, report.Began{}); err != nil {
+		t.Fatal(err)
+	}
+
+	r := w.slicesRan(c.ID("train"), store, nil)
+	if _, err := r.Slice(t.Context(), report.SliceEvent{Suite: "unit", Slice: "b.unit", Label: "//b:unit", Running: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	w.now = handed.Add(140 * time.Minute)
+	w.step()
+
+	st := w.state()
+	if st.Train != nil && st.Train.Times > 1 {
+		t.Fatalf("handed on again, its running slice to no build: %+v\n%s", st.Train, w.stdout.String())
+	}
+
+	if why := st.Left[leftKey("pr-1", head)]; !strings.Contains(why, "unit b.unit lost while running") {
+		t.Fatalf("not left for its slice lost while running: %q\n%s", why, w.stdout.String())
+	}
+}
+
 // A run that errored beside a failed slice is red: its slices without a result are run again only with
 // the failing one, and a pass on the second try would land it.
 func TestAnErroredRunWithAFailedSliceIsARedTry(t *testing.T) {

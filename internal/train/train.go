@@ -631,13 +631,17 @@ func (t *Trainer) waits(ctx context.Context, r *repo, st State, tip, state, wait
 	case began && t.Now().Before(lost):
 		return t.say("train %d try %d at %s: %s, handed %s ago%s", c.N, c.Try, short(c.Commit), orPlanning(state, began), since.Round(time.Second), waiting)
 	case began:
-		failed, err := t.failed(ctx, c)
+		failed, running, err := t.failed(ctx, c)
 		if err != nil {
 			return err
 		}
 
 		if len(failed) > 0 {
 			return t.red(ctx, r, st, tip, strings.Join(failed, ", ")+" failed; its build was lost before its suites ended")
+		}
+
+		if len(running) > 0 {
+			return t.red(ctx, r, st, tip, strings.Join(running, ", ")+" lost while running; its build was gone with no result of them by the suite's time limit")
 		}
 
 		return t.again(ctx, r, st, fmt.Sprintf("its suites began and never ended in %s", since.Round(time.Second)))
@@ -699,15 +703,37 @@ func (t *Trainer) lostAfter(ctx context.Context, c *Candidate) (time.Time, error
 	return lost, nil
 }
 
-// failed names the slices of the candidate's run that failed. A build lost after a slice failed, or a run
-// that errored beside a failed slice, is red: run again, a pass on the second try would hide the failure.
-func (t *Trainer) failed(ctx context.Context, c *Candidate) ([]string, error) {
-	states, err := report.SliceStates(ctx, t.Store, c.ID(t.Run))
+// failed names the slices of the candidate's run that failed, and those recorded running since before
+// their suite's time limit. A build lost after a slice failed, or a run that errored beside a failed
+// slice, is red: run again, a pass on the second try would hide the failure. So is a build lost while a
+// slice ran past the limit: no build is dealt a running slice again, and a person runs it.
+func (t *Trainer) failed(ctx context.Context, c *Candidate) ([]string, []string, error) {
+	id := c.ID(t.Run)
+
+	states, err := report.SliceStates(ctx, t.Store, id)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return report.FailedOf(states), nil
+	refs, err := t.Store.List(ctx, id.Prefix())
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var running []string
+
+	for key, state := range states {
+		suite, name, _ := strings.Cut(key, "/")
+		limit := time.Duration(t.Config.SuiteMinutes(t.Run, suite)) * time.Minute
+
+		if state == report.Running && !t.Now().Before(refs[id.StateRef(suite, name)].Time.Add(limit)) {
+			running = append(running, suite+" "+name)
+		}
+	}
+
+	slices.Sort(running)
+
+	return report.FailedOf(states), running, nil
 }
 
 // runs is how long a candidate's run may take from its hand-off: the time its suites have to begin and the
@@ -732,7 +758,7 @@ func (t *Trainer) errored(ctx context.Context, r *repo, st State, tip, descripti
 	c := st.Train
 	since := t.Now().Sub(c.Handed)
 
-	failed, err := t.failed(ctx, c)
+	failed, _, err := t.failed(ctx, c)
 	if err != nil {
 		return err
 	}
