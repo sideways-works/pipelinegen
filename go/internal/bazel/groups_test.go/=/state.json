@@ -1,0 +1,11 @@
+{
+  "label": "internal/bazel/groups_test.go",
+  "state": "passed",
+  "updated": "2026-12-23T18:51:34.728331819Z",
+  "seconds": 19.42,
+  "recorded": true,
+  "cpu_seconds": 29.23690799999997,
+  "cpu_wall": 20.861812305,
+  "cpu_stall": 5.010171,
+  "peak_mb": 604
+}

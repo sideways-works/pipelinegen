@@ -1,0 +1,11 @@
+{
+  "label": "internal/train/train_audit_test.go",
+  "state": "passed",
+  "updated": "2026-12-23T18:26:19.69488576Z",
+  "seconds": 3.83,
+  "recorded": true,
+  "cpu_seconds": 7.4367050000000745,
+  "cpu_wall": 6.579051686,
+  "cpu_stall": 0.46544600000001424,
+  "peak_mb": 602
+}

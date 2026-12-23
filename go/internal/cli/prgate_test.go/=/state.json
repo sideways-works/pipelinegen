@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/prgate_test.go",
+  "state": "passed",
+  "updated": "2026-12-23T18:26:19.689139345Z",
+  "seconds": 9.74,
+  "recorded": true,
+  "cpu_seconds": 8.636021000000028,
+  "cpu_wall": 10.363768562,
+  "cpu_stall": 0.9119649999999808,
+  "peak_mb": 260
+}

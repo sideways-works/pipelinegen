@@ -1,0 +1,11 @@
+{
+  "label": "internal/affected/affected_test.go",
+  "state": "passed",
+  "updated": "2026-12-23T18:51:34.727894838Z",
+  "seconds": 70.21000000000001,
+  "recorded": true,
+  "cpu_seconds": 167.34152499999996,
+  "cpu_wall": 84.243478229,
+  "cpu_stall": 11.973174,
+  "peak_mb": 674
+}
