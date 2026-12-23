@@ -871,6 +871,44 @@ func TestAnErroredRunWhoseBuildNeverBeganIsHandedOnAgain(t *testing.T) {
 	}
 }
 
+// A build that began the candidate's suite late, long after its hand-off, has the suite's own time from
+// its start: the train hands the candidate on only once that start is further back than the suite's
+// limit and the time a suite has to begin.
+func TestALateStartedBuildHasItsSuitesTimeFromItsStart(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+	w.pr(1, map[string]string{"c.txt": "one\n"})
+
+	w.step()
+
+	c := w.state().Train
+	handed := w.now
+
+	// the build began the suite three hours after the hand-off, by the same clock as the train's
+	w.now = handed.Add(3 * time.Hour)
+
+	store := storetest.Open(t, w.store)
+	store.Clock = func() time.Time { return w.now }
+
+	if err := report.ClaimBegan(t.Context(), store, c.ID("train"), "unit", report.AnyBegan, report.Began{}); err != nil {
+		t.Fatal(err)
+	}
+
+	w.now = handed.Add(4 * time.Hour)
+	w.step()
+
+	if got := w.state().Train; got == nil || got.Times != 1 {
+		t.Fatalf("handed on an hour into a suite of two: %+v\n%s", got, w.stdout.String())
+	}
+
+	w.now = handed.Add(3*time.Hour + 131*time.Minute)
+	w.step()
+
+	if got := w.state().Train; got == nil || got.Times != 2 || !strings.Contains(w.stdout.String(), "its suites began and never ended") {
+		t.Fatalf("not handed on past the suite's limit from its start: %+v\n%s", got, w.stdout.String())
+	}
+}
+
 // ranSlices records the candidate's run of two slices, a.unit and b.unit, the second selected for b.txt,
 // each passed or not.
 func (w *world) ranSlices(id report.ID, results map[string]bool) {

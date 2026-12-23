@@ -705,6 +705,11 @@ the longest wait of a suite build for a worker:
   same way, and their builds run only the slices that didn't pass. A run
   with a failed slice is left to a person, so no failing test runs again
   unasked.
+- a planned head whose suite build began a suite and is gone: the suite
+  has no end after its start, and nothing of it was written for twice
+  the suite's time limit, as when the build's worker was lost with the
+  steps that would have ended the suite. By then the build holds the
+  suite no longer, so the suite build the hand-off starts runs it.
 
 A suite build counts as begun from the moment its start step opens its
 gate (`pipelinegen tree` writes the build's start record then), not from
@@ -800,8 +805,10 @@ the run's train one step and exits:
 - With a candidate in flight, it waits while the candidate's run is
   planned and runs, naming the labelled pull requests outside it that
   wait for it to end; there is one train in flight at a time. When none of its suites began after `missed_after`, or
-  they began and never ended within `missed_after` and the run's longest
-  suite time limit after the hand-off (their build was lost), or
+  a suite began and never ended within its time limit and `missed_after`
+  after the newest start of a suite still running (its build was lost;
+  without such a start, or one the train's clock puts ahead of it, the
+  run's longest limit from the hand-off), or
   its run errored (slices not run for want of memory or a worker), it
   hands the candidate on again, to `<out>/plan` with no plan, else to
   `<out>/handoff`. An errored run is handed on once for each error: it

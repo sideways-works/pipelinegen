@@ -463,6 +463,10 @@ func (sw sweep) lately(mark swept) (bool, string) {
 func (sw sweep) stalled(id report.ID) (bool, string) {
 	switch {
 	case begun(sw.refs, id):
+		if suite, ok := lostSuite(sw.cfg, sw.refs, id, sw.now); ok {
+			return true, "planned, its build of " + suite + " began and wrote nothing for twice the suite's time limit: hand it off again"
+		}
+
 		short, ok := shortOfMemory(sw.refs, id)
 		if !ok {
 			return false, "planned, a suite began"
@@ -653,6 +657,28 @@ func shortOfMemory(refs map[string]gitstore.Ref, id report.ID) (time.Time, bool)
 	}
 
 	return short.Time, true
+}
+
+// lostSuite names a suite of id whose build began it and is gone: the suite has no end after its start, and
+// its build has written nothing for so long that it holds the suite no longer, as when its worker was lost
+// with the steps that would have ended it.
+func lostSuite(cfg *config.Config, refs map[string]gitstore.Ref, id report.ID, now time.Time) (string, bool) {
+	for name, ref := range refs {
+		suite, ok := strings.CutPrefix(name, id.BeganRef(""))
+		if !ok {
+			continue
+		}
+
+		if end, ended := refs[id.EndRef(suite)]; ended && !end.Time.Before(ref.Time) {
+			continue
+		}
+
+		if _, lapses := suiteLapses(cfg, refs, id, suite); !now.Before(lapses) {
+			return suite, true
+		}
+	}
+
+	return "", false
 }
 
 func begun(refs map[string]gitstore.Ref, id report.ID) bool {

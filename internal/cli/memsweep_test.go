@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/sideways-works/pipelinegen/internal/report"
 )
@@ -109,5 +110,48 @@ func TestARunWithAFailureIsNotHandedOnForWantOfMemory(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(out, "handoff", "7")); err == nil {
 		t.Fatal("handed on a run whose failing test would run again unasked")
+	}
+}
+
+// A suite build that began a run and then wrote nothing for twice the suite's time limit is gone, as when
+// its worker was lost with the steps that would have ended the suite: the sweep hands the run on again,
+// and the build it starts holds the suite.
+func TestTheSweepHandsOnARunWhoseSuiteBuildWasLost(t *testing.T) {
+	h := handedHead(t)
+	head := h.ch.Commit[:12]
+
+	if err := report.RecordBegan(t.Context(), storeAgo(t, h.store, 5*time.Hour), reportID(h.ch), "e2e", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	stdout, out := sweepOnce(t, h.root, t.TempDir())
+	if !strings.Contains(stdout, "#7 "+head+": planned, its build of e2e began and wrote nothing for twice the suite's time limit: hand it off again\n") {
+		t.Fatalf("the sweep:\n%s", stdout)
+	}
+
+	if _, err := os.Stat(filepath.Join(out, "handoff", "7")); err != nil {
+		t.Fatalf("not handed on: %v", err)
+	}
+
+	if out := suiteStart(t, h.trigger); !strings.Contains(out, "e2e began\n") {
+		t.Fatalf("the build it started:\n%s", out)
+	}
+}
+
+// A suite build that began a run within twice the suite's time limit still holds it: the sweep waits.
+func TestTheSweepWaitsForASuiteBuildStillWithinItsTime(t *testing.T) {
+	h := handedHead(t)
+
+	if err := report.RecordBegan(t.Context(), storeAgo(t, h.store, 3*time.Hour), reportID(h.ch), "e2e", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	stdout, out := sweepOnce(t, h.root, t.TempDir())
+	if !strings.Contains(stdout, "#7 "+h.ch.Commit[:12]+": planned, a suite began\n") {
+		t.Fatalf("the sweep:\n%s", stdout)
+	}
+
+	if _, err := os.Stat(filepath.Join(out, "handoff", "7")); err == nil {
+		t.Fatal("handed on a run whose suite build may still run")
 	}
 }

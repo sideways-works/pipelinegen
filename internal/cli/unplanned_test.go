@@ -351,7 +351,14 @@ func stalledHead(t *testing.T) (string, *gitstore.Store, string, chan string) {
 func pastStore(t *testing.T, s *gitstore.Store) *gitstore.Store {
 	t.Helper()
 
-	past := func() time.Time { return time.Now().Add(-3 * time.Hour) }
+	return storeAgo(t, s, 3*time.Hour)
+}
+
+// storeAgo is s writing records stamped ago before now.
+func storeAgo(t *testing.T, s *gitstore.Store, ago time.Duration) *gitstore.Store {
+	t.Helper()
+
+	past := func() time.Time { return time.Now().Add(-ago) }
 
 	p := &gitstore.Store{Remote: s.Remote, Token: s.Token, Env: s.Env, Clock: past}
 	if s.Branch != nil {

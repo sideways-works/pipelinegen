@@ -622,8 +622,13 @@ func (t *Trainer) waits(ctx context.Context, r *repo, st State, state, waiting s
 		return err
 	}
 
+	lost, err := t.lostAfter(ctx, c)
+	if err != nil {
+		return err
+	}
+
 	switch {
-	case began && since < t.runs():
+	case began && t.Now().Before(lost):
 		return t.say("train %d try %d at %s: %s, handed %s ago%s", c.N, c.Try, short(c.Commit), orPlanning(state, began), since.Round(time.Second), waiting)
 	case began:
 		return t.again(ctx, r, st, fmt.Sprintf("its suites began and never ended in %s", since.Round(time.Second)))
@@ -632,6 +637,39 @@ func (t *Trainer) waits(ctx context.Context, r *repo, st State, state, waiting s
 	}
 
 	return t.again(ctx, r, st, fmt.Sprintf("nothing began in %s", since.Round(time.Second)))
+}
+
+// lostAfter is when a build running the candidate's suites counts as lost, its worker gone before it could
+// end them: the newest start of a suite still running, plus that suite's time limit and the time a suite
+// has to begin. A start the train's clock puts in the future can't be measured from, nor can a run
+// without starts; then the bound runs from the hand-off.
+func (t *Trainer) lostAfter(ctx context.Context, c *Candidate) (time.Time, error) {
+	id := c.ID(t.Run)
+
+	refs, err := t.Store.List(ctx, id.Prefix())
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	var newest time.Time
+
+	lost := c.Handed.Add(t.runs())
+
+	for name, ref := range refs {
+		suite, ok := strings.CutPrefix(name, id.BeganRef(""))
+		if !ok || ref.Time.After(t.Now()) || !ref.Time.After(newest) {
+			continue
+		}
+
+		if end, ended := refs[id.EndRef(suite)]; ended && !end.Time.Before(ref.Time) {
+			continue
+		}
+
+		newest = ref.Time
+		lost = ref.Time.Add(t.train().Missed() + time.Duration(t.Config.SuiteMinutes(t.Run, suite))*time.Minute)
+	}
+
+	return lost, nil
 }
 
 // runs is how long a candidate's run may take from its hand-off: the time its suites have to begin and the
@@ -661,7 +699,12 @@ func (t *Trainer) errored(ctx context.Context, r *repo, st State, description, w
 		return err
 	}
 
-	if again && since < t.runs() {
+	lost, err := t.lostAfter(ctx, c)
+	if err != nil {
+		return err
+	}
+
+	if again && t.Now().Before(lost) {
 		return t.say("train %d try %d at %s: its run errored and its suites run again, handed %s ago%s", c.N, c.Try, short(c.Commit), since.Round(time.Second), waiting)
 	}
 
