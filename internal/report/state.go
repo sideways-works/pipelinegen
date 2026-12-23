@@ -554,7 +554,7 @@ func buildRun(id ID, snap snapshot, groups map[string]*regexp.Regexp) Run {
 					f.Tail = why
 				}
 
-				sl.State, sl.Failures = Errored, []Failure{f}
+				sl.State, sl.Failures, sl.NeverStarted = Errored, []Failure{f}, !ok
 			}
 
 			s.Slices = append(s.Slices, sl)

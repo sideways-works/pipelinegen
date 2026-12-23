@@ -218,6 +218,8 @@ type Slice struct {
 	Files int `json:"files,omitempty"`
 	// Reused is the run whose pass at the same tree stands for this slice's (runs.<name>.reuse).
 	Reused string `json:"reused,omitempty"`
+	// NeverStarted: the slice's suite ended with nothing recorded of it, as when no worker took its batch.
+	NeverStarted bool `json:"-"`
 }
 
 type Suite struct {

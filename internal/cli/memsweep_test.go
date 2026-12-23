@@ -65,7 +65,7 @@ func handsOnARunLeftShort(t *testing.T) {
 	endedShort(t, h, map[string]report.State{"e2e/a.spec.ts": report.Passed, "e2e/b.spec.ts": report.NotRun, "e2e/c.spec.ts": report.NotRun})
 
 	stdout, out := sweepOnce(t, h.root, t.TempDir())
-	if !strings.Contains(stdout, "#7 "+head+": planned, its run ended with slices not run for want of memory: hand it off again\n") {
+	if !strings.Contains(stdout, "#7 "+head+": planned, its run ended with slices not run for want of memory or a worker: hand it off again\n") {
 		t.Fatalf("the sweep:\n%s", stdout)
 	}
 
@@ -89,7 +89,7 @@ func TestAPlanningBuildHandsOnARunLeftShortOfMemory(t *testing.T) {
 	endedShort(t, h, map[string]report.State{"e2e/a.spec.ts": report.NotRun, "e2e/b.spec.ts": report.NotRun, "e2e/c.spec.ts": report.NotRun})
 
 	stdout, code, gate := secondStep(t, h.trigger, t.TempDir())
-	if code != 0 || gate != gateOpen || !strings.Contains(stdout, "pr pr-7: planned, its run ended with slices not run for want of memory: hand it off again\n") {
+	if code != 0 || gate != gateOpen || !strings.Contains(stdout, "pr pr-7: planned, its run ended with slices not run for want of memory or a worker: hand it off again\n") {
 		t.Fatalf("the planning build: %d %s %s", code, gate, stdout)
 	}
 }
@@ -153,5 +153,79 @@ func TestTheSweepWaitsForASuiteBuildStillWithinItsTime(t *testing.T) {
 
 	if _, err := os.Stat(filepath.Join(out, "handoff", "7")); err == nil {
 		t.Fatal("handed on a run whose suite build may still run")
+	}
+}
+
+// A suite whose end found nothing recorded of some slices, their batches never taken by a worker, and every
+// other slice passed, is handed on as one short of memory: the build it starts runs only those slices.
+func TestTheSweepHandsOnARunWhoseBatchesNoWorkerTook(t *testing.T) {
+	h := handedHead(t)
+	head := h.ch.Commit[:12]
+
+	past, id := pastStore(t, h.store), reportID(h.ch)
+	cfg := loadConfig(t, h.root)
+
+	if err := report.RecordBegan(t.Context(), past, id, "e2e", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	rep := &report.Reporter{Config: cfg, ID: id, Store: past, GitHub: host(cfg), Warn: io.Discard}
+
+	result := filepath.Join(t.TempDir(), "passed.json")
+	writeFile(t, result, `{"passed": true, "tests": 1}`)
+
+	if _, err := rep.Slices(t.Context(), []report.SliceEvent{{Suite: "e2e", Slice: "e2e/a.spec.ts", Label: "@pipelinegen_deps//slices:e2e/a.spec.ts", Result: result}}); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := rep.Suite(t.Context(), "e2e"); err != nil {
+		t.Fatal(err)
+	}
+
+	stdout, out := sweepOnce(t, h.root, t.TempDir())
+	if !strings.Contains(stdout, "#7 "+head+": planned, its run ended with slices not run for want of memory or a worker: hand it off again\n") {
+		t.Fatalf("the sweep:\n%s", stdout)
+	}
+
+	if _, err := os.Stat(filepath.Join(out, "handoff", "7")); err != nil {
+		t.Fatalf("not handed on: %v", err)
+	}
+
+	if out := suiteStart(t, h.trigger); !strings.Contains(out, "e2e began\n") || !strings.Contains(out, "2 slices of e2e in ") {
+		t.Fatalf("the build it started:\n%s", out)
+	}
+}
+
+// A slice that began and left no result is no batch a worker never took: its run is not handed on.
+func TestARunWithASliceThatBeganAndLeftNothingIsNotHandedOn(t *testing.T) {
+	h := handedHead(t)
+
+	past, id := pastStore(t, h.store), reportID(h.ch)
+	cfg := loadConfig(t, h.root)
+
+	if err := report.RecordBegan(t.Context(), past, id, "e2e", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	rep := &report.Reporter{Config: cfg, ID: id, Store: past, GitHub: host(cfg), Warn: io.Discard}
+
+	result := filepath.Join(t.TempDir(), "passed.json")
+	writeFile(t, result, `{"passed": true, "tests": 1}`)
+
+	evs := []report.SliceEvent{
+		{Suite: "e2e", Slice: "e2e/a.spec.ts", Label: "@pipelinegen_deps//slices:e2e/a.spec.ts", Result: result},
+		{Suite: "e2e", Slice: "e2e/b.spec.ts", Label: "@pipelinegen_deps//slices:e2e/b.spec.ts", Running: true},
+		{Suite: "e2e", Slice: "e2e/c.spec.ts", Label: "@pipelinegen_deps//slices:e2e/c.spec.ts", Result: result},
+	}
+	if _, err := rep.Slices(t.Context(), evs); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := rep.Suite(t.Context(), "e2e"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, ok, err := h.store.First(t.Context(), []string{id.ShortRef()}); err != nil || ok {
+		t.Fatalf("marked for a hand-on with a slice that began and left nothing: %v %v", ok, err)
 	}
 }

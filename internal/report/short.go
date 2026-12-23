@@ -7,22 +7,23 @@ import (
 	"github.com/sideways-works/pipelinegen/internal/gitstore"
 )
 
-// shortFile is a suite end's record that the run's only gap is slices short of memory: newer than
+// shortFile is a suite end's record that the run's only gap is slices short of memory or of a worker: newer than
 // every suite build's start and end, it is the run's last word, and the sweep hands it on again.
 const shortFile = "short.json"
 
-// ShortRef marks a run left with only slices not run for want of memory.
+// ShortRef marks a run left with only slices not run for want of memory or of a worker.
 func (id ID) ShortRef() string { return id.Prefix() + "_short" }
 
 // ShortOnly tells a run whose slices all ended and passed but at least one never started for want of
-// memory; a failed slice keeps it from being handed on, so no failing test runs again unasked.
+// memory, or never started at all as when no worker took its batch; a failed slice keeps it from being
+// handed on, so no failing test runs again unasked.
 func ShortOnly(run Run) bool {
 	short := false
 
 	for _, s := range run.Suites {
 		for _, sl := range s.Slices {
 			switch {
-			case sl.ShortOfMemory() || len(sl.Failures) > 0 && sl.Failures[0].Test == OOMTest:
+			case sl.ShortOfMemory() || sl.NeverStarted || len(sl.Failures) > 0 && sl.Failures[0].Test == OOMTest:
 				short = true
 			case sl.State != Passed:
 				return false
@@ -48,6 +49,6 @@ func (r *Reporter) markShort(ctx context.Context, run Run) {
 	}
 
 	if err != nil {
-		r.warnf("marking the run's slices not run for want of memory, for the sweep: %v", err)
+		r.warnf("marking the run's slices not run for want of memory or a worker, for the sweep: %v", err)
 	}
 }

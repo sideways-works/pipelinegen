@@ -27,6 +27,7 @@ minor version may change the config or the protocol.
 
 ### Fixed
 
+- A pull request's run whose suite ended with slices of which nothing was recorded, their batches never taken by a worker ("no workers satisfying"), and no other gap, is handed on again by the sweep as one short of memory is, and the suite build it starts runs only those slices; it stayed errored with them unrun
 - A pull request's run whose suite build began and was lost, its worker gone with the steps that would have ended the suite, waited for good with "planned, a suite began": the sweep hands it on again once the build has written nothing for twice the suite's time limit, when the build holds the suite no longer
 - A train's candidate whose suite build began long after its hand-off, as one that waited for a worker, has the suite's own time from that start: the train handed it on once the run's longest limit had passed since the hand-off, cutting a build still within its time
 - A train whose run errored is handed on again once for that error. Its run reads as errored until the build it was handed to ends its suites again, so every later step handed it on once more: the extra builds found the suites held by the first and ended nothing, and after three hand-offs the train left pull requests none of whose tests had failed

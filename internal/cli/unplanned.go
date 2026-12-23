@@ -473,10 +473,10 @@ func (sw sweep) stalled(id report.ID) (bool, string) {
 		}
 
 		if sw.now.Sub(short) < sw.wait {
-			return false, "planned, its run ended with slices not run for want of memory: waits for the workers"
+			return false, "planned, its run ended with slices not run for want of memory or a worker: waits for the workers"
 		}
 
-		return true, "planned, its run ended with slices not run for want of memory: hand it off again"
+		return true, "planned, its run ended with slices not run for want of memory or a worker: hand it off again"
 	case sw.now.Sub(sw.refs[id.PlanRef()].Time) < sw.wait:
 		return false, "planned, its suites on their way"
 	}

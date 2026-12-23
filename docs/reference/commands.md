@@ -697,9 +697,11 @@ the longest wait of a suite build for a worker:
 - a planned head none of whose suites began (its run has no suite build's
   start record, no slice record and no suite's end): the resource's files
   alone in `<out>/handoff/<number>`, to hand to the suites again;
-- a planned head whose run ended with slices not run for want of memory,
-  and no other gap: every slice passed but those whose batches found the
-  worker short of memory or that crashed out of memory, every suite build
+- a planned head whose run ended with slices not run for want of memory
+  or a worker, and no other gap: every slice passed but those whose
+  batches found the worker short of memory or that crashed out of memory,
+  and those its suite's end found nothing recorded of, as when no worker
+  took their batch, every suite build
   that began has ended, none began or ended since the run's mark of it,
   and nobody ended the run by hand. It is handed to the suites again the
   same way, and their builds run only the slices that didn't pass. A run
