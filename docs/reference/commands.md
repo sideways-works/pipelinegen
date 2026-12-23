@@ -718,7 +718,11 @@ the longest wait of a suite build for a worker:
   second try would hide the failure: the sweep records the end of each
   such suite, its slices without a result errored ("its build was lost
   before the suite ended"), so the run's statuses turn red and the head
-  is left to a person.
+  is left to a person. A slice the build recorded running holds the suite
+  until its start and the suite's time limit, whatever the beat says (the
+  beat is a task of its own, which can die while the work goes on), and no
+  build is dealt it again; one still running past that limit leaves the
+  head to a person the same way, errored as lost while running.
 
 A suite build counts as begun from the moment its start step opens its
 gate (`pipelinegen tree` writes the build's start record then), not from
@@ -937,7 +941,8 @@ for them counts as begun; a suite job with nothing to run doesn't wait.
 Deals the plan's selected slices of a suite into at most `parallel`
 batches of near-equal time (by the suite's `durations` file), leaving out
 the slices that already passed for the change, so a rerun of the build runs
-exactly what didn't pass. Writes `batches/batches.json` (the batch numbers
+exactly what didn't pass, and those recorded running, which another build
+may still run: no slice runs in two builds at once. Writes `batches/batches.json` (the batch numbers
 the `across` step runs over, as strings: Concourse puts each into a task's
 `args` and `params`, which take strings only), `batches/<n>/slices.json`
 and `batches/run.json`. From the suite's measured memory peaks
@@ -979,7 +984,9 @@ the work, so the beat can't wait for it.
 The suite's time limit bounds a beat whose own worker outlives a batch's:
 the batch's slices may never get a result, and the build's other steps wait
 for the beat. A suite whose build beats is then held at most its time limit
-and its heartbeat from the beat's start. A beat that can't read the suite's
+and its heartbeat from the beat's start, or, while a slice is recorded
+running, until that slice's start and the suite's time limit: the beat's
+silence alone never frees a suite whose work may still run. A beat that can't read the suite's
 records or write its own says so and goes on; it never fails the build.
 
 Who reads it: the start step's claim (`tree --batches`), the sweep

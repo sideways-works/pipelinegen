@@ -1809,7 +1809,8 @@ func reusePassed(ctx context.Context, cfg *config.Config, store *gitstore.Store,
 	return nil
 }
 
-// dealPlanned deals the suite's selected slices the change hasn't passed yet into out's batches.
+// dealPlanned deals the suite's selected slices the change hasn't passed yet, and no build runs, into
+// out's batches.
 func dealPlanned(ctx context.Context, cfg *config.Config, store *gitstore.Store, ch runs.Change, plan *affected.Plan, s config.Suite, suite, root, out string, stdout io.Writer) error {
 	id := reportID(ch)
 	sp, _ := suitePlan(plan, suite)
@@ -1823,10 +1824,24 @@ func dealPlanned(ctx context.Context, cfg *config.Config, store *gitstore.Store,
 		return err
 	}
 
+	// a slice recorded running is another build's, one that may still run it: it is dealt to no second
+	// build, whose pass would stand over that build's failure
 	todo := make([]bazel.Slice, 0, len(sp.Selected))
+	running := 0
+
 	for _, sl := range sp.Selected {
-		if states[sl.Name] != report.Passed {
+		switch states[sl.Name] {
+		case report.Passed:
+		case report.Running:
+			running++
+		default:
 			todo = append(todo, sl)
+		}
+	}
+
+	if running > 0 {
+		if err := say(stdout, "%s %s: %d slices of %s recorded running in another build: not dealt\n", ch.Run, ch.ID, running, suite); err != nil {
+			return err
 		}
 	}
 

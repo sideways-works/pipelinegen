@@ -320,3 +320,58 @@ func TestTheSweepHandsOnARunWhoseBuildStoppedBeating(t *testing.T) {
 		})
 	}
 }
+
+// A lost build that left a slice recorded running past the suite's time limit leaves it to no other
+// build, since no hand-on deals a running slice again: the sweep records the suite's end, the slice
+// errored as lost while running, so the run's statuses turn red and a person runs it again.
+func TestTheSweepEndsARunWhoseLostBuildLeftASliceRunning(t *testing.T) {
+	h := handedHead(t)
+	head := h.ch.Commit[:12]
+
+	past, id := storeAgo(t, h.store, 5*time.Hour), reportID(h.ch)
+	cfg := loadConfig(t, h.root)
+
+	if err := report.RecordBegan(t.Context(), past, id, "e2e", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	passed := filepath.Join(t.TempDir(), "passed.json")
+	writeFile(t, passed, `{"passed": true, "tests": 1}`)
+
+	rep := &report.Reporter{Config: cfg, ID: id, Store: past, GitHub: host(cfg), Warn: io.Discard}
+	if _, err := rep.Slices(t.Context(), []report.SliceEvent{
+		{Suite: "e2e", Slice: "e2e/a.spec.ts", Label: "@pipelinegen_deps//slices:e2e/a.spec.ts", Result: passed},
+		{Suite: "e2e", Slice: "e2e/b.spec.ts", Label: "@pipelinegen_deps//slices:e2e/b.spec.ts", Running: true},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	cache := t.TempDir()
+
+	stdout, out := sweepOnce(t, h.root, cache)
+	if !strings.Contains(stdout, "#7 "+head+": planned, its build of e2e was lost while e2e e2e/b.spec.ts ran: its end is recorded with them errored, and it isn't handed on\n") {
+		t.Fatalf("the sweep:\n%s", stdout)
+	}
+
+	if _, err := os.Stat(filepath.Join(out, "handoff", "7")); err == nil {
+		t.Fatal("handed on a run whose running slice no build would run")
+	}
+
+	if state, description, err := report.RunStatusOf(t.Context(), h.store, cfg, id); err != nil || state != "error" {
+		t.Fatalf("the run's status after the sweep: %q %q %v", state, description, err)
+	}
+
+	states, err := report.States(t.Context(), h.store, id, "e2e")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string]report.State{"e2e/a.spec.ts": report.Passed, "e2e/b.spec.ts": report.Errored, "e2e/c.spec.ts": report.Errored}
+	if !maps.Equal(states, want) {
+		t.Fatalf("the suite's slices after its end: %v", states)
+	}
+
+	if stdout, _ = sweepOnce(t, h.root, cache); !strings.Contains(stdout, "#7 "+head+": planned, a suite began\n") {
+		t.Fatalf("the next sweep:\n%s", stdout)
+	}
+}

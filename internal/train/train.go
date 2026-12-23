@@ -676,7 +676,7 @@ func (t *Trainer) lostAfter(ctx context.Context, c *Candidate) (time.Time, error
 			continue
 		}
 
-		lapse := report.SuiteLapse(t.Config, refs, id, suite, t.Now())
+		lapse := report.HeldLapse(ctx, t.Store, t.Config, refs, id, suite, t.Now())
 
 		at := ref.Time.Add(t.train().Missed() + time.Duration(t.Config.SuiteMinutes(t.Run, suite))*time.Minute)
 		if lapse.Beats || ref.Time.Before(c.Handed) {

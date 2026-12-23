@@ -308,3 +308,22 @@ func TestTheGateRunsALongPackagesTestsInShards(t *testing.T) {
 		t.Errorf("the shards count as packages:\n%s", out)
 	}
 }
+
+// A package to shard whose tests go test lists none of fails the gate: its shards would run nothing and
+// pass.
+func TestTheGateFailsAShardedPackageThatListsNoTests(t *testing.T) {
+	workspace, l, out := gateWorkspace(t)
+
+	if err := os.MkdirAll(filepath.Join(workspace, "internal", "cli"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(workspace, "internal", "cli", "cli.go"), []byte("package cli\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	code := l.Main(t.Context(), gateArgsFixed)
+	if code == 0 || !strings.Contains(out.String(), "== tests FAILED") || !strings.Contains(out.String(), "names no test to shard") {
+		t.Fatalf("exit %d\n%s", code, out)
+	}
+}

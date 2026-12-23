@@ -44,7 +44,11 @@ the tree, and fails when `.tool-versions` names other versions than the
 pinned ones. `bazel run //ci:gate` runs all of it, `go build` and `go vet`
 first and the proof (`docs/proof.md`) last, as a branch's gate before it
 lands; `ci/gate/` holds the same gate, the proof and a release build as
-task files for a CI worker.
+task files for a CI worker. The gate runs `internal/cli`'s tests in three
+shards, each a test binary of its own, side by side with the other
+packages: a test there must not share a fixed path, port or other
+machine-wide name with another test of the package, since its shard may run
+at the same time as the other's.
 
 - Tests start Bazel 9.2.0 through bazelisk and run the pinned bazel-diff,
   which they download once into your user cache and check against its

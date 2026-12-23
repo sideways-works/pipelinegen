@@ -16,7 +16,10 @@ import (
 	"time"
 )
 
-var errVersions = errors.New("versions")
+var (
+	errVersions = errors.New("versions")
+	errNoTests  = errors.New("no tests")
+)
 
 // Lint checks that .tool-versions names the Go and golangci-lint that Bazel pins, runs
 // golangci-lint over every package with a cache of its own, so no result of a run with another
@@ -182,6 +185,11 @@ func (l *Launch) tests(ctx context.Context, out io.Writer, pkgs []string) error 
 		names, err := l.testNames(ctx, pkg)
 		if err != nil {
 			return err
+		}
+
+		// a list that comes back empty would run nothing and pass
+		if len(names) == 0 {
+			return fmt.Errorf("%w: go test -list of %s names no test to shard", errNoTests, pkg)
 		}
 
 		for _, shard := range shards(names, split[pkg]) {

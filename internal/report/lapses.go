@@ -78,7 +78,43 @@ func SuiteLapse(cfg *config.Config, refs map[string]gitstore.Ref, id ID, suite s
 		return l
 	}
 
+	return unbeaten(cfg, id, suite, l)
+}
+
+func unbeaten(cfg *config.Config, id ID, suite string, l Lapse) Lapse {
+	l.Beats = false
 	l.At = l.Last.Add(2 * time.Duration(cfg.SuiteMinutes(id.Run, suite)) * time.Minute)
+
+	return l
+}
+
+// HeldLapse is SuiteLapse of a build that may still run: the beat is a task of its own beside the work,
+// which may die or have its writes refused while the work goes on, so a slice recorded running holds
+// the suite until its start and the suite's time limit, whatever the beat says. Slice states that can't
+// be read hold the suite as though the build didn't beat.
+func HeldLapse(ctx context.Context, store *gitstore.Store, cfg *config.Config, refs map[string]gitstore.Ref, id ID, suite string, now time.Time) Lapse {
+	l := SuiteLapse(cfg, refs, id, suite, now)
+	if !l.Beats {
+		return l
+	}
+
+	states, err := SliceStates(ctx, store, id)
+	if err != nil {
+		return unbeaten(cfg, id, suite, l)
+	}
+
+	limit := time.Duration(cfg.SuiteMinutes(id.Run, suite)) * time.Minute
+
+	for key, state := range states {
+		name, ok := strings.CutPrefix(key, suite+"/")
+		if !ok || state != Running {
+			continue
+		}
+
+		if until := refs[id.StateRef(suite, name)].Time.Add(limit); until.After(l.At) {
+			l.At = until
+		}
+	}
 
 	return l
 }
