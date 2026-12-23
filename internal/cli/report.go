@@ -430,6 +430,7 @@ func (s *step) open(ctx context.Context, name string, args []string, more func(*
 		URL:      os.Getenv(envJobURL),
 		Checkout: s.root,
 		Attach:   attachRun,
+		Build:    os.Getenv(envPiperunBuild),
 		NoToken:  tokenFor(cfg, plugin.PurposeStore) == "" && name == sliceCommand,
 	}
 

@@ -228,6 +228,9 @@ type StateFile struct {
 	// CPUStall is the seconds within CPUWall some task of the batch waited for a core.
 	CPUStall float64 `json:"cpu_stall,omitempty"`
 	PeakMB   int64   `json:"peak_mb,omitempty"`
+	// Build is the build that wrote the state, by the key the CI system gives each build across its
+	// attempts and retries (piperun's), where it gives one.
+	Build string `json:"build,omitempty"`
 }
 
 type endMark struct {
@@ -587,6 +590,31 @@ func States(ctx context.Context, store *gitstore.Store, id ID, suite string) (ma
 
 		for _, sl := range s.Slices {
 			out[sl.Name] = sl.State
+		}
+	}
+
+	return out, nil
+}
+
+// RunningBy names, by slice, the build whose record has each slice of suite running, by its key, empty
+// where the record names none.
+func RunningBy(ctx context.Context, store *gitstore.Store, id ID, suite string) (map[string]string, error) {
+	if err := errors.Join(id.Check(), checkName("suite", suite)); err != nil {
+		return nil, err
+	}
+
+	snap, err := readSnapshot(ctx, store, nil, id)
+	if err != nil {
+		return nil, err
+	}
+
+	out := map[string]string{}
+
+	for _, s := range buildRun(id, snap, nil).Suites {
+		for _, sl := range s.Slices {
+			if s.Name == suite && sl.State == Running {
+				out[sl.Name] = snap.states[suite+"/"+sl.Name].Build
+			}
 		}
 	}
 

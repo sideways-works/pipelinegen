@@ -375,3 +375,31 @@ func TestTheSweepEndsARunWhoseLostBuildLeftASliceRunning(t *testing.T) {
 		t.Fatalf("the next sweep:\n%s", stdout)
 	}
 }
+
+// A build the CI system retries under its own key deals again the slices its earlier attempt recorded
+// running, as that attempt is gone; those another build recorded running stay that build's.
+func TestARetriedBuildDealsAgainWhatItsEarlierAttemptLeftRunning(t *testing.T) {
+	for by, dealt := range map[string]string{"build-1": "2 slices of e2e in ", "build-0": "1 slices of e2e in "} {
+		t.Run(by, func(t *testing.T) {
+			h := handedHead(t)
+			id, cfg := reportID(h.ch), loadConfig(t, h.root)
+
+			t.Setenv(envPiperunBuild, "build-1")
+
+			passed := filepath.Join(t.TempDir(), "passed.json")
+			writeFile(t, passed, `{"passed": true, "tests": 1}`)
+
+			rep := &report.Reporter{Config: cfg, ID: id, Store: pastStore(t, h.store), GitHub: host(cfg), Warn: io.Discard, Build: by}
+			if _, err := rep.Slices(t.Context(), []report.SliceEvent{
+				{Suite: "e2e", Slice: "e2e/a.spec.ts", Label: "@pipelinegen_deps//slices:e2e/a.spec.ts", Result: passed},
+				{Suite: "e2e", Slice: "e2e/b.spec.ts", Label: "@pipelinegen_deps//slices:e2e/b.spec.ts", Running: true},
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			if got := suiteStart(t, h.trigger); !strings.Contains(got, "pr pr-7: "+dealt) {
+				t.Fatalf("b recorded running by %s: the build dealt\n%s", by, got)
+			}
+		})
+	}
+}

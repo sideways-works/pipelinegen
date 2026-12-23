@@ -55,6 +55,9 @@ type Reporter struct {
 	Source  string
 	Attach  Attacher
 	Stopped string
+	// Build is the key of the build the reporter writes for, the same across its attempts, where the CI
+	// system gives one; the states it writes carry it.
+	Build string
 	// RunEnded, when set, is told once every suite of the run has ended; its
 	// error is a warning.
 	RunEnded func(ctx context.Context) error
@@ -188,7 +191,7 @@ func (r *Reporter) Slices(ctx context.Context, evs []SliceEvent) (map[string]Sta
 			return nil, err
 		}
 
-		e := &ending{ev: ev, sf: StateFile{Label: ev.Label, State: Running, URL: ev.JobURL, Updated: r.now()}, files: map[string][]byte{}}
+		e := &ending{ev: ev, sf: StateFile{Label: ev.Label, State: Running, URL: ev.JobURL, Updated: r.now(), Build: r.Build}, files: map[string][]byte{}}
 
 		if !ev.Running {
 			e.found = r.ended(ctx, ev, &e.sf, e.files)

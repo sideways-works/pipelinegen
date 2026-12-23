@@ -1824,15 +1824,24 @@ func dealPlanned(ctx context.Context, cfg *config.Config, store *gitstore.Store,
 		return err
 	}
 
-	// a slice recorded running is another build's, one that may still run it: it is dealt to no second
-	// build, whose pass would stand over that build's failure
+	runningBy, err := report.RunningBy(ctx, store, id, suite)
+	if err != nil {
+		return err
+	}
+
+	// a slice another build recorded running may still run there: it is dealt to no second build, whose
+	// pass would stand over that build's failure. One this build recorded running, by the key the CI
+	// system gives it across its retries, is its own earlier attempt's, which is gone: it runs again.
+	own := os.Getenv(envPiperunBuild)
 	todo := make([]bazel.Slice, 0, len(sp.Selected))
 	running := 0
 
 	for _, sl := range sp.Selected {
-		switch states[sl.Name] {
-		case report.Passed:
-		case report.Running:
+		by, isRunning := runningBy[sl.Name]
+
+		switch {
+		case states[sl.Name] == report.Passed:
+		case isRunning && (own == "" || by != own):
 			running++
 		default:
 			todo = append(todo, sl)

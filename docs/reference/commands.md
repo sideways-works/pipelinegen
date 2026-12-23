@@ -838,7 +838,10 @@ the run's train one step and exits:
     from the hand-off.
   - A lost build or an errored run with a failed slice is a red try,
     as a failed run is: the train never hands it on, where a pass on the
-    second try would land the failing test.
+    second try would land the failing test. So is a lost build that left
+    a slice recorded running past its suite's time limit ("lost while
+    running"): no build is dealt a running slice again, and a person runs
+    it.
 - A pull request of the candidate that moved on, closed or lost its labels
   leaves the train, and the rest are built again on the branch's tip.
 - A green candidate whose branch moved is built again on the new tip.
@@ -941,8 +944,12 @@ for them counts as begun; a suite job with nothing to run doesn't wait.
 Deals the plan's selected slices of a suite into at most `parallel`
 batches of near-equal time (by the suite's `durations` file), leaving out
 the slices that already passed for the change, so a rerun of the build runs
-exactly what didn't pass, and those recorded running, which another build
-may still run: no slice runs in two builds at once. Writes `batches/batches.json` (the batch numbers
+exactly what didn't pass, and those another build recorded running, which
+it may still run: no slice runs in two builds at once. A slice this build
+recorded running, by the key the CI system gives a build across its
+retries (piperun's `PIPERUN_BUILD`), is its own earlier attempt's and runs
+again; where the CI system gives no such key (Concourse) every record is
+another build's. Writes `batches/batches.json` (the batch numbers
 the `across` step runs over, as strings: Concourse puts each into a task's
 `args` and `params`, which take strings only), `batches/<n>/slices.json`
 and `batches/run.json`. From the suite's measured memory peaks
