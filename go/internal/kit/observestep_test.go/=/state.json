@@ -1,0 +1,11 @@
+{
+  "label": "internal/kit/observestep_test.go",
+  "state": "passed",
+  "updated": "2026-12-23T18:26:19.693098846Z",
+  "seconds": 40.61,
+  "recorded": true,
+  "cpu_seconds": 43.695492999999715,
+  "cpu_wall": 40.947708337,
+  "cpu_stall": 1.4420259999999985,
+  "peak_mb": 314
+}
