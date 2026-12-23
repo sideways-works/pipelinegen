@@ -45,6 +45,7 @@ func commands() []command {
 		{"train", "move a train run's train a step: build, land, try again or hand on its candidate", runTrain},
 		{"tree", "write a suite job's tree under test and its gates", metered("tree", runTree)},
 		{"batches", "deal a suite's selected slices into batches", metered("batches", runBatches)},
+		{"beat", "beat while a suite build's work runs, so a lost build counts as lost within the suite's heartbeat_minutes", runBeat},
 		{"deal", "start a suite in one step, with no shell: its gate, its start record and its batches, as tree and batches do", metered("deal", runDeal)},
 		{"tested", "put a piperun change's checkout at the commit its run tests: the head merged into the base's tip, or the head", runTested},
 		{"learn", "write the stub deps repository a fresh checkout needs: --stub", runLearn},

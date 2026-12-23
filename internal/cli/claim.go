@@ -74,7 +74,8 @@ func claimOf(ctx context.Context, cfg *config.Config, store *gitstore.Store, id 
 	}
 
 	c.began = b
-	c.last, c.lapses = report.SuiteLapses(cfg, refs, id, suite)
+	lapse := report.SuiteLapse(cfg, refs, id, suite, now)
+	c.last, c.lapses = lapse.Last, lapse.At
 	c.held = now.Before(c.lapses)
 
 	return c, nil

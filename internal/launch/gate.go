@@ -6,11 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -136,9 +138,7 @@ func (l *Launch) Gate(ctx context.Context, work string, pkgs []string) error {
 	}
 
 	tally := &Tally{Out: l.Stdout}
-	errTests := l.stage("tests", func() error {
-		return l.goCmd(ctx, tally, append([]string{"test", "-timeout", "60m"}, pkgs...)...)
-	})
+	errTests := l.stage("tests", func() error { return l.tests(ctx, tally, pkgs) })
 
 	sayf(l.Stdout, "== packages ok: %d, failed: %d\n", tally.OK, tally.Failed)
 
@@ -153,6 +153,170 @@ func (l *Launch) Gate(ctx context.Context, work string, pkgs []string) error {
 	}
 
 	return errors.Join(errTests, errMonth, l.stage("proof", func() error { return l.proof(ctx, work) }))
+}
+
+// splitTests are the packages, by directory, whose tests take too long for one test binary's timeout: the
+// gate runs each in so many shards of its tests by name, each a binary of its own, side by side with the
+// other packages. Each shard counts as a package in the tally.
+var splitTests = map[string]int{"internal/cli": 3}
+
+func testArgs(more ...string) []string { return append([]string{"test", "-timeout", "60m"}, more...) }
+
+// tests runs every test of pkgs, those of a package in splitTests in its shards.
+func (l *Launch) tests(ctx context.Context, out io.Writer, pkgs []string) error {
+	split, rest, err := l.splitPackages(ctx, pkgs)
+	if err != nil {
+		return err
+	}
+
+	if len(split) == 0 {
+		return l.goCmd(ctx, out, testArgs(pkgs...)...)
+	}
+
+	var runs [][]string
+	if len(rest) > 0 {
+		runs = append(runs, testArgs(rest...))
+	}
+
+	for _, pkg := range slices.Sorted(maps.Keys(split)) {
+		names, err := l.testNames(ctx, pkg)
+		if err != nil {
+			return err
+		}
+
+		for _, shard := range shards(names, split[pkg]) {
+			runs = append(runs, testArgs("-run", "^("+strings.Join(shard, "|")+")$", pkg))
+		}
+	}
+
+	// stdout and stderr may be one writer, as a terminal is
+	var mu sync.Mutex
+
+	lines, errLines := &lineMux{mu: &mu, out: out}, &lineMux{mu: &mu, out: l.Stderr}
+	errs := make([]error, len(runs))
+
+	var wg sync.WaitGroup
+
+	for i, args := range runs {
+		wg.Go(func() {
+			w, ew := lines.writer(), errLines.writer()
+
+			cmd := l.command(ctx, l.workspace, l.env(), l.goTool, args...)
+			cmd.Stdout, cmd.Stderr = w, ew
+			errs[i] = cmd.Run()
+
+			w.flush()
+			ew.flush()
+		})
+	}
+
+	wg.Wait()
+
+	return errors.Join(errs...)
+}
+
+// splitPackages lists pkgs as go does, apart: the import paths of those splitTests names, with their shard
+// counts, and the rest.
+func (l *Launch) splitPackages(ctx context.Context, pkgs []string) (map[string]int, []string, error) {
+	listed, err := l.output(ctx, l.goTool, append([]string{"list", "-f", "{{.ImportPath}} {{.Dir}}"}, pkgs...)...)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	split := map[string]int{}
+
+	var rest []string
+
+	for line := range strings.SplitSeq(listed, "\n") {
+		path, dir, ok := strings.Cut(strings.TrimSpace(line), " ")
+		if !ok {
+			continue
+		}
+
+		rel, err := filepath.Rel(l.workspace, dir)
+		if n := splitTests[filepath.ToSlash(rel)]; err == nil && n > 1 {
+			split[path] = n
+		} else {
+			rest = append(rest, path)
+		}
+	}
+
+	return split, rest, nil
+}
+
+// testNames are the tests, examples and fuzz tests of pkg, as go test lists them.
+func (l *Launch) testNames(ctx context.Context, pkg string) ([]string, error) {
+	listed, err := l.output(ctx, l.goTool, "test", "-list", ".", pkg)
+	if err != nil {
+		return nil, err
+	}
+
+	var names []string
+
+	for line := range strings.SplitSeq(listed, "\n") {
+		if testName.MatchString(line) {
+			names = append(names, line)
+		}
+	}
+
+	return names, nil
+}
+
+var testName = regexp.MustCompile(`^(Test|Example|Fuzz)[A-Za-z0-9_]*$`)
+
+// shards deals names, sorted, into n shards in turn, leaving out empty ones.
+func shards(names []string, n int) [][]string {
+	sorted := slices.Sorted(slices.Values(names))
+	out := make([][]string, n)
+
+	for i, name := range sorted {
+		out[i%n] = append(out[i%n], name)
+	}
+
+	return slices.DeleteFunc(out, func(s []string) bool { return len(s) == 0 })
+}
+
+// lineMux passes the output of commands running side by side on to out, a whole line at a time, so the
+// tally reads every line of each.
+type lineMux struct {
+	mu  *sync.Mutex
+	out io.Writer
+}
+
+func (m *lineMux) writer() *muxLines { return &muxLines{mux: m} }
+
+type muxLines struct {
+	mux     *lineMux
+	partial []byte
+}
+
+func (w *muxLines) Write(p []byte) (int, error) {
+	w.partial = append(w.partial, p...)
+
+	if i := bytes.LastIndexByte(w.partial, '\n'); i >= 0 {
+		w.mux.mu.Lock()
+		_, err := w.mux.out.Write(w.partial[:i+1])
+		w.mux.mu.Unlock()
+
+		w.partial = slices.Clone(w.partial[i+1:])
+
+		if err != nil {
+			return 0, err //nolint:wrapcheck // a writer passing on
+		}
+	}
+
+	return len(p), nil
+}
+
+// flush passes on what is left after the command's last line.
+func (w *muxLines) flush() {
+	if len(w.partial) == 0 {
+		return
+	}
+
+	w.mux.mu.Lock()
+	_, _ = w.mux.out.Write(append(w.partial, '\n')) //nolint:errcheck // the command's own error names it
+	w.mux.mu.Unlock()
 }
 
 // monthTest simulates a month of runs against the refs store and checks that it stays bounded; it takes

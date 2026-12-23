@@ -3,6 +3,7 @@ package config
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestASuitesTimeLimit(t *testing.T) {
@@ -91,5 +92,33 @@ func TestBadTimeLimitsAreRefused(t *testing.T) {
 func TestThePlanningTasksDefaultLimit(t *testing.T) {
 	if got := (Limits{}).PlanMinutes(); got != 120 {
 		t.Fatalf("limits.plan defaults to %d minutes, want 120", got)
+	}
+}
+
+// A suite's heartbeat is its own, 15 minutes by default; one shorter than ten would count a build lost
+// for a few missed beats.
+func TestASuitesHeartbeat(t *testing.T) {
+	noLock := strings.Replace(withRuns, "    lock: {name: browsers, minutes: 90}\n", "", 1)
+
+	c, err := Parse([]byte(noLock))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := c.Heartbeat("e2e"); got != DefaultHeartbeatMinutes*time.Minute {
+		t.Errorf("default: %s", got)
+	}
+
+	for minutes, refused := range map[string]bool{"10": false, "30": false, "9": true, "1": true} {
+		c, err := Parse([]byte(strings.Replace(noLock, "    run_slice: ci/tasks/e2e-slice.yml\n", "    run_slice: ci/tasks/e2e-slice.yml\n    heartbeat_minutes: "+minutes+"\n", 1)))
+
+		switch {
+		case refused && (err == nil || !strings.Contains(err.Error(), "heartbeat_minutes must be at least 10")):
+			t.Errorf("%s minutes: %v", minutes, err)
+		case !refused && err != nil:
+			t.Errorf("%s minutes: %v", minutes, err)
+		case !refused && c.Heartbeat("e2e").String() != minutes+"m0s":
+			t.Errorf("%s minutes: %s", minutes, c.Heartbeat("e2e"))
+		}
 	}
 }

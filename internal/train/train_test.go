@@ -910,6 +910,49 @@ func TestALateStartedBuildHasItsSuitesTimeFromItsStart(t *testing.T) {
 	}
 }
 
+// A build that beats holds the candidate past its suite's limit from its start while it beats, and is
+// lost once its beat has been silent for the suite's heartbeat.
+func TestABeatingBuildIsLostOnlyOnceItsBeatGoesSilent(t *testing.T) {
+	w := newWorld(t)
+	w.mainRan(w.tip("main"))
+	w.pr(1, map[string]string{"c.txt": "one\n"})
+
+	w.step()
+
+	c := w.state().Train
+	handed := w.now
+
+	store := storetest.Open(t, w.store)
+	store.Clock = func() time.Time { return w.now }
+
+	w.now = handed.Add(5 * time.Minute)
+
+	if err := report.ClaimBegan(t.Context(), store, c.ID("train"), "unit", report.AnyBegan, report.Began{}); err != nil {
+		t.Fatal(err)
+	}
+
+	// still beating well past the suite's limit and the time to begin from its start
+	w.now = handed.Add(200 * time.Minute)
+
+	if err := report.WriteBeat(t.Context(), store, c.ID("train"), "unit", "build-1"); err != nil {
+		t.Fatal(err)
+	}
+
+	w.step()
+
+	if got := w.state().Train; got == nil || got.Times != 1 {
+		t.Fatalf("handed on while its build beats: %+v\n%s", got, w.stdout.String())
+	}
+
+	// its beat silent for the suite's heartbeat
+	w.now = handed.Add(216 * time.Minute)
+	w.step()
+
+	if got := w.state().Train; got == nil || got.Times != 2 || !strings.Contains(w.stdout.String(), "its suites began and never ended") {
+		t.Fatalf("not handed on once its beat went silent: %+v\n%s", got, w.stdout.String())
+	}
+}
+
 // ranSlices records the candidate's run of two slices, a.unit and b.unit, the second selected for b.txt,
 // each passed or not.
 func (w *world) ranSlices(id report.ID, results map[string]bool) {

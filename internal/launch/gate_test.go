@@ -267,3 +267,44 @@ func TestABookedGateAsksTheWorkersBrokerFirstAndReleasesAtItsEnd(t *testing.T) {
 		t.Errorf("a gate not booked asks nothing: exit %d\n%s", code, out)
 	}
 }
+
+// A package whose tests take too long for one binary's timeout runs in shards: every test once, in a
+// shard of its own binary, beside the other packages.
+func TestTheGateRunsALongPackagesTestsInShards(t *testing.T) {
+	workspace, l, out := gateWorkspace(t)
+
+	var tests strings.Builder
+
+	tests.WriteString("package cli\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc ran(t *testing.T) {\n\tif _, err := os.Stat(\"../../ran-\" + t.Name()); err == nil {\n\t\tt.Fatal(\"ran twice\")\n\t}\n\tif err := os.WriteFile(\"../../ran-\"+t.Name(), nil, 0o600); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n")
+
+	names := []string{"TestA", "TestB", "TestC", "TestD"}
+	for _, name := range names {
+		tests.WriteString("\nfunc " + name + "(t *testing.T) { ran(t) }\n")
+	}
+
+	if err := os.MkdirAll(filepath.Join(workspace, "internal", "cli"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(filepath.Join(workspace, "internal", "cli", "cli_test.go"), []byte(tests.String()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if code := l.Main(t.Context(), gateArgsFixed); code != 0 {
+		t.Fatalf("exit %d\n%s", code, out)
+	}
+
+	for _, name := range names {
+		if _, err := os.Stat(filepath.Join(workspace, "ran-"+name)); err != nil {
+			t.Errorf("%s never ran: %v", name, err)
+		}
+	}
+
+	if got := strings.Count(out.String(), "ok  \texample.com/w/internal/cli\t"); got != 3 {
+		t.Errorf("the package ran in %d binaries, want 3\n%s", got, out)
+	}
+
+	if !strings.Contains(out.String(), "== packages ok: 5, failed: 0") {
+		t.Errorf("the shards count as packages:\n%s", out)
+	}
+}

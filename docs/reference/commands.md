@@ -708,10 +708,12 @@ the longest wait of a suite build for a worker:
   with a failed slice is left to a person, so no failing test runs again
   unasked.
 - a planned head whose suite build began a suite and is gone: the suite
-  has no end after its start, and nothing of it was written for twice
-  the suite's time limit, as when the build's worker was lost with the
-  steps that would have ended the suite. By then the build holds the
-  suite no longer, so the suite build the hand-off starts runs it. When
+  has no end after its start, and nothing of it was written for the
+  suite's heartbeat after its build's last beat (`pipelinegen beat`), or,
+  for a build that doesn't beat, for twice the suite's time limit, as
+  when the build's worker was lost with the steps that would have ended
+  the suite. By then the build holds the suite no longer, so the suite
+  build the hand-off starts runs it. When
   a slice of the run failed, the head isn't handed on, as a pass on the
   second try would hide the failure: the sweep records the end of each
   such suite, its slices without a result errored ("its build was lost
@@ -820,11 +822,13 @@ the run's train one step and exits:
   them again, so the train waits while that build runs, within the same
   bound, or until `missed_after` if none of its suites began again. After three
   hand-offs it leaves its pull requests.
-  - A suite begun since the candidate's last hand-off has its time limit
-    and `missed_after` from its start. One begun before it is a lost
-    build's, which holds the suite until twice the suite's time limit
-    after its last record, so the candidate waits for that instead of
-    handing on builds that would run nothing. Neither comes before
+  - A build that beats (`pipelinegen beat`) is lost once nothing of its
+    suite, its beat included, was written for the suite's heartbeat.
+  - Of one that doesn't, a suite begun since the candidate's last hand-off
+    has its time limit and `missed_after` from its start. One begun before
+    it is a lost build's, which holds the suite until twice the suite's
+    time limit after its last record, so the candidate waits for that
+    instead of handing on builds that would run nothing. Neither comes before
     `missed_after` from the hand-off. Without such a start, or with one
     the train's clock puts ahead of it, the run's longest limit runs
     from the hand-off.
@@ -926,7 +930,7 @@ for them counts as begun; a suite job with nothing to run doesn't wait.
 | `--fetch` | | A step with no checkout, such as piperun's pinned job: fetch `$PIPERUN_COMMIT` (and `$PIPERUN_CHANGE_BASE_SHA`) from this https remote into `--trigger`, with history and trees but no file contents, and check out only the config and the suites' durations; `--trigger` is then also `--root`. Git runs there with no config but the tool's own, and fetches the contents a merge needs with the read token. A later step given the same directory takes it as it is. |
 | `--out` | `source` | Where the tree under test goes. |
 | `--gate` | `gate` | Where the gates and the run file go. |
-| `--batches` | | The batches directory the suite's end (`report suite --batches`) reads. Given it, a build whose gate would open runs nothing while another build of the suite of the same head holds it: one whose start record has no end of the suite recorded after it and whose newest record of the suite (its start, a slice's start or end) is younger than twice the suite's time limit. Such a build writes the gate shut, writes `held.json` here, and prints `<suite> of <change> <commit> runs in another build of <job link>, which began at <time> and last wrote at <time>: nothing to run; it holds the suite until its end is recorded, or until <time> if it writes nothing more, and a rerun then runs`. Its suite's end then ends nothing. The start record is written over the version this build read, so of two builds that start together one runs. A build's own attempts count as the same build only where `PIPERUN_BUILD` names it; a CI system that gives a task no build of its own (Concourse) has every other build count as another. Without `--batches` the build runs as before, since an end that doesn't read the directory would end the suite under the other build. |
+| `--batches` | | The batches directory the suite's end (`report suite --batches`) reads. Given it, a build whose gate would open runs nothing while another build of the suite of the same head holds it: one whose start record has no end of the suite recorded after it and whose newest record of the suite (its start, a slice's start or end) is younger than twice the suite's time limit, or, for a build that beats (`pipelinegen beat`), whose newest record or beat is younger than the suite's `heartbeat_minutes`. Such a build writes the gate shut, writes `held.json` here, and prints `<suite> of <change> <commit> runs in another build of <job link>, which began at <time> and last wrote at <time>: nothing to run; it holds the suite until its end is recorded, or until <time> if it writes nothing more, and a rerun then runs`. Its suite's end then ends nothing. The start record is written over the version this build read, so of two builds that start together one runs. A build's own attempts count as the same build only where `PIPERUN_BUILD` names it; a CI system that gives a task no build of its own (Concourse) has every other build count as another. Without `--batches` the build runs as before, since an end that doesn't read the directory would end the suite under the other build. |
 
 ## `pipelinegen batches`
 
@@ -956,6 +960,43 @@ waits for its own memory and cores, a bookkeeping step's.
 (`PIPELINEGEN_BATCH`) one slice per line, tab-separated: name, label,
 target, sources, tests, with `-` for an empty field; `--batches` names the
 directory (default `batches`).
+
+## `pipelinegen beat`
+
+Beats while a suite build's work runs, so a build that is gone counts as
+lost within the suite's `heartbeat_minutes` (15 by default) instead of
+twice its time limit. The runner starts it beside the suite's work, after
+the start step claimed the suite, and stops it when the work fails. Every
+twenty seconds it looks whether the work is done, and every two minutes it
+writes the suite's
+beat (`refs/pipelinegen/runs/<run>/<change>/<commit>/_beat/<suite>`,
+written over whatever it holds), and it ends with exit status 0 once the
+suite's end is recorded after its start, or every whole-suite check and
+every slice dealt to this build has a result since then, or the suite's
+time limit has passed since it started. The suite's end is recorded after
+the work, so the beat can't wait for it.
+
+The suite's time limit bounds a beat whose own worker outlives a batch's:
+the batch's slices may never get a result, and the build's other steps wait
+for the beat. A suite whose build beats is then held at most its time limit
+and its heartbeat from the beat's start. A beat that can't read the suite's
+records or write its own says so and goes on; it never fails the build.
+
+Who reads it: the start step's claim (`tree --batches`), the sweep
+(`unplanned`) and the train (`train`). A beat counts from the suite's start
+on, and only up to the reader's clock: a beat older than the build's start
+record is an earlier build's, and one stamped ahead of the reader can't be
+measured from, so both fall back to twice the suite's limit. Without a beat
+(a runner that doesn't start one) every reader keeps that fallback.
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--root` | `.` | The checkout whose config is read. |
+| `--config` | `<root>/pipelinegen.yaml` | The config file. |
+| `--run` | | The run, by its name in the config. Required. |
+| `--suite` | | The suite. Required. |
+| `--trigger` | `trigger` | The trigger's checkout, as `batches` takes it. |
+| `--fetch` | | A step with no checkout: as `batches` takes it. |
 
 ## `pipelinegen deal`
 

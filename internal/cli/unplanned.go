@@ -493,6 +493,10 @@ func (sw sweep) stalled(ctx context.Context, id report.ID) (bool, string, []stri
 				return false, gone + " was lost after " + strings.Join(failed, ", ") + " failed: its end is recorded with the failure, and it isn't handed on", lost
 			}
 
+			if report.SuiteLapse(sw.cfg, sw.refs, id, lost[0], sw.now).Beats {
+				return true, gone + " stopped beating and wrote nothing for the suite's heartbeat: hand it off again", nil
+			}
+
 			return true, gone + " began and wrote nothing for twice the suite's time limit: hand it off again", nil
 		}
 
@@ -726,7 +730,7 @@ func lostSuites(cfg *config.Config, refs map[string]gitstore.Ref, id report.ID, 
 			continue
 		}
 
-		if _, lapses := report.SuiteLapses(cfg, refs, id, suite); !now.Before(lapses) {
+		if !now.Before(report.SuiteLapse(cfg, refs, id, suite, now).At) {
 			lost = append(lost, suite)
 		}
 	}

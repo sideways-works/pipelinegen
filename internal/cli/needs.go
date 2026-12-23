@@ -28,6 +28,7 @@ var stepNeeds = map[string]toolcalls.Command{
 	"train": {Needs: toolcalls.Needs{Token: toolcalls.TokenRequired}},
 	// runBatches reads the plan and the run's refs.
 	"batches": {Needs: toolcalls.Needs{Token: toolcalls.TokenRequired}},
+	"beat":    {Needs: toolcalls.Needs{Token: toolcalls.TokenRequired}},
 	// Report steps learn their run in step.open (runIDFromEnv) and write refs and statuses.
 	"report start":   {Needs: reportNeeds()},
 	"report slice":   {Needs: reportNeeds()},

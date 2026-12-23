@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 )
 
 // Limits are the time limits, in minutes, of a pipeline's steps besides a suite's own tasks, so
@@ -24,6 +25,23 @@ const (
 	DefaultStepMinutes  = 20
 	DefaultWaitMinutes  = 480
 )
+
+// A suite build beats every BeatEveryMinutes while its work runs; one silent for its suite's
+// heartbeat_minutes (DefaultHeartbeatMinutes, at least MinHeartbeatMinutes) is lost.
+const (
+	BeatEveryMinutes        = 2
+	DefaultHeartbeatMinutes = 15
+	MinHeartbeatMinutes     = 10
+)
+
+// Heartbeat is how long a build of suite may go without a beat before it counts as lost.
+func (c *Config) Heartbeat(suite string) time.Duration {
+	if m := c.Suites[suite].HeartbeatMinutes; m > 0 {
+		return time.Duration(m) * time.Minute
+	}
+
+	return DefaultHeartbeatMinutes * time.Minute
+}
 
 func (l Limits) PlanMinutes() int {
 	if l.Plan > 0 {

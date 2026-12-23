@@ -623,6 +623,9 @@ type Suite struct {
 	EmptyRecordings string `yaml:"empty_recordings"`
 	Lock            *Lock  `yaml:"lock"`
 	Minutes         int    `yaml:"minutes"`
+	// HeartbeatMinutes is how long a suite build's beat may stay silent before the build counts as
+	// lost and another may take the suite.
+	HeartbeatMinutes int `yaml:"heartbeat_minutes"`
 	// Memory is the suite's own over the top level's.
 	Memory Memory `yaml:"memory"`
 	// CPU is the suite's own over the top level's.
@@ -1381,7 +1384,15 @@ func validateSlices(name string, s Suite, tags map[string]string, bad func(strin
 	}
 }
 
+func validateHeartbeat(name string, s Suite, bad func(string, ...any)) {
+	if s.HeartbeatMinutes != 0 && s.HeartbeatMinutes < MinHeartbeatMinutes {
+		bad("suite %s: heartbeat_minutes must be at least %d: a beat every %d minutes, a few of them missed, is no lost build", name, MinHeartbeatMinutes, BeatEveryMinutes)
+	}
+}
+
 func validateSuiteSettings(name string, s Suite, bad func(string, ...any)) {
+	validateHeartbeat(name, s, bad)
+
 	if s.RunSlice == "" && !s.HasSteps() {
 		bad("suite %s: run_slice or steps is missing", name)
 	}

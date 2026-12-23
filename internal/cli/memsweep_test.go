@@ -285,3 +285,38 @@ func TestTheSweepEndsARunWhoseLostBuildLeftAFailedSlice(t *testing.T) {
 		t.Fatalf("the next sweep:\n%s", stdout)
 	}
 }
+
+// A suite build that beats is lost once its beat has been silent for the suite's heartbeat, long before
+// twice the suite's time limit: the sweep hands the run on. One beating lately holds the suite.
+func TestTheSweepHandsOnARunWhoseBuildStoppedBeating(t *testing.T) {
+	for name, tc := range map[string]struct {
+		ago  time.Duration
+		says string
+	}{
+		"silent":  {20 * time.Minute, "planned, its build of e2e stopped beating and wrote nothing for the suite's heartbeat: hand it off again\n"},
+		"beating": {5 * time.Minute, "planned, a suite began\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := handedHead(t)
+			id := reportID(h.ch)
+
+			if err := report.RecordBegan(t.Context(), storeAgo(t, h.store, time.Hour), id, "e2e", ""); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := report.WriteBeat(t.Context(), storeAgo(t, h.store, tc.ago), id, "e2e", "build-1"); err != nil {
+				t.Fatal(err)
+			}
+
+			stdout, out := sweepOnce(t, h.root, t.TempDir())
+			if !strings.Contains(stdout, "#7 "+h.ch.Commit[:12]+": "+tc.says) {
+				t.Fatalf("the sweep:\n%s", stdout)
+			}
+
+			_, err := os.Stat(filepath.Join(out, "handoff", "7"))
+			if handed := err == nil; handed != (name == "silent") {
+				t.Fatalf("handed on: %v", handed)
+			}
+		})
+	}
+}

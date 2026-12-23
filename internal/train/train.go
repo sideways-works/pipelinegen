@@ -649,10 +649,11 @@ func (t *Trainer) waits(ctx context.Context, r *repo, st State, tip, state, wait
 }
 
 // lostAfter is when a build running the candidate's suites counts as lost, its worker gone before it could
-// end them. A suite begun since the candidate's last hand-off is its new build's and counts from its
-// start: the suite's time limit and the time a suite has to begin. One begun before it is a lost build's,
-// which holds the suite until its lapse (report.SuiteLapses), so the build the candidate went to runs
-// nothing before then and the candidate waits for it. Neither comes before the time a suite has to begin
+// end them. A build that beats is lost when its suite lapses (report.SuiteLapse): its heartbeat after its
+// last beat or record. Of one that doesn't, a suite begun since the candidate's last hand-off is its new
+// build's and counts from its start: the suite's time limit and the time a suite has to begin. One begun
+// before it is a lost build's, which holds the suite until its lapse, so the build the candidate went to
+// runs nothing before then and the candidate waits for it. Neither comes before the time a suite has to begin
 // from the hand-off. A start the train's clock puts in the future can't be measured from, nor can a run
 // without starts; then the bound runs from the hand-off.
 func (t *Trainer) lostAfter(ctx context.Context, c *Candidate) (time.Time, error) {
@@ -675,9 +676,11 @@ func (t *Trainer) lostAfter(ctx context.Context, c *Candidate) (time.Time, error
 			continue
 		}
 
+		lapse := report.SuiteLapse(t.Config, refs, id, suite, t.Now())
+
 		at := ref.Time.Add(t.train().Missed() + time.Duration(t.Config.SuiteMinutes(t.Run, suite))*time.Minute)
-		if ref.Time.Before(c.Handed) {
-			_, at = report.SuiteLapses(t.Config, refs, id, suite)
+		if lapse.Beats || ref.Time.Before(c.Handed) {
+			at = lapse.At
 		}
 
 		if at.After(lost) {
