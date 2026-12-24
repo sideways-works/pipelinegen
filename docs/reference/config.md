@@ -279,6 +279,17 @@ or unreadable, carries nothing over. The statuses and `pipelinegen why`
 say "carried over from `<commit>`". See
 [a pull request's later builds](../how-to/narrowing.md#a-pull-requests-later-builds).
 
+A train's candidate carries passes over the same way: from its own last
+try first, then from each of its pull requests' builds in the train's
+`green` run at the head the train took, under the same rule from the tree
+each build tested. A pull request's build stands only for the suites the
+green run runs with the train run's params, and a slice the candidate's
+last try ended without passing runs again whatever its pull requests
+passed. A candidate of one pull request onto a base that hasn't moved is
+the tree that pull request's build tested, so it runs nothing a second
+time; with several, a slice runs when another pull request's change
+reaches it.
+
 ## forges
 
 Not in a release yet. `pipelinegen pipeline` builds a run that takes

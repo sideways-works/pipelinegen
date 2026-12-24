@@ -23,6 +23,8 @@ type Build struct {
 	// Passes are, by "<suite>/<slice>", the slices that passed in it with their tests run, and those
 	// it carried over from the build before (Carried).
 	Passes map[string]Pass
+	// Failed are, by "<suite>/<slice>", the slices that ended in it without passing.
+	Failed map[string]bool
 }
 
 // ErrUnreadable is a last build whose records can't be read whole: nothing is carried from it.
@@ -44,6 +46,26 @@ func LastBuild(ctx context.Context, store *gitstore.Store, run, change, commit s
 		b, has, err := readBuild(ctx, store, run, change, r)
 		if err != nil || has {
 			return b, err == nil, err
+		}
+	}
+
+	return Build{}, false, nil
+}
+
+// BuildAt is the build of a run's change at commit, when it has results: false when there is none.
+func BuildAt(ctx context.Context, store *gitstore.Store, run, change, commit string) (Build, bool, error) {
+	runsAt, plansAt := RunsOf(run)+RefPart(change)+"/", PlansPrefix(run, change)
+
+	refs, err := store.List(ctx, runsAt, plansAt)
+	if err != nil {
+		return Build{}, false, err
+	}
+
+	for _, r := range buildsOf(refs, runsAt, plansAt, "") {
+		if r.commit == short(commit) {
+			b, has, err := readBuild(ctx, store, run, change, r)
+
+			return b, has && err == nil, err
 		}
 	}
 
@@ -166,6 +188,7 @@ func readBuild(ctx context.Context, store *gitstore.Store, run, change string, r
 		}
 	}
 
+	b.Failed = unpassed(ended, b.Passes)
 	carried := 0
 
 	for _, sp := range plan.Suites {
@@ -185,4 +208,17 @@ func readBuild(ctx context.Context, store *gitstore.Store, run, change string, r
 	}
 
 	return b, len(ended)+carried > 0, nil
+}
+
+// unpassed are the slices that ended without passing.
+func unpassed(ended map[string]bool, passes map[string]Pass) map[string]bool {
+	out := map[string]bool{}
+
+	for key := range ended {
+		if _, ok := passes[key]; !ok {
+			out[key] = true
+		}
+	}
+
+	return out
 }

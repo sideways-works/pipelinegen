@@ -106,6 +106,21 @@ func readState(ctx context.Context, store *gitstore.Store, run string) (State, e
 	return st, nil
 }
 
+// Members are the pull requests of the train in flight when it is train n's try at commit; false when
+// the train in flight is another, or another try.
+func Members(ctx context.Context, store *gitstore.Store, run string, n int, commit string) ([]Member, bool, error) {
+	st, err := readState(ctx, store, run)
+	if err != nil {
+		return nil, false, err
+	}
+
+	if st.Train == nil || st.Train.N != n || st.Train.Commit != commit {
+		return nil, false, nil
+	}
+
+	return st.Train.Members, true, nil
+}
+
 func writeState(ctx context.Context, store *gitstore.Store, run string, st State, why string) (State, error) {
 	data, err := json.MarshalIndent(st, "", "  ")
 	if err != nil {

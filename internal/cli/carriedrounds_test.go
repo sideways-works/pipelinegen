@@ -33,6 +33,13 @@ type prRounds struct {
 
 func newPRRounds(t *testing.T, level int) *prRounds {
 	t.Helper()
+
+	return newPRRoundsWith(t, level, "")
+}
+
+// newPRRoundsWith is newPRRounds with more runs, in YAML under runs:, beside pr.
+func newPRRoundsWith(t *testing.T, level int, more string) *prRounds {
+	t.Helper()
 	testrepo.NeedBazel(t)
 
 	w := &prRounds{roundsRepo{r: testrepo.New(t), remote: storetest.Bare(t), cache: t.TempDir(), bazelDiff: bazeldifftest.Tool(t).Path}}
@@ -55,7 +62,7 @@ runs:
     compare: merged_target
     select: affected
     suites: {e2e: {}, backend: {}}
-everything_on: [pipelinegen.yaml]
+` + more + `everything_on: [pipelinegen.yaml]
 untested:
   - {paths: ["**"], reason: the fixture's other files}
 `
@@ -99,9 +106,16 @@ func prChange(head string) runs.Change {
 func (w *prRounds) round(t *testing.T, head string) *affected.Plan {
 	t.Helper()
 
+	return w.roundOf(t, prChange(head))
+}
+
+// roundOf plans the change as its two steps do, the second step's plan stored.
+func (w *prRounds) roundOf(t *testing.T, ch runs.Change) *affected.Plan {
+	t.Helper()
+
+	head := ch.Commit
 	trigger := w.trigger(t, head)
 	cfg := loadConfig(t, trigger)
-	ch := prChange(head)
 	store := planStore(cfg, ch, w.cache)
 
 	t.Cleanup(func() { _ = store.Close() }) //nolint:errcheck // a scratch repository
@@ -136,13 +150,19 @@ func (w *prRounds) round(t *testing.T, head string) *affected.Plan {
 // results reports each slice of the round at head as outcomes says: passed or failed.
 func (w *prRounds) results(t *testing.T, head string, outcomes map[string]string) {
 	t.Helper()
+	w.resultsOf(t, prChange(head), outcomes)
+}
+
+// resultsOf reports each slice of the change's round as outcomes says: passed or failed.
+func (w *prRounds) resultsOf(t *testing.T, ch runs.Change, outcomes map[string]string) {
+	t.Helper()
 
 	cfg := loadConfig(t, w.r.Dir)
 	store := openStore(cfg)
 
 	t.Cleanup(func() { _ = store.Close() }) //nolint:errcheck // a scratch repository
 
-	r := &report.Reporter{Config: cfg, ID: reportID(prChange(head)), Store: store, Warn: io.Discard, GitHub: host(cfg)}
+	r := &report.Reporter{Config: cfg, ID: reportID(ch), Store: store, Warn: io.Discard, GitHub: host(cfg)}
 
 	var evs []report.SliceEvent
 
