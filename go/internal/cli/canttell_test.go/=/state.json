@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/canttell_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:35:35.759367092Z",
+  "seconds": 39.25,
+  "recorded": true,
+  "cpu_seconds": 93.39843500000006,
+  "cpu_wall": 40.255806335,
+  "cpu_stall": 2.7897409999999994,
+  "peak_mb": 1320
+}

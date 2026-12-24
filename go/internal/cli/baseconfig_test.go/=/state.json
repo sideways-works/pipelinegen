@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/baseconfig_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:35:35.758363936Z",
+  "seconds": 163.17000000000002,
+  "recorded": true,
+  "cpu_seconds": 227.137066,
+  "cpu_wall": 70.549847434,
+  "cpu_stall": 16.268659,
+  "peak_mb": 2333
+}

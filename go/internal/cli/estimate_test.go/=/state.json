@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/estimate_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:31:42.610819746Z",
+  "seconds": 0.362468047,
+  "recorded": true,
+  "cpu_seconds": 0.5213439999999991,
+  "cpu_wall": 0.362468047,
+  "cpu_stall": 0.01345799999999997,
+  "peak_mb": 570
+}

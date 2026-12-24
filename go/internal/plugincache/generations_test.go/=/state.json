@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugincache/generations_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:35:35.767613871Z",
+  "seconds": 9.23,
+  "recorded": true,
+  "cpu_seconds": 9.774849999999788,
+  "cpu_wall": 13.207339431,
+  "cpu_stall": 0.17303400000000124,
+  "peak_mb": 455
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/beat_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:31:42.609666645Z",
+  "seconds": 7.51,
+  "recorded": true,
+  "cpu_seconds": 4.974784,
+  "cpu_wall": 8.193509918,
+  "cpu_stall": 0.062155000000000626,
+  "peak_mb": 567
+}
