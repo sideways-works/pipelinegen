@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/replan_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:12:34.643752145Z",
+  "seconds": 2.37,
+  "recorded": true,
+  "cpu_seconds": 1.807794000000058,
+  "cpu_wall": 2.895211731,
+  "cpu_stall": 0.17166600000000187,
+  "peak_mb": 670
+}

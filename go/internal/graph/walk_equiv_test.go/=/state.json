@@ -1,0 +1,11 @@
+{
+  "label": "internal/graph/walk_equiv_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:12:34.651784723Z",
+  "seconds": 2.02,
+  "recorded": true,
+  "cpu_seconds": 2.14414700000043,
+  "cpu_wall": 2.453737302,
+  "cpu_stall": 0.9142569999999921,
+  "peak_mb": 802
+}
