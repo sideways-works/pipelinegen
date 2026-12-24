@@ -1,0 +1,11 @@
+{
+  "label": "internal/lists/told_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:58:57.691209198Z",
+  "seconds": 0.733695369,
+  "recorded": true,
+  "cpu_seconds": 1.3759239999999409,
+  "cpu_wall": 0.733695369,
+  "cpu_stall": 0.010001000000002591,
+  "peak_mb": 483
+}
