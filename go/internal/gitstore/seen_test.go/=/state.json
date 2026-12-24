@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitstore/seen_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T01:10:03.707848472Z",
+  "seconds": 0.03,
+  "recorded": true,
+  "cpu_seconds": 3.055949000000055,
+  "cpu_wall": 2.432320688,
+  "cpu_stall": 0.05410100000000284,
+  "peak_mb": 369
+}

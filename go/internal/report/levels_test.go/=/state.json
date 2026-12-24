@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/levels_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T01:29:57.062063348Z",
+  "seconds": 0.260374866,
+  "recorded": true,
+  "cpu_seconds": 0.39564500000005864,
+  "cpu_wall": 0.260374866,
+  "cpu_stall": 0.017187000000006947,
+  "peak_mb": 534
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/planbucket/planbucket_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T01:29:56.89021327Z",
+  "seconds": 0.04,
+  "recorded": true,
+  "cpu_seconds": 2.27786500000002,
+  "cpu_wall": 1.454637315,
+  "cpu_stall": 0.09714999999999918,
+  "peak_mb": 474
+}

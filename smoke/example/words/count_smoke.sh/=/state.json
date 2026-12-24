@@ -1,0 +1,12 @@
+{
+  "label": "example/words/count_smoke.sh",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/nightly-smoke",
+  "updated": "2026-12-24T01:13:48.006246637Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 39592 MB free less 0 MB granted lately, pressure 0.0%, for 39 MB asked; 18.3 of 24.0 cores granted lately, CPU pressure 75.4%, for 2.0 cores asked, 9.0 kept for \"main  go batch 2\", waiting 1h3m4s, after waiting 1h0m0s"
+    }
+  ]
+}

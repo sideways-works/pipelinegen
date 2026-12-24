@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/handoffssh_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T01:16:17.146110901Z",
+  "seconds": 0.11,
+  "recorded": true,
+  "cpu_seconds": 0.6588619999999992,
+  "cpu_wall": 0.484996316,
+  "cpu_stall": 0.0059499999999985675,
+  "peak_mb": 215
+}

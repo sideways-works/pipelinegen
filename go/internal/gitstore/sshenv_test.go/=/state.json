@@ -1,0 +1,11 @@
+{
+  "label": "internal/gitstore/sshenv_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T01:20:06.439625442Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.6189590000003591,
+  "cpu_wall": 0.501255564,
+  "cpu_stall": 0.03793500000000449,
+  "peak_mb": 466
+}
