@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/reuse_audit_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:55:34.490191768Z",
+  "seconds": 0.9,
+  "recorded": true,
+  "cpu_seconds": 1.4875130000000354,
+  "cpu_wall": 1.329295885,
+  "cpu_stall": 0.05480699999999672,
+  "peak_mb": 534
+}

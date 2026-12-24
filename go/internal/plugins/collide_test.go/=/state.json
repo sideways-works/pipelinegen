@@ -1,0 +1,11 @@
+{
+  "label": "internal/plugins/collide_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:58:57.691355436Z",
+  "seconds": 0.153552254,
+  "recorded": true,
+  "cpu_seconds": 0.3330940000000737,
+  "cpu_wall": 0.153552254,
+  "cpu_stall": 0.001184999999992442,
+  "peak_mb": 452
+}
