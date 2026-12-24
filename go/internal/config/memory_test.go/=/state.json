@@ -1,0 +1,11 @@
+{
+  "label": "internal/config/memory_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T01:16:17.166358828Z",
+  "seconds": 0.01,
+  "recorded": true,
+  "cpu_seconds": 0.3440009999999347,
+  "cpu_wall": 0.242503695,
+  "cpu_stall": 0.020217999999999847,
+  "peak_mb": 217
+}

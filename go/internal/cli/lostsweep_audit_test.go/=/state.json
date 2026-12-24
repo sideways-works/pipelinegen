@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/lostsweep_audit_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T01:16:17.146858854Z",
+  "seconds": 1.68,
+  "recorded": true,
+  "cpu_seconds": 2.277520000000095,
+  "cpu_wall": 2.112646793,
+  "cpu_stall": 0.06673700000000338,
+  "peak_mb": 218
+}
