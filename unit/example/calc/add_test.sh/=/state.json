@@ -1,0 +1,10 @@
+{
+  "label": "example/calc/add_test.sh",
+  "state": "passed",
+  "updated": "2026-12-24T06:06:35.445914948Z",
+  "seconds": 0.015405257,
+  "cpu_seconds": 0.019989000000000007,
+  "cpu_wall": 0.027554254,
+  "cpu_stall": 0.00009599999999999886,
+  "peak_mb": 25
+}
