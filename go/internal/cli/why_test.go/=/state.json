@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/why_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:55:34.492829782Z",
+  "seconds": 88.02,
+  "recorded": true,
+  "cpu_seconds": 161.48521399999981,
+  "cpu_wall": 36.633721599,
+  "cpu_stall": 7.761328999999989,
+  "peak_mb": 2309
+}
