@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/trainthrough_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T06:13:01.334843795Z",
+  "seconds": 203.24,
+  "recorded": true,
+  "cpu_seconds": 281.96962800000006,
+  "cpu_wall": 85.728709557,
+  "cpu_stall": 4.897047000000001,
+  "peak_mb": 462
+}

@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/traincarry_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T06:13:01.334258735Z",
+  "seconds": 132.02,
+  "recorded": true,
+  "cpu_seconds": 324.3513589999998,
+  "cpu_wall": 72.606821581,
+  "cpu_stall": 9.649862999999996,
+  "peak_mb": 1955
+}
