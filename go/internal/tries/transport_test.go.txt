@@ -1,0 +1,2 @@
+go:internal/tries#func:passing
+go:internal/tries#method:Transport.RoundTrip
