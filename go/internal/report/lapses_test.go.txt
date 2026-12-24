@@ -1,0 +1,17 @@
+go:internal/config#method:Config.Heartbeat
+go:internal/config#method:Config.SuiteMinutes
+go:internal/gitstore/storetest#func:Both
+go:internal/report#func:RefPart
+go:internal/report#func:RefPath
+go:internal/report#func:SuiteLapse
+go:internal/report#func:refByte
+go:internal/report#func:short
+go:internal/report#func:unbeaten
+go:internal/report#method:ID.BeatRef
+go:internal/report#method:ID.BeganRef
+go:internal/report#method:ID.Prefix
+go:internal/report#method:ID.StateRef
+go:internal/testenv#func:Git
+go:internal/testenv#func:Scrubbed
+go:internal/testenv#func:scrub
+go:internal/testenv#var:cp
