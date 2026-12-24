@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/runlocal_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:57:47.268964841Z",
+  "seconds": 76.67,
+  "recorded": true,
+  "cpu_seconds": 106.28521300000011,
+  "cpu_wall": 66.414233349,
+  "cpu_stall": 1.6296040000000005,
+  "peak_mb": 1221
+}

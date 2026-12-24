@@ -1,0 +1,11 @@
+{
+  "label": "internal/report/lapses_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:57:47.273534197Z",
+  "seconds": 0.196917886,
+  "recorded": true,
+  "cpu_seconds": 0.40332900000021255,
+  "cpu_wall": 0.196917886,
+  "cpu_stall": 0.0012179999999943902,
+  "peak_mb": 461
+}

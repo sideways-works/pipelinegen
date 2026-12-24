@@ -1,0 +1,11 @@
+{
+  "label": "internal/cli/beat_audit_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:57:47.264115697Z",
+  "seconds": 2.34,
+  "recorded": true,
+  "cpu_seconds": 2.859038999999939,
+  "cpu_wall": 2.855016125,
+  "cpu_stall": 0.12484199999999746,
+  "peak_mb": 346
+}
