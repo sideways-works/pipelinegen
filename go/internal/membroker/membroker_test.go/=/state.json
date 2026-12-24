@@ -1,0 +1,11 @@
+{
+  "label": "internal/membroker/membroker_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T01:29:56.875927361Z",
+  "seconds": 10.43,
+  "recorded": true,
+  "cpu_seconds": 3.2076670000001286,
+  "cpu_wall": 11.527334694,
+  "cpu_stall": 0.1333009999999888,
+  "peak_mb": 516
+}
