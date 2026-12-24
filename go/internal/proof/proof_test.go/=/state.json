@@ -1,0 +1,11 @@
+{
+  "label": "internal/proof/proof_test.go",
+  "state": "passed",
+  "updated": "2026-12-24T05:31:42.619996106Z",
+  "seconds": 0.48999999999999994,
+  "recorded": true,
+  "cpu_seconds": 1.9532010000000355,
+  "cpu_wall": 2.369059441,
+  "cpu_stall": 0.6895740000000075,
+  "peak_mb": 609
+}
