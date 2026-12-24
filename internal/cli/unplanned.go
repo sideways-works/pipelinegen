@@ -393,7 +393,7 @@ func (sw sweep) take(ctx context.Context, run string, h runs.Head) ([]gitstore.U
 	}
 
 	if mark.Times == maxTakes && (!planned || !begun(sw.refs, id)) {
-		return []gitstore.Update{sw.marked(markRef, mark)}, true, sw.giveUp(ctx, run, h, planned)
+		return []gitstore.Update{sw.marked(markRef, mark)}, true, sw.giveUp(ctx, id, h, planned)
 	}
 
 	var err error
@@ -554,11 +554,18 @@ func (sw sweep) endLost(ctx context.Context, id report.ID, h runs.Head, end *los
 }
 
 // giveUp says once, on the head's run status, that the sweep leaves it, so a head that can never start
-// isn't retried in silence.
-func (sw sweep) giveUp(ctx context.Context, run string, h runs.Head, planned bool) error {
+// isn't retried in silence. A head the run doesn't take in says why, such as how to start a new run.
+func (sw sweep) giveUp(ctx context.Context, id report.ID, h runs.Head, planned bool) error {
+	run := id.Run
 	why := fmt.Sprintf("no plan after %d tries of the sweep: see the sweep job", maxTakes)
-	if planned {
+
+	switch {
+	case planned:
 		why = fmt.Sprintf("planned, but no suite began after %d hand-offs: see the suite jobs", maxTakes)
+	case !sw.byForge:
+		if admitted, not, err := sw.admit(ctx, id, h); err == nil && !admitted {
+			why = "no plan: " + not
+		}
 	}
 
 	var gh report.GitHub = sw.gh
@@ -682,11 +689,17 @@ func headID(run string, h runs.Head) report.ID {
 	return report.ID{Run: run, Change: h.ID(), Commit: h.Commit, PR: h.PR}
 }
 
+// admit tells whether the run takes the head of a pull request in, and why not.
+func (sw sweep) admit(ctx context.Context, id report.ID, h runs.Head) (bool, string, error) {
+	ch := runs.Change{Run: id.Run, ID: id.Change, Commit: h.Commit, PR: h.PR, Branch: h.Branch, Base: sw.cfg.Runs[id.Run].Trigger.PullRequests.Base}
+
+	return runs.Admit(ctx, sw.gh, sw.cfg, ch, plannedSince(sw.refs, id))
+}
+
 func (sw sweep) planHead(ctx context.Context, id report.ID, h runs.Head, dir string) (bool, error) {
 	cfg, stdout := sw.cfg, sw.stdout
-	ch := runs.Change{Run: id.Run, ID: id.Change, Commit: h.Commit, PR: h.PR, Branch: h.Branch, Base: cfg.Runs[id.Run].Trigger.PullRequests.Base}
 
-	admitted, why, err := runs.Admit(ctx, sw.gh, cfg, ch, plannedSince(sw.refs, id))
+	admitted, why, err := sw.admit(ctx, id, h)
 	if err != nil {
 		return false, err
 	}

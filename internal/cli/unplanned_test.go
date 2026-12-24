@@ -551,6 +551,64 @@ func TestAHeadWhoseSuiteBeganWhileItsHandOffWaitedIsNotHandedOn(t *testing.T) {
 	}
 }
 
+// timelinePulls is statusPulls whose pull requests were never marked ready after they opened.
+type timelinePulls struct{ statusPulls }
+
+func (o timelinePulls) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/timeline") {
+		if _, err := w.Write([]byte("[]")); err != nil {
+			panic(err)
+		}
+
+		return
+	}
+
+	o.statusPulls.ServeHTTP(w, r)
+}
+
+// A head the run never took in is given up with the reason the run gives, which says how to start a
+// new run, rather than sent to the sweep's job.
+func TestTheSweepGivesUpAHeadTheRunLeavesOutWithTheReason(t *testing.T) {
+	root, _, s := runEnv(t)
+
+	cfg := strings.Replace(readFile(t, filepath.Join(root, "pipelinegen.yaml")),
+		"pull_requests: {base: main, draft: false}", "pull_requests: {base: main, draft: false, missed_after: 1h, once_per_ready: true}", 1)
+	writeFile(t, filepath.Join(root, "pipelinegen.yaml"), cfg)
+
+	remote := strings.TrimPrefix(s.Remote, "file://")
+	// an earlier head of the pull request, which the run planned since it opened
+	ran := pushHead(t, remote, 8)
+
+	if err := report.WritePlan(t.Context(), pastStore(t, s), report.ID{Run: "pr", Change: "pr-9", Commit: ran, PR: 9},
+		[]byte(`{"suites": [{"suite": "e2e", "selected": [], "untouched": [], "whole_suite": []}]}`)); err != nil {
+		t.Fatal(err)
+	}
+
+	head := pushHead(t, remote, 9)
+	id := report.ID{Run: "pr", Change: "pr-9", Commit: head, PR: 9}
+
+	mark := fmt.Sprintf(`{"at": %q, "times": 3}`, time.Now().Add(-24*time.Hour).UTC().Format(time.RFC3339))
+	if _, err := s.Write(t.Context(), "mark", gitstore.Update{Ref: report.SweptRef(id), Any: true, Files: map[string][]byte{"swept.json": []byte(mark)}}); err != nil {
+		t.Fatal(err)
+	}
+
+	set := make(chan string, 10)
+	api := httptest.NewServer(timelinePulls{statusPulls{pulls: openPulls{openPull(9, head, time.Now().Add(-25*time.Hour), false, "o/r")}, set: set}})
+	t.Cleanup(api.Close)
+	t.Setenv(envAPIURL, api.URL)
+
+	stdout, _ := sweepOnce(t, root, t.TempDir())
+
+	select {
+	case got := <-set:
+		if want := head + " error pipelinegen/pr no plan: pull request #9 ran at " + ran[:12] + " since it was last marked ready: set it to draft and ready again for a new run"; got != want {
+			t.Errorf("status %q, want %q\n%s", got, want, stdout)
+		}
+	default:
+		t.Fatalf("no status said so:\n%s", stdout)
+	}
+}
+
 // A head the sweep took up with no plan, such as one a run left out, waits while its pull request stays
 // as it was, and is taken up at once when the pull request changed since, such as when it was marked
 // ready again: no plan of its own comes for a commit its build has seen.
