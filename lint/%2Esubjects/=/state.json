@@ -1,0 +1,12 @@
+{
+  "label": "//:subjects",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/nightly-lint",
+  "updated": "2026-12-25T01:27:31.932309164Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 38238 MB free less 759 MB granted lately, pressure 0.0%, for 2397 MB asked; 17.7 of 24.0 cores granted lately, CPU pressure 59.3%, for 6.1 cores asked, 4.0 kept for \"train  e2e batch 7\", waiting 1h1m2s, after waiting 1h0m0s"
+    }
+  ]
+}
