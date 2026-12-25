@@ -1,0 +1,12 @@
+{
+  "label": "internal/gitssh/gitssh_test.go",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/nightly-go-whole",
+  "updated": "2026-12-25T01:29:42.834506516Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 46939 MB free less 9107 MB granted lately, pressure 0.0%, for 190 MB asked; 20.0 of 24.0 cores granted lately, CPU pressure 43.4%, for 4.6 cores asked, 5.0 kept for \"main  go batch 7\", waiting 1h28m40s, after waiting 1h0m0s"
+    }
+  ]
+}
