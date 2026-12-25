@@ -1,0 +1,12 @@
+{
+  "label": "example/words/upper_smoke.sh",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/nightly-smoke",
+  "updated": "2026-12-25T01:28:12.672841458Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 37772 MB free less 867 MB granted lately, pressure 0.3%, for 40 MB asked; 18.3 of 24.0 cores granted lately, CPU pressure 58.2%, for 2.0 cores asked, 4.0 kept for \"train  e2e batch 7\", waiting 1h1m45s, after waiting 1h0m0s"
+    }
+  ]
+}
