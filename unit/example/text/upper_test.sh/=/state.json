@@ -1,0 +1,12 @@
+{
+  "label": "example/text/upper_test.sh",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/nightly-unit",
+  "updated": "2026-12-25T01:52:01.143000519Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 38493 MB free less 5616 MB granted lately, pressure 0.0%, for 29 MB asked; 16.6 of 24.0 cores granted lately, CPU pressure 43.8%, for 2.0 cores asked, 4.0 kept for \"pr  e2e batch 9\", waiting 1h23m59s, after waiting 1h0m0s"
+    }
+  ]
+}
