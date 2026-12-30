@@ -70,3 +70,36 @@ func TestARepositorysOwnRunJSONIsNoHandOff(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
+
+// piperun builds a train's candidate as a proposed change whose hand-off a trusted step attached: its
+// change variables are set, and the hand-off still names the change, at the commit the build tests.
+func TestATrainsCandidateProposedToPiperunComesAsItsHandOff(t *testing.T) {
+	cfg := &config.Config{Runs: map[string]config.Run{"train": {Trigger: config.Trigger{Train: &config.Train{Run: "main", Labels: []string{"train"}, Green: "pr"}}}}}
+	want := Change{Run: "train", ID: "train-3", Commit: handOffCommit, Branch: "pipelinegen/train-3-1-ab12cd", Base: "main"}
+
+	dir := t.TempDir()
+	if err := WriteRunFile(dir, want); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv(envChangeNumber, "train/train/train-3")
+	t.Setenv(envChangeHead, want.Branch)
+	t.Setenv(envCommit, handOffCommit)
+
+	if got, err := FromTrigger(t.Context(), cfg, "train", dir); err != nil || got != want {
+		t.Fatalf("%+v %v", got, err)
+	}
+
+	t.Setenv(envCommit, strings.Repeat("f", 40))
+
+	if _, err := FromTrigger(t.Context(), cfg, "train", dir); !errors.Is(err, ErrTrigger) || !strings.Contains(err.Error(), "the build tests "+strings.Repeat("f", 40)) {
+		t.Fatalf("another commit's build: %v", err)
+	}
+
+	// a pull request's run takes no hand-off, whatever piperun proposed
+	t.Setenv(envCommit, handOffCommit)
+
+	if _, err := FromTrigger(t.Context(), changesRun(), "review", dir); !errors.Is(err, ErrMoved) {
+		t.Fatalf("a pull request's run: %v", err)
+	}
+}

@@ -78,18 +78,20 @@ const (
 // ErrFork is a fork's change: its build holds no secret, so nothing can read the lists to plan it.
 var ErrFork = errors.New("a fork's change gets no secret, so pipelinegen can't plan it")
 
+// triggerForm is what a trigger is. A hand-off is told first: a train's candidate that a trusted step
+// proposed to piperun comes as its hand-off, in a build that is a proposed change's in every other respect.
 func triggerForm(dir string) string {
+	_, runFile := os.Stat(filepath.Join(dir, RunFile))
+	if _, git := os.Stat(filepath.Join(dir, ".git")); runFile == nil && git != nil {
+		return formHandOff
+	}
+
 	if os.Getenv(envChangeNumber) != "" {
 		return formPullRequest
 	}
 
 	if _, err := os.Stat(filepath.Join(dir, ".git", "resource", "version.json")); err == nil {
 		return formPullRequest
-	}
-
-	_, runFile := os.Stat(filepath.Join(dir, RunFile))
-	if _, git := os.Stat(filepath.Join(dir, ".git")); runFile == nil && git != nil {
-		return formHandOff
 	}
 
 	return formCheckout
@@ -191,6 +193,11 @@ func fromHandOff(run, dir string) (Change, error) {
 
 	if ch.Run != run {
 		return Change{}, fmt.Errorf("%w: %s is for run %q, not %q", ErrTrigger, p, ch.Run, run)
+	}
+
+	// a build that tests another commit than the hand-off names would plan one and run the other
+	if at := os.Getenv(envCommit); at != "" && at != ch.Commit {
+		return Change{}, fmt.Errorf("%w: %s names commit %s, and the build tests %s", ErrTrigger, p, ch.Commit, at)
 	}
 
 	return ch, nil

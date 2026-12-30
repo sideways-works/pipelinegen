@@ -1147,8 +1147,11 @@ run's `pull_requests.base` fails as a moved one, and a fork's change
 lists with, ends every step with "a fork's change gets no secret, so
 pipelinegen can't plan it" and exit 0. A checkout with a pull request
 resource's files (`.git/resource`) is a pull request's, whatever else it
-holds; a directory with a `run.json` and no checkout is a hand-off; any
-other checkout is a branch's. When the config's run takes something else
+holds; a directory with a `run.json` and no checkout is a hand-off, even
+in a build where piperun names a proposed change, as it does for a train's
+candidate that the train's trusted step proposed with its hand-off
+attached (the hand-off's commit must then be the build's
+`PIPERUN_COMMIT`); any other checkout is a branch's. When the config's run takes something else
 (a branch run handed a pull request, a forge's run handed a pull
 request's checkout), the step fails with "a change may not move where its
 run reads or writes". So a proposed change can't make its own run a
