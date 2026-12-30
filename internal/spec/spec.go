@@ -129,6 +129,7 @@ func suite(cfg *config.Config, name string) plugin.SpecSuite {
 	out := plugin.SpecSuite{
 		Name: name, Prepare: su.Prepare, RunSlice: su.RunSlice, Image: su.Image,
 		Parallel: parallel, Privileged: su.Privileged,
+		Batches: su.BatchCount(), BatchMinutes: su.BatchMinutes, BatchLimit: su.BatchLimit,
 	}
 
 	if su.HasSteps() {

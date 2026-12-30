@@ -425,3 +425,38 @@ func TestTheRunnerLearnsThePlansKeysVars(t *testing.T) {
 		t.Errorf("the trusted keys leave plans out: %s", s.Trusted)
 	}
 }
+
+// A runner that sizes a build's tasks ahead learns how many batches each suite is dealt.
+func TestTheRunnerLearnsEachSuitesBatches(t *testing.T) {
+	cfg, err := config.Load("../../testdata/kit/pipelinegen.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range cfg.SuiteNames() {
+		su := cfg.Suites[name]
+		su.Batches, su.BatchMinutes, su.BatchLimit = 0, 0, 0
+		cfg.Suites[name] = su
+	}
+
+	first := cfg.SuiteNames()[0]
+	su := cfg.Suites[first]
+	su.Parallel, su.Batches, su.BatchMinutes, su.BatchLimit = 2, 6, 20, 90
+	cfg.Suites[first] = su
+
+	s, err := From(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, got := range s.Suites {
+		want := plugin.SpecSuite{Parallel: config.DefaultParallel, Batches: config.DefaultParallel}
+		if got.Name == first {
+			want = plugin.SpecSuite{Parallel: 2, Batches: 6, BatchMinutes: 20, BatchLimit: 90}
+		}
+
+		if got.Parallel != want.Parallel || got.Batches != want.Batches || got.BatchMinutes != want.BatchMinutes || got.BatchLimit != want.BatchLimit {
+			t.Errorf("%s: %+v", got.Name, got)
+		}
+	}
+}

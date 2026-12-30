@@ -136,13 +136,15 @@
     {
       "name": "backend",
       "run_slice": "ci/backend-slice.yml",
-      "parallel": 2
+      "parallel": 2,
+      "batches": 2
     },
     {
       "name": "e2e",
       "prepare": "ci/e2e-prepare.yml",
       "run_slice": "ci/e2e-slice.yml",
       "parallel": 4,
+      "batches": 4,
       "whole_suite": [
         {
           "name": "reconcile",
@@ -153,7 +155,8 @@
     {
       "name": "specs",
       "run_slice": "ci/e2e-slice.yml",
-      "parallel": 4
+      "parallel": 4,
+      "batches": 4
     }
   ],
   "tools": [

@@ -306,7 +306,16 @@ type SpecSuite struct {
 	MaxInFlight int    `json:"max_in_flight,omitempty"`
 	// Parallel is how many batches a build of the suite is dealt at least; a runner runs every
 	// batch `pipelinegen batches` deals at once.
-	Parallel   int  `json:"parallel"`
+	Parallel int `json:"parallel"`
+	// Batches is how many batches a build of the suite is dealt (its batches, else Parallel), unless
+	// BatchMinutes deals fewer or BatchLimit more: a runner that sizes a build's tasks ahead runs that
+	// many, and as many again as BatchLimit may add where it is set.
+	Batches int `json:"batches,omitempty"`
+	// BatchMinutes deals the slices into batches of about this many minutes, Batches at most.
+	BatchMinutes int `json:"batch_minutes,omitempty"`
+	// BatchLimit is the most minutes a batch's task may run: the slices go into at least as many batches
+	// as keep each within a third of it by their recorded times, whatever Batches says.
+	BatchLimit int  `json:"batch_limit,omitempty"`
 	Privileged bool `json:"privileged,omitempty"`
 	// Lock is never written: only an older tool's spec holds one, which a
 	// runner takes no lock for and says so in a notice.

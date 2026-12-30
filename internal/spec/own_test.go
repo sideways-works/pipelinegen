@@ -89,6 +89,7 @@ func TestOwnConfigMovedSelectsTheSame(t *testing.T) {
 	for _, s := range sa.Suites {
 		if !reflect.DeepEqual(s, plugin.SpecSuite{Name: s.Name, Prepare: s.Prepare, RunSlice: s.RunSlice, Image: s.Image,
 			SerialGroup: s.SerialGroup, MaxInFlight: s.MaxInFlight, Parallel: s.Parallel, Privileged: s.Privileged,
+			Batches: s.Batches, BatchMinutes: s.BatchMinutes, BatchLimit: s.BatchLimit,
 			Lock: s.Lock, WholeSuite: s.WholeSuite}) {
 			t.Errorf("suite %s carries more than the spec's fields", s.Name)
 		}

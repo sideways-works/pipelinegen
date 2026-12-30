@@ -9,6 +9,7 @@ minor version may change the config or the protocol.
 
 ### Added
 
+- The spec a runner plugin gets carries each suite's `batches` (its batches, else `parallel`), `batch_minutes` and `batch_limit`, so a runner that sizes a build's tasks ahead, as piperun's matrix does, needs no setting of its own for them
 - `train --propose <file>`: on piperun the train's step also proposes each candidate it hands on as a change of its own (`$PIPERUN_EMIT/propose.json`), with the hand-off as its files, so piperun builds the candidate as a proposed change whose steps read the hand-off as their trigger
 - `report batch-end` fetches the suite's correlators by their pins when `tools/plugins` lacks them, as planning does, so a recording batch's end in a task of its own, with a fresh checkout and no tools of the batch's, can observe what a task file's batch left unobserved
 - A train run on piperun: a hand-off (a `run.json` with no checkout) is read as the train's candidate even in a build piperun runs as a proposed change, as it builds a candidate the train's trusted step proposed with its hand-off attached. The hand-off's commit must be the build's `PIPERUN_COMMIT`, and a pull request's run still refuses a hand-off
