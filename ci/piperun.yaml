@@ -1,0 +1,233 @@
+# pipelinegen's CI on piperun, the suites of pipelinegen.yaml as native jobs.
+# No job plans or narrows: every build runs every slice of each suite with
+# `pipelinegen slice run`, the tool built from the commit, through the same
+# drivers and steps as a batch, and reports nowhere, so no step that runs the
+# commit's code holds a token that writes. A version tag v1.2.3 is released by
+# ci/release.yml's command from main, as the Concourse release job does.
+version: 2
+images:
+  golang:
+    ref: golang:1.27.5-bookworm
+    digest: sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e
+tools:
+  bazelisk:
+    url: https://github.com/bazelbuild/bazelisk/releases/download/v1.30.0/bazelisk-linux-amd64
+    sha256: a248ae2b2b62b5baebb748f6fba7203bff1a27e5d01b55399a8406744cb539e8
+caches:
+  go: {shared: false}
+  bazel: {shared: false}
+secrets:
+  # the proof reads the pinned releases through the GitHub API: minted for
+  # the build, read-only, revoked when it ends
+  github-read: {from: github-app, permissions: {contents: read}, repositories: [pipelinegen, pipelinegen-plugins]}
+  # creates the tag's GitHub release and uploads its files
+  github-release: {from: github-app, permissions: {contents: write}, writes: true}
+
+pipelines:
+  main:
+    triggers:
+      push: {uses: github, with: {event: commit, branches: [main]}}
+      manual: {uses: manual, with: {branch: main}}
+    notify:
+      - status: {}
+    jobs:
+      # golangci-lint, pipelinegen check and the pinned tools' versions
+      # (//tools:lint), then the subjects of the commits the build brings
+      lint: &lint
+        on: [push, manual]
+        timeout: 45m
+        steps:
+          - uses: git
+          - name: lint
+            image: golang
+            tools: [bazelisk]
+            caches: {go: /cache, bazel: /bazel}
+            env: &go-env
+              GOFLAGS: -trimpath
+              GOCACHE: /cache/slice/go-build
+              GOMODCACHE: /cache/slice/mod
+              XDG_CACHE_HOME: /cache/slice/xdg
+            shell: |
+              git config --global --add safe.directory '*'
+              export PATH="/piperun/tools:$PATH"
+              bazelisk --output_user_root=/bazel/root --output_base=/bazel/lint --max_idle_secs=5 run //tools:lint
+              go run ./internal/commitmsg/cmd new
+      # the go suite's test files through the go driver, dealt into four
+      # shards as Concourse deals four batches
+      go: &go
+        on: [push, manual]
+        timeout: 3h
+        matrix:
+          shard: ["0", "1", "2", "3"]
+        steps:
+          - uses: git
+          - name: go
+            image: golang
+            tools: [bazelisk]
+            caches: {go: /cache}
+            env: *go-env
+            shell: |
+              git config --global --add safe.directory '*'
+              bin=$(mktemp -d)
+              ln -s /piperun/tools/bazelisk "$bin/bazel"
+              export PATH="$bin:/piperun/tools:$PATH" TEST_TMPDIR="$(mktemp -d)"
+              go build -o "$bin/pipelinegen" ./cmd/pipelinegen
+              "$bin/pipelinegen" slices --suite go | awk '/^go /{print $2}' |
+                awk -v n=4 -v i="$PIPERUN_MATRIX_SHARD" 'NR % n == i {print "--slice"; print}' > "$bin/slices"
+              echo "shard $PIPERUN_MATRIX_SHARD of 4: $(grep -vc -- --slice "$bin/slices") test files"
+              xargs -d '\n' -a "$bin/slices" "$bin/pipelinegen" slice run --suite go --root . --cache /cache/slice
+      # the test files whose children their tests kill, one batch
+      go-whole: &go-whole
+        on: [push, manual]
+        timeout: 90m
+        steps:
+          - uses: git
+          - name: go-whole
+            image: golang
+            tools: [bazelisk]
+            caches: {go: /cache}
+            env: *go-env
+            shell: &slice-run |
+              git config --global --add safe.directory '*'
+              bin=$(mktemp -d)
+              ln -s /piperun/tools/bazelisk "$bin/bazel"
+              export PATH="$bin:/piperun/tools:$PATH" TEST_TMPDIR="$(mktemp -d)"
+              go build -o "$bin/pipelinegen" ./cmd/pipelinegen
+              "$bin/pipelinegen" slice run --suite "$PIPERUN_JOB" --root . --cache /cache/slice
+      # the example's shell tests through the shell driver
+      unit: &unit
+        on: [push, manual]
+        timeout: 30m
+        steps:
+          - uses: git
+          - name: unit
+            image: golang
+            tools: [bazelisk]
+            caches: {go: /cache}
+            env: *go-env
+            shell: *slice-run
+      # the example's words server, built and started once, and the smoke
+      # tests against it
+      smoke: &smoke
+        on: [push, manual]
+        timeout: 30m
+        steps:
+          - uses: git
+          - name: smoke
+            image: golang
+            tools: [bazelisk]
+            caches: {go: /cache}
+            env: *go-env
+            shell: *slice-run
+      # planning a fixture through the released plugins with the tool built
+      # from the commit
+      proof:
+        on: [push, manual]
+        timeout: 2h
+        steps:
+          - uses: git
+          - name: proof
+            image: golang
+            tools: [bazelisk]
+            caches: {go: /cache}
+            secrets: {GITHUB_TOKEN: github-read}
+            env: &proof-env
+              GOFLAGS: -trimpath
+              GOCACHE: /cache/slice/go-build
+              GOMODCACHE: /cache/slice/gomod
+              XDG_CACHE_HOME: /cache/slice/xdg
+              PROOF_WORKERS: "3"
+              PROOF_BAZEL_HEAP: 1g
+              PROOF_NEWEST: ""
+              PROOF_TOOL: source
+            shell: &proof |
+              git config --global --add safe.directory '*'
+              export PATH="/piperun/tools:$PATH"
+              go run ./ci/proof "$(mktemp -d)/proof"
+
+  nightly:
+    triggers:
+      nightly: {uses: cron, with: {schedule: "0 1 * * *", location: Europe/Berlin, window: 60m, branch: main, always: true}}
+      manual: {uses: manual, with: {branch: main}}
+    # piperun/nightly on the commit is one of the statuses a release waits for
+    notify:
+      - status: {}
+    jobs:
+      lint: {<<: *lint, on: [nightly, manual]}
+      go: {<<: *go, on: [nightly, manual]}
+      go-whole: {<<: *go-whole, on: [nightly, manual]}
+      unit: {<<: *unit, on: [nightly, manual]}
+      smoke: {<<: *smoke, on: [nightly, manual]}
+      # the proof with the pins
+      proof:
+        on: [nightly, manual]
+        timeout: 2h
+        steps:
+          - uses: git
+          - name: proof
+            image: golang
+            tools: [bazelisk]
+            caches: {go: /cache}
+            secrets: {GITHUB_TOKEN: github-read}
+            env: {<<: *proof-env, PROOF_TOOL: ""}
+            shell: *proof
+
+  # the proof with each piece's newest release instead of the pins, so a
+  # release that breaks it shows before anyone pins it
+  newest:
+    triggers:
+      newest: {uses: cron, with: {schedule: "0 4 * * *", location: Europe/Berlin, window: 60m, branch: main, always: true}}
+      manual: {uses: manual, with: {branch: main}}
+    jobs:
+      proof:
+        on: [newest, manual]
+        timeout: 2h
+        steps:
+          - uses: git
+          - name: proof
+            image: golang
+            tools: [bazelisk]
+            caches: {go: /cache}
+            secrets: {GITHUB_TOKEN: github-read}
+            env: {<<: *proof-env, PROOF_TOOL: "", PROOF_NEWEST: "true"}
+            shell: *proof
+
+  # A version tag v1.2.3 builds and publishes its release with the release
+  # command of main, once pipelinegen/nightly or piperun/nightly passed on
+  # its commit. A tag released already is checked instead: its published
+  # files must be this build's, so running it again, or beside Concourse's
+  # release job, changes nothing. A candidate tag (v1.2.3-rc.1) releases
+  # nothing. By hand: piperun run pipelinegen release --commit <tagged sha>
+  release:
+    triggers:
+      tags: {uses: github, with: {event: tag, tags: ["v*"]}}
+      manual: {uses: manual}
+    jobs:
+      release:
+        on: [tags, manual]
+        timeout: 45m
+        steps:
+          - uses: git
+          - name: release
+            image: golang
+            tools: [bazelisk]
+            caches: {bazel: /bazel}
+            secrets: {GITHUB_TOKEN: github-release}
+            env: {GOFLAGS: -trimpath, REPOSITORY: sideways-works/pipelinegen}
+            shell: |
+              if [ -n "${PIPERUN_TAG:-}" ] && ! printf '%s\n' "$PIPERUN_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+                echo "$PIPERUN_TAG is no version tag (v1.2.3): nothing to release"
+                exit 0
+              fi
+              git config --global --add safe.directory '*'
+              export PATH="/piperun/tools:$PATH"
+              source=$PWD
+              work=$(mktemp -d)
+              # the tags of the commit, which the command looks for at HEAD
+              git fetch -q --tags "https://github.com/$REPOSITORY.git"
+              # the release command from main, built without the token
+              git clone -q --depth 1 --branch main "https://github.com/$REPOSITORY.git" "$work/release-tools"
+              cd "$work/release-tools"
+              env -u GITHUB_TOKEN bazelisk --output_user_root=/bazel/root run --script_path="$work/release" //ci/release
+              cd "$source"
+              exec "$work/release" tagged "$source" "$REPOSITORY" "$work/dist" pipelinegen/nightly piperun/nightly
