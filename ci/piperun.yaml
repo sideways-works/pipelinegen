@@ -23,10 +23,15 @@ secrets:
   # creates the tag's GitHub release and uploads its files
   github-release: {from: github-app, permissions: {contents: write}, writes: true}
 
+resources:
+  source: {uses: git, with: {remote: https://github.com/sideways-works/pipelinegen.git}}
+
 pipelines:
   main:
+    # continuous, as on Concourse: once a build ends, the next starts with
+    # main's newest commit, and the commits pushed meanwhile build with it
     triggers:
-      push: {uses: github, with: {event: commit, branches: [main]}}
+      push: {uses: git, with: {resource: source, branch: main, mode: continuous}}
       manual: {uses: manual, with: {branch: main}}
     notify:
       - status: {}
