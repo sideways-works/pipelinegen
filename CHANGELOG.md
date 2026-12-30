@@ -30,6 +30,7 @@ minor version may change the config or the protocol.
 
 ### Fixed
 
+- `memory serve` takes an ask from one of the machine's own addresses as the host's, as it takes one from loopback: every step of a rootless container runtime such as piperun's reaches a forwarded port from the host's address, so the broker counted them as one task and refused every ask but the first, with "0 MB free"
 - The sweep gives up a pull request's head that its run doesn't take in with the run's own reason on the status, such as "no plan: pull request #9 ran at <commit> since it was last marked ready: set it to draft and ready again for a new run", instead of "no plan after 3 tries of the sweep: see the sweep job", whose job only said the same each time
 - A pull request's run whose suite ended with slices of which nothing was recorded, their batches never taken by a worker ("no workers satisfying"), and no other gap, is handed on again by the sweep as one short of memory is, and the suite build it starts runs only those slices; it stayed errored with them unrun
 - A pull request's run whose suite build began and was lost, its worker gone with the steps that would have ended the suite, waited for good with "planned, a suite began": the sweep hands it on again once the build has written nothing for twice the suite's time limit, when the build holds the suite no longer. When a slice of the run had failed, the sweep instead records the suite's end, so the run's statuses turn red, and leaves the head to a person: run again, a pass would hide the failure

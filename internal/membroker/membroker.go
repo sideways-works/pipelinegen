@@ -980,19 +980,40 @@ func (b *Broker) handle(ctx context.Context, c net.Conn) {
 	answer(c, ans)
 }
 
-// source is the asking task's address; the worker's host itself, on loopback, is none: it may ask as often
-// as it likes.
+// source is the asking task's address; the worker's host itself is none: it may ask as often as it likes.
+// The host asks from loopback, or from one of its own addresses, as every step of a rootless container
+// runtime does whose port the host forwards: such asks are told apart by who alone.
 func source(c net.Conn) string {
 	host, _, err := net.SplitHostPort(c.RemoteAddr().String())
 	if err != nil {
 		return ""
 	}
 
-	if ip := net.ParseIP(host); ip == nil || ip.IsLoopback() {
+	ip := net.ParseIP(host)
+	if ip == nil || ip.IsLoopback() || ownAddress(ip, c.LocalAddr()) {
 		return ""
 	}
 
 	return host
+}
+
+// ownAddress is whether ip is the machine's own: the address the connection came in on, or one of its
+// interfaces'.
+func ownAddress(ip net.IP, local net.Addr) bool {
+	if l, ok := local.(*net.TCPAddr); ok && l.IP.Equal(ip) {
+		return true
+	}
+
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return false
+	}
+
+	return slices.ContainsFunc(addrs, func(a net.Addr) bool {
+		n, ok := a.(*net.IPNet)
+
+		return ok && n.IP.Equal(ip)
+	})
 }
 
 // answer writes ans to the batch, which may be gone: it then takes no answer.

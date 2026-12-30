@@ -1168,7 +1168,9 @@ or a name over 256 bytes is refused unread, the broker serves 512
 connections at once, and its log quotes each name. A task asks once at a
 time, by its address on the worker's bridge, and its new grant replaces
 its last, so one task holds at most one grant, of at most `--max-grant`;
-the host itself, on loopback, is not held to it.
+the host itself is not held to it: an ask from loopback or from one of the
+machine's own addresses, as every step of a rootless container runtime
+makes through a forwarded port, is told apart by its name alone.
 
 `memory sample` measures a sample of a suite's slices on this machine and
 records their peaks, each the measured peak and the headroom, in the

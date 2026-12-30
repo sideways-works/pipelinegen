@@ -1147,3 +1147,66 @@ func TestStepsGrantedAnywayOverTheWorkersCoresHoldTheBatchesBack(t *testing.T) {
 		t.Fatalf("a batch once a step ended: %+v", ans)
 	}
 }
+
+type addrConn struct {
+	net.Conn
+
+	local, remote net.Addr
+}
+
+func (c addrConn) LocalAddr() net.Addr  { return c.local }
+func (c addrConn) RemoteAddr() net.Addr { return c.remote }
+
+// A rootless container runtime's steps reach a forwarded port from the host's own address: they are the
+// host's asks, told apart by who, never one task whose first ask refuses every other.
+func TestTheHostsOwnAddressIsNoTask(t *testing.T) {
+	at := func(ip string) *net.TCPAddr { return &net.TCPAddr{IP: net.ParseIP(ip), Port: 7480} }
+
+	for name, c := range map[string]struct {
+		conn addrConn
+		want string
+	}{
+		"loopback":                   {addrConn{local: at("127.0.0.1"), remote: at("127.0.0.1")}, ""},
+		"the address it came in on":  {addrConn{local: at("10.80.0.1"), remote: at("10.80.0.1")}, ""},
+		"a task's own address":       {addrConn{local: at("10.80.0.1"), remote: at("10.80.0.7")}, "10.80.0.7"},
+		"a task's IPv6 address":      {addrConn{local: at("fd00::1"), remote: at("fd00::7")}, "fd00::7"},
+		"the host's address on IPv6": {addrConn{local: at("fd00::1"), remote: at("fd00::1")}, ""},
+	} {
+		if got := source(c.conn); got != c.want {
+			t.Errorf("%s: source %q, want %q", name, got, c.want)
+		}
+	}
+
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && !n.IP.IsLoopback() {
+			if got := source(addrConn{local: at("10.255.255.254"), remote: &net.TCPAddr{IP: n.IP, Port: 40000}}); got != "" {
+				t.Errorf("the interface address %s is a task: %q", n.IP, got)
+			}
+		}
+	}
+
+	// two asks from the host wait side by side, where one task's second would be refused at once
+	f := &fake{}
+	f.free.Store(9000)
+
+	b := &Broker{Read: f.read, Ramp: time.Minute, Every: 10 * time.Millisecond}
+
+	running(t, b)
+
+	waiting := make(chan Answer, 1)
+
+	go func() { waiting <- b.ask(t.Context(), Request{MB: 12000, WaitSeconds: 0.3, Who: "main go 0"}, "") }()
+
+	time.Sleep(50 * time.Millisecond)
+
+	if ans := b.ask(t.Context(), Request{MB: 1000, WaitSeconds: 1, Who: "main go 1"}, ""); ans.Why == busy {
+		t.Fatalf("a second step's ask: %+v", ans)
+	}
+
+	<-waiting
+}
