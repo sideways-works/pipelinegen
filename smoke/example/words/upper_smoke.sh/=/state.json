@@ -1,0 +1,12 @@
+{
+  "label": "example/words/upper_smoke.sh",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-smoke",
+  "updated": "2026-12-30T22:59:45.536399708Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 39865 MB free less 22586 MB granted lately, pressure 0.5%, for 40 MB asked; 18.0 of 24.0 cores granted lately and 9.1 busy outside the tasks, CPU pressure 56.6%, for 2.0 cores asked, 11.0 kept for \"main  lint batch 1\", waiting 1h26m7s, after waiting 1h0m0s"
+    }
+  ]
+}
