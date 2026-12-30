@@ -22,14 +22,15 @@ import (
 // trusted and holds the land token, which pushes; it runs no pull request's code.
 func runTrain(ctx context.Context, args []string, stdout io.Writer) (err error) {
 	var (
-		c              common
-		run, out, work string
+		c                       common
+		run, out, work, propose string
 	)
 
 	fs := flag.NewFlagSet("train", flag.ContinueOnError)
 	c.register(fs)
 	textVar(fs, &run, "run", "", "the train run, by its name in the config")
 	pathVar(fs, &out, "out", "train", "where the hand-offs go: plan/<change> to plan, handoff/<change> to hand to the suites again", writes)
+	pathVar(fs, &propose, "propose", "", "on piperun: also propose each candidate handed on as a change, in this propose.json ($PIPERUN_EMIT/propose.json), its files the hand-off's directory, relative to the working directory, so --out must lie under it", writes)
 	pathVar(fs, &work, "work", "", "the step's scratch directory, for the train's repository (default: a temporary one)", writes)
 
 	if err := parse(ctx, fs, args); err != nil {
@@ -79,7 +80,7 @@ func runTrain(ctx context.Context, args []string, stdout io.Writer) (err error) 
 		Config: cfg, Run: run, Store: store, Host: gh, Remote: remote,
 		Read: runs.Auth{Scope: scope, Token: tokenFor(cfg, plugin.PurposeRead), Env: sshEnv(cfg, plugin.PurposeRead)},
 		Land: runs.Auth{Scope: scope, Token: tokenFor(cfg, plugin.PurposeLand)},
-		Work: work, Out: out, Stdout: stdout, Now: time.Now,
+		Work: work, Out: out, Propose: propose, Stdout: stdout, Now: time.Now,
 		Everything: func(ctx context.Context, dir, base, head string) (string, error) {
 			return affected.Everything(ctx, affected.Options{Config: cfg, Repo: gitx.Repo{Dir: dir}, Base: base, Head: head})
 		},

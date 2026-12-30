@@ -42,7 +42,10 @@ type Trainer struct {
 	Read, Land runs.Auth
 	// Work is the step's scratch directory, Out where its hand-offs go: <out>/plan/<change> for a
 	// candidate to plan, <out>/handoff/<change> for one planned whose suites never began.
-	Work, Out  string
+	Work, Out string
+	// Propose, when set, is where each candidate handed on is also proposed to piperun as a change of its
+	// own, which piperun builds as a pull request's with the hand-off attached (propose.json).
+	Propose    string
 	Everything Everything
 	Stdout     io.Writer
 	Now        func() time.Time
@@ -480,9 +483,31 @@ func nonce() string {
 }
 
 func (t *Trainer) handOff(c *Candidate, kind string) error {
-	return runs.WriteRunFile(filepath.Join(t.Out, kind, c.Change()), runs.Change{
+	if err := runs.WriteRunFile(filepath.Join(t.Out, kind, c.Change()), runs.Change{
 		Run: t.Run, ID: c.Change(), Commit: c.Commit, Branch: c.Branch, Base: t.branch(), BaseCommit: c.Base,
 		Remote: t.Remote, Train: c.N, Handed: t.Now().UTC().Format(time.RFC3339Nano),
+	}); err != nil {
+		return err
+	}
+
+	if t.Propose == "" {
+		return nil
+	}
+
+	numbers := make([]string, 0, len(c.Members))
+	for _, m := range c.Members {
+		numbers = append(numbers, "#"+strconv.Itoa(m.Number))
+	}
+
+	files, err := workPath(filepath.Join(t.Out, kind, c.Change()))
+	if err != nil {
+		return err
+	}
+
+	return propose(t.Propose, Proposal{
+		ID: c.Change(), Ref: c.Branch, Commit: c.Commit, Base: t.branch(),
+		Title:  proposalTitle(fmt.Sprintf("%s: %s", strings.Replace(c.Change(), "-", " ", 1), strings.Join(numbers, " "))),
+		Labels: []string{ProposalLabel}, Files: files,
 	})
 }
 

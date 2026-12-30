@@ -909,6 +909,7 @@ writes commits, and git fetches only the files a merge needs.
 | `--run` | | The train run, by its name in the config. Required. |
 | `--out` | `train` | Where the hand-offs go: `plan/<change>` to plan, `handoff/<change>` to hand to the suites again. |
 | `--work` | a temporary directory | The step's scratch directory, for the train's repository. |
+| `--propose` | none | On piperun: also propose each candidate it hands on as a change of its own, written to this file (`$PIPERUN_EMIT/propose.json`): its id `train-<n>`, its branch and commit, the branch it lands on, a title naming its pull requests, the label `pipelinegen-train`, and as its files the hand-off's directory, relative to the working directory, so `--out` must lie under it. piperun builds the candidate as a proposed change with the hand-off attached, which the candidate's steps take as `--trigger`. A later try of the same train replaces the proposal of the same id. |
 
 It needs the github section, a forge with the `land` capability, the
 changes and report tokens, the store's, and the land token
