@@ -302,6 +302,55 @@ func TestABatchShortOfMemoryIsNotRunAndSaysWhy(t *testing.T) {
 	}
 }
 
+// A program that runs its slices after their batch's start was refused reports them passed; their ends
+// are refused, and the batch's end leaves them not run.
+func TestASliceRunAfterARefusedStartIsNotRunWhateverItEndsAs(t *testing.T) {
+	m := memoryBatch(t)
+	root, states := m.root, m.states
+
+	fakeMemory(t, 3120, 50*time.Millisecond)
+	predicted(t, "batches", "1", 6600)
+
+	if _, stderr, code := run(t, "slice", "memory", "-root", root); code != 1 || !strings.Contains(stderr, "the worker is short of memory") {
+		t.Fatalf("slice memory: %d %s", code, stderr)
+	}
+
+	for _, slice := range []string{"e2e.a", "e2e.b"} {
+		// the program goes on as though its batch had started
+		run(t, "slice", "start", slice, "-root", root)
+		writeFile(t, "result/"+slice+".json", `{"passed": true}`)
+
+		stdout, stderr, code := run(t, "slice", "end", slice, "-root", root)
+		if code != 1 || strings.Contains(stdout, "passed") || !strings.Contains(stderr, "its start was refused, so its slices are not run") {
+			t.Fatalf("slice end %s: %d %q %s", slice, code, stdout, stderr)
+		}
+	}
+
+	if _, stderr, code := run(t, "report", "batch-end", "-root", root); code != 1 {
+		t.Fatalf("batch-end: %d %s %+v", code, stderr, states())
+	}
+
+	for name, st := range states() {
+		if st.State != report.NotRun {
+			t.Errorf("%s: %+v", name, st)
+		}
+	}
+}
+
+// A slice's end before its batch's wait admitted it is a program that skipped the start.
+func TestASlicesEndBeforeItsBatchWasAdmittedIsRefused(t *testing.T) {
+	root := memoryBatch(t).root
+
+	fakeMemory(t, 8000, 50*time.Millisecond)
+	writeFile(t, filepath.Join(root, config.FileName), reportConfig+"memory: {wait: true}\n")
+	predicted(t, "batches", "1", 1000)
+	writeFile(t, "result/e2e.a.json", `{"passed": true}`)
+
+	if stdout, stderr, code := run(t, "slice", "end", "e2e.a", "-root", root); code != 2 || !strings.Contains(stderr, "before its wait admitted it") {
+		t.Fatalf("slice end: %d %q %s", code, stdout, stderr)
+	}
+}
+
 func TestSliceRunWaitsForMemoryBeforeItsSetup(t *testing.T) {
 	root := memoryBatch(t).root
 	writeFile(t, filepath.Join(root, config.FileName), strings.Replace(reportConfig, "    run_slice: ci/tasks/e2e-slice.yml\n",
@@ -931,5 +980,13 @@ func TestAnUnreadableIOPressureHoldsNoBatchBack(t *testing.T) {
 
 	if err := awaitMemory(t.Context(), ioGate(batches, result), io.Discard); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A broker's refusal for another cause than memory says that cause beside the free figure it answered.
+func TestABrokersRefusalSaysWhy(t *testing.T) {
+	short := memoryShort{Free: 0, Predicted: 5051, Reading: brokerSaid + "one ask at a time from a task: its first still waits"}
+	if got := short.why(); got != "the worker had 0 MB free of 5051 MB predicted (the broker: one ask at a time from a task: its first still waits), after waiting 0s" {
+		t.Fatalf("%q", got)
 	}
 }

@@ -320,6 +320,12 @@ or a background `slice flush --every`, writes the journal out. `slice end` print
 the state, so the batch goes on to its next slice; the batch's end reports
 the failures. A name that isn't in the batch exits 2.
 
+In a batch whose start the worker refused (short of memory, CPU or I/O),
+every `slice start` and `slice end` exits 1, and the batch's end leaves
+every slice not run, whatever results its program left: a slice that ran
+anyway never counts as passed. In a suite that waits, a `slice end` before
+any `slice start` or `slice memory` admitted the batch exits 2.
+
 A slice that comes round again (a browser batch runs its spec files once
 per project) calls `slice start` again for each part. Each `slice start`
 first closes the slice that ran until then: every correlator's collect

@@ -270,8 +270,9 @@ func (r *Reporter) Close(ctx context.Context, evs []SliceEvent) (map[string]Stat
 	var open []SliceEvent
 
 	// a batch none of whose slices started or left a result ended before
-	// its first slice: its setup failed, and its slices never ran
-	none := !slices.ContainsFunc(evs, func(ev SliceEvent) bool {
+	// its first slice: its setup failed, and its slices never ran. So did a
+	// batch the worker had no room for, whatever results its program left.
+	none := slices.ContainsFunc(evs, func(ev SliceEvent) bool { return ev.Short != "" }) || !slices.ContainsFunc(evs, func(ev SliceEvent) bool {
 		sf, ok := snap.states[ev.Suite+"/"+ev.Slice]
 		_, err := os.Stat(ev.Result)
 

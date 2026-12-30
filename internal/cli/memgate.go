@@ -193,6 +193,11 @@ func (m memoryShort) why() string {
 		s += fmt.Sprintf(", under memory pressure (%.0f%%)", m.Pressure)
 	}
 
+	// a broker's refusal may have nothing to do with the memory, and says so
+	if strings.HasPrefix(m.Reading, brokerSaid) {
+		s += " (" + m.Reading + ")"
+	}
+
 	return s + fmt.Sprintf(", after waiting %s", time.Duration(m.Waited*float64(time.Second)).Round(time.Second))
 }
 
@@ -502,6 +507,9 @@ func (g gate) cpuSaid(cpu float64) string {
 	return ", CPU pressure " + psi(cpu)
 }
 
+// brokerSaid opens the reading of a batch the worker's broker refused.
+const brokerSaid = "the broker: "
+
 // askBroker asks the worker's broker for req, waiting at most its wait: done with the broker's answer, or
 // not done when it can't be reached, and the batch waits by its own reading.
 func (g gate) askBroker(ctx context.Context, need int64, req membroker.Request, log io.Writer) (bool, error) {
@@ -539,7 +547,7 @@ func (g gate) askBroker(ctx context.Context, need int64, req membroker.Request, 
 		return true, nil
 	}
 
-	short := memoryShort{Free: ans.FreeMB, Predicted: need, Waited: waited.Seconds(), Reading: "the broker: " + ans.Why}
+	short := memoryShort{Free: ans.FreeMB, Predicted: need, Waited: waited.Seconds(), Reading: brokerSaid + ans.Why}
 	switch {
 	case ans.FreeMB < need:
 	case req.CPU:
@@ -761,6 +769,51 @@ func awaitMemoryOnce(ctx context.Context, r *report.Reporter, batches, suite, re
 	}
 
 	return markAdmitted(result)
+}
+
+// endAdmitted refuses a slice's end in a batch whose wait never admitted it, whatever the slice says:
+// a program that ran its slices after a refused start would report as passed what the worker never
+// had room for. The batch's end leaves such slices not run.
+func endAdmitted(r *report.Reporter, suite, result string) error {
+	if err := refused(suite, result); err != nil {
+		return err
+	}
+
+	if r.ID.Run == localRun || !r.Config.WaitsForMemory(suite) && !r.Config.WaitsForCPU(suite) && !r.Config.WaitsForIO(suite) {
+		return nil
+	}
+
+	if _, err := os.Stat(filepath.Join(result, memoryAdmitted)); err != nil {
+		return fmt.Errorf("%w: a batch of %s ends a slice before its wait admitted it: call `tools/pipelinegen slice start` first, and stop at its failure", errUsage, suite)
+	}
+
+	return nil
+}
+
+// refused is the error of a batch whose start was refused: none of its slices starts or ends.
+func refused(suite, result string) error {
+	if why := shortOfMemoryIn(result); why != "" {
+		return fmt.Errorf("%w: a batch of %s: %s: its start was refused, so its slices are not run, whatever they ended as", shortCause(result), suite, why)
+	}
+
+	return nil
+}
+
+// shortCause is the error of what a refused batch was short of, as its result says.
+func shortCause(result string) error {
+	var short memoryShort
+
+	data, err := os.ReadFile(filepath.Join(result, report.JournalDir, memoryFile)) //nolint:gosec // the batch's own result
+	if err == nil && json.Unmarshal(data, &short) == nil {
+		switch {
+		case short.CPU != "":
+			return errShortOfCPU
+		case short.IO != "":
+			return errShortOfIO
+		}
+	}
+
+	return errShortOfMemory
 }
 
 // markAdmitted marks the batch's result as past its wait for memory, so its first slice's start waits no
