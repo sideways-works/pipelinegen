@@ -72,14 +72,18 @@ pipelines:
             caches: {go: /cache}
             env: *go-env
             shell: |
+              shard=$PIPERUN_MATRIX_SHARD
+              # the tests and the tool read piperun's own variables as their build's:
+              # the code under test runs as on a machine of its own
+              for v in $(env | sed -n 's/^\(PIPERUN_[A-Z0-9_]*\)=.*/\1/p'); do unset "$v"; done
               git config --global --add safe.directory '*'
               bin=$(mktemp -d)
               ln -s /piperun/tools/bazelisk "$bin/bazel"
               export PATH="$bin:/piperun/tools:$PATH" TEST_TMPDIR="$(mktemp -d)"
               go build -o "$bin/pipelinegen" ./cmd/pipelinegen
               "$bin/pipelinegen" slices --suite go | awk '/^go /{print $2}' |
-                awk -v n=4 -v i="$PIPERUN_MATRIX_SHARD" 'NR % n == i {print "--slice"; print}' > "$bin/slices"
-              echo "shard $PIPERUN_MATRIX_SHARD of 4: $(grep -vc -- --slice "$bin/slices") test files"
+                awk -v n=4 -v i="$shard" 'NR % n == i {print "--slice"; print}' > "$bin/slices"
+              echo "shard $shard of 4: $(grep -vc -- --slice "$bin/slices") test files"
               xargs -d '\n' -a "$bin/slices" "$bin/pipelinegen" slice run --suite go --root . --cache /cache/slice
       # the test files whose children their tests kill, one batch
       go-whole: &go-whole
@@ -93,12 +97,16 @@ pipelines:
             caches: {go: /cache}
             env: *go-env
             shell: &slice-run |
+              suite=$PIPERUN_JOB
+              # the tests and the tool read piperun's own variables as their build's:
+              # the code under test runs as on a machine of its own
+              for v in $(env | sed -n 's/^\(PIPERUN_[A-Z0-9_]*\)=.*/\1/p'); do unset "$v"; done
               git config --global --add safe.directory '*'
               bin=$(mktemp -d)
               ln -s /piperun/tools/bazelisk "$bin/bazel"
               export PATH="$bin:/piperun/tools:$PATH" TEST_TMPDIR="$(mktemp -d)"
               go build -o "$bin/pipelinegen" ./cmd/pipelinegen
-              "$bin/pipelinegen" slice run --suite "$PIPERUN_JOB" --root . --cache /cache/slice
+              "$bin/pipelinegen" slice run --suite "$suite" --root . --cache /cache/slice
       # the example's shell tests through the shell driver
       unit: &unit
         on: [push, manual]
@@ -146,6 +154,9 @@ pipelines:
               PROOF_NEWEST: ""
               PROOF_TOOL: source
             shell: &proof |
+              # the tests and the tool read piperun's own variables as their build's:
+              # the code under test runs as on a machine of its own
+              for v in $(env | sed -n 's/^\(PIPERUN_[A-Z0-9_]*\)=.*/\1/p'); do unset "$v"; done
               git config --global --add safe.directory '*'
               export PATH="/piperun/tools:$PATH"
               go run ./ci/proof "$(mktemp -d)/proof"
