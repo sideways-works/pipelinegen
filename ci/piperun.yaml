@@ -197,11 +197,21 @@ pipelines:
   # its commit. A tag released already is checked instead: its published
   # files must be this build's, so running it again, or beside Concourse's
   # release job, changes nothing. A candidate tag (v1.2.3-rc.1) releases
-  # nothing. By hand: piperun run pipelinegen release --commit <tagged sha>
+  # nothing. By hand: piperun run pipelinegen release --commit <tagged sha>;
+  # with --input release_tools=tag the command is the tag's own, which checks
+  # an older release (its NOTICE names the Go it was built with).
   release:
     triggers:
       tags: {uses: github, with: {event: tag, tags: ["v*"]}}
-      manual: {uses: manual}
+      manual:
+        uses: manual
+        with:
+          inputs:
+            release_tools:
+              type: choice
+              options: [main, tag]
+              default: main
+              help: where the release command comes from
     jobs:
       release:
         on: [tags, manual]
@@ -225,8 +235,13 @@ pipelines:
               work=$(mktemp -d)
               # the tags of the commit, which the command looks for at HEAD
               git fetch -q --tags "https://github.com/$REPOSITORY.git"
-              # the release command from main, built without the token
-              git clone -q --depth 1 --branch main "https://github.com/$REPOSITORY.git" "$work/release-tools"
+              # the release command from main (or the tag), built without the token
+              if [ "${PIPERUN_INPUT_RELEASE_TOOLS:-main}" = tag ]; then
+                git clone -q "$source" "$work/release-tools"
+                git -C "$work/release-tools" checkout -q --detach "$(git rev-parse HEAD)"
+              else
+                git clone -q --depth 1 --branch main "https://github.com/$REPOSITORY.git" "$work/release-tools"
+              fi
               cd "$work/release-tools"
               env -u GITHUB_TOKEN bazelisk --output_user_root=/bazel/root run --script_path="$work/release" //ci/release
               cd "$source"
