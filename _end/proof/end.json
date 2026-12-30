@@ -1,0 +1,4 @@
+{
+  "ended": "2026-12-30T19:33:20.067244577Z",
+  "why": "suite proof stopped 92 minutes after its work began, before these slices reported: not its time limit of 120 minutes (suites.proof.minutes); its prepare or a batch failed, or the build was aborted: the build log says which"
+}
