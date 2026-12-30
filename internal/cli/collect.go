@@ -51,7 +51,16 @@ func loadCorrelators(ctx context.Context, cfg *config.Config, suite, tools, kept
 		return nil, fmt.Errorf("plugins: %w", err)
 	}
 
-	b := &batchPlugins{work: work, dir: filepath.Join(tools, "plugins")}
+	// a step without the batch's tools, such as a batch's end in a task of its own, fetches the suite's
+	// correlators by their pins, as planning does; one it can't find fails only the slices it must observe
+	dir := filepath.Join(tools, "plugins")
+	if f, err := pluginsFor(ctx, cfg, dir, defaultCache(), config.Platform(), suitePlugins(cfg, suite, true), false); err != nil {
+		warnf(os.Stderr, "pipelinegen: the correlators of %s: %v\n", suite, err)
+	} else {
+		dir = f.dir
+	}
+
+	b := &batchPlugins{work: work, dir: dir}
 	described := readDescribed(kept)
 	learned := false
 
@@ -69,7 +78,7 @@ func loadCorrelators(ctx context.Context, cfg *config.Config, suite, tools, kept
 		one.Narrowings = nil
 
 		set, err := plugins.Load(ctx, plugins.Options{
-			Config: &one, Dir: filepath.Join(tools, "plugins"), Described: described, Log: os.Stderr,
+			Config: &one, Dir: dir, Described: described, Log: os.Stderr,
 			Cache: filepath.Join(work, "cache"), Work: filepath.Join(work, fmt.Sprintf("work-%d", i)),
 			Answers: &plugincache.Cache{Dir: filepath.Join(work, "answers")},
 		})

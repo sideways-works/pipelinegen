@@ -39,7 +39,8 @@ var stepNeeds = map[string]toolcalls.Command{
 	// reportBatchEnd reads the config from --root and the batch's journal, which names the coverage and the
 	// tree its slices ran in (report.JournalIn: paths relative to the journal). The tree is read only to
 	// observe what the batch left unobserved, which is every slice of a task file's batch
-	// (batchPlugins.Observe).
+	// (batchPlugins.Observe), with the suite's correlators, fetched by their pins where tools/plugins lacks
+	// them (loadCorrelators).
 	"report batch-end": {Needs: toolcalls.Needs{Recording: []string{"coverage"}, TaskFileRecording: []string{treeDir}, RunFromEnv: true, Token: toolcalls.TokenRequired}},
 	// sliceBookkeepingFiles reads the tree's config from --root.
 	"slice bookkeeping-files": {},
