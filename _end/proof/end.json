@@ -1,0 +1,4 @@
+{
+  "ended": "2026-12-31T04:25:57.211773561Z",
+  "why": "suite proof stopped before these slices reported: its prepare or a batch failed, or reached its time limit of 120 minutes (suites.proof.minutes); the build log says which (`timeout exceeded`); raise suites.proof.minutes if a task needs longer"
+}
