@@ -1,0 +1,4 @@
+{
+  "ended": "2026-12-31T00:50:37.472496033Z",
+  "why": "suite go-whole stopped before these slices reported: its prepare or a batch failed, or reached its time limit of 120 minutes (suites.go-whole.minutes); the build log says which (`timeout exceeded`); raise suites.go-whole.minutes if a task needs longer"
+}

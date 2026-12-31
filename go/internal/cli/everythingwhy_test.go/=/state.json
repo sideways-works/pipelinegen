@@ -1,0 +1,12 @@
+{
+  "label": "internal/cli/everythingwhy_test.go",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/main-go",
+  "updated": "2026-12-30T22:58:47.255864002Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 42660 MB free less 10076 MB granted lately, pressure 0.0%, for 5183 MB asked; 16.0 of 24.0 cores granted lately and 9.5 busy outside the tasks, CPU pressure 40.4%, for 6.1 cores asked, 4.0 kept for \"train  e2e batch 37\", waiting 3h11m51s, after waiting 1h0m0s"
+    }
+  ]
+}
