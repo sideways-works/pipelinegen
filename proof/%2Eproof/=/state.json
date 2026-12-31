@@ -1,0 +1,12 @@
+{
+  "label": "//:proof",
+  "state": "not run",
+  "url": "https://concourse.home.simulevski.at/teams/sideways-works/pipelines/pipelinegen/jobs/nightly-proof",
+  "updated": "2026-12-31T01:34:24.534335279Z",
+  "failures": [
+    {
+      "test": "(memory)",
+      "tail": "not run: the worker's broker found no room for its CPU: 41764 MB free less 9307 MB granted lately, pressure 1.0%, for 5845 MB asked; 12.0 of 24.0 cores granted lately and 12.3 busy outside the tasks, CPU pressure 38.9%, for 5.5 cores asked, 4.0 kept for \"pr  e2e batch 35\", waiting 2h8m58s, after waiting 1h0m0s"
+    }
+  ]
+}
