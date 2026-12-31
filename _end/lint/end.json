@@ -1,0 +1,4 @@
+{
+  "ended": "2026-12-31T00:47:04.45749341Z",
+  "why": "suite lint stopped before these slices reported: its prepare or a batch failed, or reached its time limit of 120 minutes (suites.lint.minutes); the build log says which (`timeout exceeded`); raise suites.lint.minutes if a task needs longer"
+}
